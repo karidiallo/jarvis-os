@@ -1,0 +1,74 @@
+[
+  {
+    "marker": "<!-- INLINE:src/js/01-performance.js -->",
+    "path": "src/js/01-performance.js",
+    "tag": "script",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/01-base.css -->",
+    "path": "src/css/01-base.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/02-legacy-overrides.css -->",
+    "path": "src/css/02-legacy-overrides.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/03-layout-v09.css -->",
+    "path": "src/css/03-layout-v09.css",
+    "tag": "style",
+    "attributes": " id=\"v09\""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/04-calendar-v10.css -->",
+    "path": "src/css/04-calendar-v10.css",
+    "tag": "style",
+    "attributes": " id=\"v10css\""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/05-spatial.css -->",
+    "path": "src/css/05-spatial.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/06-mindmap.css -->",
+    "path": "src/css/06-mindmap.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/07-beacons.css -->",
+    "path": "src/css/07-beacons.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/08-performance.css -->",
+    "path": "src/css/08-performance.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/css/09-startup.css -->",
+    "path": "src/css/09-startup.css",
+    "tag": "style",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/js/02-application.js -->",
+    "path": "src/js/02-application.js",
+    "tag": "script",
+    "attributes": ""
+  },
+  {
+    "marker": "<!-- INLINE:src/js/03-startup.js -->",
+    "path": "src/js/03-startup.js",
+    "tag": "script",
+    "attributes": ""
+  }
+]
