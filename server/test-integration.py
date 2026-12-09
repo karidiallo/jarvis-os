@@ -3,11 +3,28 @@ import os, subprocess, tempfile, time, json, urllib.request, urllib.error, http.
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parent
 calls=[]
+cancelled=threading.Event()
 class Hermes(BaseHTTPRequestHandler):
     def do_POST(self):
         data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         assert self.path=='/v1/chat/completions' and self.headers['Authorization']=='Bearer test-only'
         calls.append(data)
+        if data.get('stream'):
+            if data['messages'][-1]['content']=='Provider limited':
+                self.send_response(429);self.end_headers();return
+            self.send_response(200);self.send_header('Content-Type','text/event-stream');self.end_headers()
+            try:
+                if data['messages'][-1]['content']=='Cancel test':
+                    for i in range(200):
+                        self.wfile.write(b'data: {"choices":[{"delta":{"content":"chunk"}}]}\n\n');self.wfile.flush();time.sleep(.03)
+                    return
+                for part in ['Mock: ',data['messages'][-1]['content']]:
+                    event=('data: '+json.dumps({'choices':[{'delta':{'content':part}}]})+'\n\n').encode()
+                    self.wfile.write(event[:8]);self.wfile.flush();time.sleep(.02);self.wfile.write(event[8:]);self.wfile.flush();time.sleep(.1)
+                self.wfile.write(b'data: {"usage":{"prompt_tokens":5,"completion_tokens":2},"choices":[]}\n\ndata: [DONE]\n\n');self.wfile.flush()
+            except (BrokenPipeError,ConnectionResetError):
+                if data['messages'][-1]['content']=='Cancel test':cancelled.set()
+            return
         result=json.dumps({'choices':[{'message':{'content':'Mock: '+data['messages'][-1]['content']}}],'usage':{'prompt_tokens':5,'completion_tokens':2}}).encode()
         self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(result)));self.end_headers();self.wfile.write(result)
     def log_message(self,*args):pass
@@ -15,7 +32,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     mock=ThreadingHTTPServer(('127.0.0.1',0),Hermes);threading.Thread(target=mock.serve_forever,daemon=True).start()
     env={k:v for k,v in os.environ.items() if k not in ['DATABASE_URL','DATABASE_CA_CERT','PUBLIC_ORIGIN','FRONTEND_ORIGIN','HERMES_API_KEY']}
-    env.update(JARVIS_DB=tmp+'/test.sqlite',PORT=str(port),HERMES_ENABLED='true',HERMES_OWNER_USERNAME='alpha',HERMES_API_URL=f'http://127.0.0.1:{mock.server_port}',HERMES_API_KEY='test-only',JARVIS_AI_DAILY_LIMIT='1')
+    env.update(JARVIS_DB=tmp+'/test.sqlite',PORT=str(port),HERMES_ENABLED='true',HERMES_OWNER_USERNAME='alpha',HERMES_API_URL=f'http://127.0.0.1:{mock.server_port}',HERMES_API_KEY='test-only',JARVIS_AI_DAILY_LIMIT='4')
     for user in ['alpha','bravo','charlie']:
         subprocess.run(['node',str(ROOT/'create-user.mjs'),user,user],input='test-password-123\n',text=True,env=env,check=True,capture_output=True)
     server=subprocess.Popen(['node',str(ROOT/'server.mjs')],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -107,7 +124,33 @@ with tempfile.TemporaryDirectory() as tmp:
         req(a,'/api/chat',payload,uid=bid,status=409)
         assert req(a,'/api/chat',payload,uid=aid)=={'content':'Mock: Hello'}
         assert len(calls)==1 and calls[0]['messages']==payload['messages']
-        time.sleep(1.3);req(a,'/api/chat',payload,uid=aid,status=429)
+        time.sleep(1.3)
+        req(b,'/api/chat/stream',payload,uid=bid,status=403)
+        req(a,'/api/chat/stream',payload,uid=bid,status=409)
+        req(a,'/api/chat/stream',payload,uid=aid,origin=None,status=403)
+        req(a,'/api/chat/stream',{'messages':[{'role':'system','content':'not allowed'}]},uid=aid,status=400)
+        time.sleep(1.3)
+        stream_req=urllib.request.Request(base+'/api/chat/stream',data=json.dumps(payload).encode(),headers={'Origin':base,'Content-Type':'application/json','X-Jarvis-Account':aid})
+        with a.open(stream_req,timeout=10) as response:
+            assert response.headers['Content-Type'].startswith('text/event-stream')
+            frames=[json.loads(line[6:]) for line in response.read().decode().splitlines() if line.startswith('data: ')]
+        assert ''.join(f['text'] for f in frames if f['type']=='delta')=='Mock: Hello',frames
+        assert frames[-1]=={'type':'done'},frames
+        assert calls[-1]['stream'] is True
+        time.sleep(1.3)
+        cancel_req=urllib.request.Request(base+'/api/chat/stream',data=json.dumps({'messages':[{'role':'user','content':'Cancel test'}]}).encode(),headers={'Origin':base,'Content-Type':'application/json','X-Jarvis-Account':aid})
+        with a.open(cancel_req,timeout=10) as response:
+            for line in response:
+                if b'"type":"delta"' in line:break
+            else:raise AssertionError('No delta before disconnect')
+        assert cancelled.wait(5),'Upstream HTTP connection was not closed'
+        time.sleep(1.3)
+        limited_req=urllib.request.Request(base+'/api/chat/stream',data=json.dumps({'messages':[{'role':'user','content':'Provider limited'}]}).encode(),headers={'Origin':base,'Content-Type':'application/json','X-Jarvis-Account':aid})
+        with a.open(limited_req,timeout=10) as response:
+            assert 'AI provider limit reached' in response.read().decode()
+        time.sleep(1.3);req(a,'/api/chat/stream',payload,uid=aid,status=429)
+        print('PASS: client disconnect closes upstream HTTP connection, busy lock released, provider error mapped')
+        print('PASS: authenticated SSE streaming, fragmented events, owner isolation, role validation and daily quota')
         req(a,'/api/logout',{},uid=aid);req(a,'/api/session',status=401)
         print('PASS: login, sessions, origin checks, snapshot persistence, stale revisions, cross-account isolation, workspace membership, Hermes owner isolation, mock chat, daily quota, logout')
     finally:
