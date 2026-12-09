@@ -182,5 +182,13 @@
   {
     "token": "@@SARGULIS_INLINE_46@@",
     "path": "src/js/14-mindmap-library.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_47@@",
+    "path": "src/js/15-cube-geometry.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_48@@",
+    "path": "src/js/16-gateway.js"
   }
 ]
