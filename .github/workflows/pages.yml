@@ -1,61 +1,40 @@
 name: Publish JARVIS OS
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
-      - name: Validate frontend
-        run: python scripts/check.py
-
-      - name: Test backend
-        run: python server/test-integration.py
-
-      - name: Prepare frontend
-        run: |
-          mkdir -p public
-          cp index.html CNAME .nojekyll public/
-
+      - run: python scripts/check.py
+      - run: python server/test-integration.py
+      - run: mkdir -p public && cp index.html CNAME .nojekyll public/
       - uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v4
         with:
           name: github-pages
           path: public
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Deploy JARVIS OS
         id: deployment

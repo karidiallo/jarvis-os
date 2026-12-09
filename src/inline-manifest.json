@@ -174,5 +174,13 @@
   {
     "token": "@@SARGULIS_INLINE_44@@",
     "path": "src/js/13-shared-spaces.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_45@@",
+    "path": "src/css/31-daily-os.css"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_46@@",
+    "path": "src/js/14-mindmap-library.js"
   }
 ]
