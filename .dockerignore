@@ -1,0 +1,8 @@
+.env*
+.git
+node_modules
+var
+*.sqlite*
+*.pem
+*.crt
+*.key

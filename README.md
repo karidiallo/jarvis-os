@@ -1,36 +1,55 @@
-# JARVIS OS — OSIRIS
+# JARVIS OS / SARGULIS — 1.13.18-rc.1
 
-**Alpha 1.12.0 · frontend-first**
+Zintegrowane repozytorium (release candidate), bazujące na SARGULIS 1.13.18-ui.4 oraz istniejącym JARVIS VPS backend. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
 
-A spatial personal and business operating system. This repository packages the latest standalone HTML without altering its runtime behavior.
+## Architektura
 
-## Run
+- **Frontend:** `https://admin.sitewarrior.eu` — statyczny HTML, publikowany przez GitHub Pages. Zachowany design SARGULIS, pełnoekranowy JARVIS Chat i pływająca kostka Voice Mode.
+- **API:** `https://api.sitewarrior.eu` — Node.js 22 za Caddy na obecnym VPS, Docker Compose.
+- **Dane:** istniejąca baza PostgreSQL Supabase, prywatny schemat `jarvis_private`, istniejący runtime `jarvis_app`. Uwierzytelnianie aplikacyjne (nie Supabase Auth), hasła scrypt, losowy token sesji w cookie HttpOnly/Secure/SameSite=Strict, hash tokenu w bazie. Sesja 7 dni.
+- **Brain:** istniejący `hermes-kari` w prywatnej sieci Docker `jarvis-brain-net`, przez OpenAI-compatible chat completions. Dostęp wyłącznie dla jawnie wskazanego właściciela, domyślnie wyłączony do sprawdzenia uprawnień narzędzi.
 
-Open root `index.html` in a browser. No installation, build, Node.js or server required. For a stable browser origin, optionally serve the root folder using `python3 -m http.server 8080` and visit `http://localhost:8080`. Use local serving only for development. Export existing records before changing browser origins or file paths; localStorage is origin-dependent, and file URL behavior varies.
+## Co jest zaimplementowane
 
-## Edit
+- Rzeczywiste logowanie, weryfikacja sesji przed inicjalizacją interfejsu, wylogowanie; brak ścieżki obejścia przez przycisk preview lub lokalną rejestrację.
+- Osobiste dane UI i historia czatu zapisywane jako wersjonowany snapshot przypisany do zalogowanego użytkownika. Nie używamy localStorage do danych prywatnych. Zapisy z opóźnieniem 450 ms, blokada nadpisania nowszego snapshotu, ostrzeżenie o niezapisanych zmianach i eksport awaryjny.
+- Prywatny transport `/api/chat`, limity wywołań, kontrola użytkownika, brak klucza Hermes we frontendzie.
+- Voice Mode: rozpoznawanie i synteza mowy przeglądarki; nie jest to streaming LiveKit. Rozpoznawanie może korzystać z usług dostawcy przeglądarki.
+- Utrzymane istniejące endpointy pamięci i podstawowych współdzielonych przestrzeni, ale UI Team Chat i zaproszeń nadal jest prywatnym prototypem, bez synchronizacji zespołowej. Nie udaje rzeczywistych zaproszeń.
 
-Edit `src/index.template.html`, `src/css/` or `src/js/`. The large application script remains intact to preserve closure scope, ordering and compatibility. Run `python3 scripts/build.py` to regenerate the portable root HTML. Run `python3 scripts/check.py` to check exact build reproduction and, if Node is installed, JavaScript syntax. No external Python dependencies.
+## Uruchomienie lokalne (bez Supabase, bez prawdziwych danych)
 
-## Repository
+Wymagania: Node.js >=22.13 i Python 3. Uruchom w katalogu repozytorium:
 
-- `index.html` — ready-to-open release
-- `src/` — editable markup template, ordered stylesheet and JavaScript blocks
-- `scripts/` — dependency-free build and validation
-- `docs/` — architecture, data, testing, roadmap and release notes
-- `experimental/` — historical backend prototypes, not connected to the release
-- `media/` — product showcase video
+```powershell
+py scripts/check.py
+py server/test-integration.py
+```
 
-## Current limitations
+Lokalna baza SQLite do testów jest tworzona automatycznie. Możesz utworzyć konto testowe i uruchomić aplikację:
 
-Local profiles, team permissions, invitations and chat are frontend prototypes; they are not secure authentication or cross-device collaboration. Financial records are manually entered. Optional AI calls require an endpoint; book search and news feeds require network access and may be limited by browser CORS. Browser runtime regression testing is still needed.
+```powershell
+'local-test-password-123' | node server/create-user.mjs preview Preview
+node server/server.mjs
+```
 
-Keep this repository private until sample content, third-party assets and rights have been reviewed. No license is assigned by this package.
+Otwórz `http://localhost:3000`, zaloguj się `preview` / `local-test-password-123`. To wyłącznie przykładowe hasło lokalnej bazy testowej; nie używaj go na VPS. Nie ustawiaj produkcyjnych zmiennych `.env` w tej sesji testowej. AI będzie wyłączone, jeśli nie skonfigurujesz osobnego testowego agenta. Samo otwarcie `index.html` jako `file://` celowo nie umożliwia logowania.
 
-## Connected JARVIS Core alpha
+## Struktura
 
-See [setup, architecture and limitations](docs/JARVIS-CORE.md). Run `node server/server.mjs` after creating an account using the documented CLI. This is a local integration, not production SaaS.
+- `src/index.template.html`, `src/inline-manifest.json`, `src/css/`, `src/js/` — źródła UI. Zmiany wprowadzaj w źródłach, nie w wygenerowanym HTML.
+- `src/js/11-entry.js` — logowanie, sesja, inicjalizacja po auth.
+- `src/js/00-preview-storage.js` — adapter zapisu serwerowego (historyczna nazwa pliku zachowana dla manifestu).
+- `src/js/12-assistant.js` — czat, historia, voice popup.
+- `index.html` — wygenerowany build. `python scripts/build.py` regeneruje.
+- `server/server.mjs` — API; `server/db.mjs` — adapter SQLite/PostgreSQL; `server/create-user.mjs` — tworzenie użytkownika bez publicznej rejestracji.
+- `supabase/` — schemat dla nowych instalacji. **Nie uruchamiać ponownie na istniejącej bazie.** Brak sekretów i hasła runtime w SQL.
+- `compose.yaml`, `Dockerfile`, `Caddyfile`, `.env.example` — konfiguracja obecnego VPS. Zachować istniejący `.env` i certyfikat CA.
+- `.github/workflows/pages.yml` — workflow publikuje wyłącznie `index.html`, `CNAME`, `.nojekyll` po testach. Ustawienie Pages: GitHub Actions. Repozytorium publiczne nie może zawierać sekretów.
+- `docs/DEPLOY.md`, `docs/SECURITY.md`, `docs/API.md` — procedury wdrożenia i ograniczenia.
 
-## VPS connected beta — 0.1.1
+## Ważne przed produkcją
 
-For the private Ubuntu deployment use [the VPS deployment guide](docs/DEPLOY-VPS.md). Docker Compose serves the app through Caddy HTTPS; Supabase PostgreSQL stores account data and private memory. AI can be disabled or configured with OpenAI and/or OpenRouter, with server-side task-tier routing. Run SQL migrations explicitly and keep .env outside Git. This is a private beta, not production-ready.
+Nie zastępuj obecnego katalogu `/opt/jarvis` ani nie nadpisuj `.env`. Nie uruchamiaj `docker compose down -v`. Nie twórz ponownie konta `kari` ani Supabase. Przeczytaj procedurę wdrożenia. Stary `jarvis-v04` pozostaje w bazie, ale nie jest automatycznie importowany do nowego snapshotu (konieczne świadome mapowanie wersji danych). Nowe konto startuje bez przykładowych zadań.
+
+Potrzebne są rzeczywiste testy HTTPS na obu domenach, PostgreSQL, rzeczywistego Hermes API, uprawnień agenta i mikrofonu. UI Team Chat, agentowe akcje na danych aplikacji, finance AI, LiveKit, wspólne workspace oraz osobny Hermes Adriana są poza tą wersją. Wbudowane wyszukiwanie książek i RSS mogą wykonywać żądania do zewnętrznych usług. Frontend legacy pozostaje dużym prototypem wymagającym pełnego audytu bezpieczeństwa.

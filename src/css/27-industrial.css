@@ -1,0 +1,22 @@
+
+:root{--technical181:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;--mark181:color-mix(in srgb,var(--fg) 32%,transparent)}
+body>header .brand small,.fieldnote small,.space93head small,.widgethead small,.configShell132 header small,.chat134Head small,.ticker,.bootBrand119 small,.fin132 small,.configFoot132 small{font-family:var(--technical181)!important;font-variant-numeric:tabular-nums;letter-spacing:.115em!important;font-weight:500;line-height:1.55}
+body>header .brand{font-weight:850;letter-spacing:-.075em}body>header .brand small{letter-spacing:.18em!important}
+.fieldnote h2,.space93head h2,.configShell132 h1,.chat134Head h2{letter-spacing:-.045em;font-weight:650}
+.fieldnote>small:first-of-type,.space93head>div:first-child small,.widgethead small,.configShell132 header small,.chat134Head small{position:relative}
+.fieldnote>small:first-of-type:before,.space93head>div:first-child small:before,.widgethead small:before,.configShell132 header small:before,.chat134Head small:before{content:'⊹';display:inline-block;margin-right:6px;color:var(--accent);font-size:11px;vertical-align:baseline}
+#windowLayer .floating .widgethead small:before{font-size:9px;margin-right:4px}
+#windowLayer .floating .widgethead{border-bottom:1px solid var(--border)}
+#windowLayer .floating .widgethead h1{font-weight:650;letter-spacing:-.045em}
+#windowLayer .floating .widgettools button{font-family:var(--technical181);font-variant-numeric:tabular-nums}
+#windowLayer .floating .widgetbody :is(.metric b,.time111,.timer){font-variant-numeric:tabular-nums}
+#dock{isolation:isolate}#dock:before,#dock:after{content:'';position:absolute;top:7px;bottom:7px;width:5px;border-block:1px solid var(--mark181);pointer-events:none}#dock:before{left:5px;border-left:1px solid var(--mark181)}#dock:after{right:5px;border-right:1px solid var(--mark181)}
+#miroToolbar121 button{font-family:var(--technical181)}
+#companyList105 .summary111 b,.fin132 .metrics132 b,.stats93 b{font-variant-numeric:tabular-nums}
+#companyList105 .summary111>div:before{content:'';width:4px;height:4px;flex:0 0 4px;align-self:center;border:1px solid var(--mark181);transform:rotate(45deg)}#companyList105 .summary111>div span{flex:1}
+.fin132 .metrics132 button{position:relative;padding-left:9px!important;border-left:1px solid var(--mark181)!important}.fin132 .metrics132 button:before{content:'';position:absolute;left:-2px;top:0;width:3px;height:3px;background:var(--accent)}
+.configNav132 button{position:relative}.configNav132 button.on:before{content:'';position:absolute;left:1px;top:25%;bottom:25%;width:2px;background:var(--accent)}
+.ticker b{font-family:var(--technical181);letter-spacing:.08em}.ticker b:after{content:' //';opacity:.4}
+.industrial181-frame{position:absolute;inset:10px;pointer-events:none;z-index:0;color:var(--fg);opacity:.28;display:none}#field .industrial181-frame{display:block}.industrial181-frame i{position:absolute;width:15px;height:15px;border-color:currentColor;border-style:solid;border-width:0}.industrial181-frame i:nth-child(1){top:0;left:0;border-top-width:1px;border-left-width:1px}.industrial181-frame i:nth-child(2){top:0;right:0;border-top-width:1px;border-right-width:1px}.industrial181-frame i:nth-child(3){bottom:0;left:0;border-bottom-width:1px;border-left-width:1px}.industrial181-frame i:nth-child(4){bottom:0;right:0;border-bottom-width:1px;border-right-width:1px}.industrial181-frame .cal181{position:absolute;right:0;bottom:19px;width:42px;height:7px;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 7px)}
+body:has(#boot113:not(.done)) .industrial181-frame{display:none!important}
+@media(max-width:720px){.industrial181-frame{display:none!important}.fieldnote>small:first-of-type:before{display:none}}
