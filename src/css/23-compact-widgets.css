@@ -1,0 +1,44 @@
+
+/* Size-responsive floating windows; zoom affects content, not chrome. */
+#windowLayer .floating{container-type:inline-size;min-width:min(240px,100%);}
+#windowLayer .floating .align117{display:none!important}
+#windowLayer .floating .widgethead{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px!important;flex-shrink:0;min-height:0;}
+#windowLayer .floating .widgethead>div:first-child{min-width:0;overflow:hidden}
+#windowLayer .floating .widgethead small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px!important;letter-spacing:1px!important;line-height:1.35;color:var(--muted)}
+#windowLayer .floating .widgethead h1{font-size:clamp(15px,5cqi,25px)!important;line-height:1.15;margin:4px 0 0!important;overflow-wrap:anywhere;letter-spacing:-.035em}
+#windowLayer .floating .widgettools{display:flex!important;align-items:center;justify-content:flex-end;gap:3px!important;flex-wrap:nowrap;min-width:0}
+#windowLayer .floating .widgettools button{display:inline-grid;place-items:center;flex:0 0 26px;min-width:26px!important;width:26px!important;height:26px!important;min-height:26px!important;padding:0!important;font-size:13px!important;line-height:1;border:1px solid transparent!important;border-radius:6px!important;background:transparent!important;color:inherit!important}
+#windowLayer .floating .widgettools button:hover,#windowLayer .floating .widgettools button:focus-visible{background:color-mix(in srgb,currentColor 9%,transparent)!important;border-color:var(--border)!important}
+#windowLayer .floating .widgettools button[aria-pressed=true]{color:var(--accent)!important}
+#windowLayer .floating .widgetzoom106{gap:1px!important;padding-right:3px;margin-right:2px;border-right:1px solid var(--border)}
+#windowLayer .floating .widgetzoom106 output{display:block!important;white-space:nowrap;font-size:10px!important;min-width:30px;text-align:center}
+#windowLayer .floating .widgetbody{min-height:0;min-width:0;padding:12px!important;font-size:clamp(13px,3.8cqi,16px)!important;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;text-align:left!important}
+#windowLayer .floating .widgetbody :is(input,select,textarea,button){max-width:100%;min-width:0;}
+#windowLayer .floating .widgetbody :is(.tasktext,.life-record,.line>span){text-align:left!important;min-width:0;overflow-wrap:anywhere}
+#windowLayer .floating .widgetbody .time111{font-size:clamp(24px,8cqi,44px)!important;line-height:1.15;letter-spacing:-.06em;margin:3px 0 8px;white-space:nowrap}
+#windowLayer .floating .widgetbody .controls111{display:flex;flex-wrap:wrap;justify-content:flex-start!important;gap:6px;margin:9px 0 12px!important}
+#windowLayer .floating .widgetbody .controls111 button{min-height:30px;padding:6px 12px!important;font-weight:600;white-space:nowrap}
+#windowLayer .floating .widgetbody .tracker111 h2{margin:10px 0 5px!important}
+#windowLayer .floating .widgetbody .tracker111 p{margin:4px 0!important}
+@container (max-width:380px){
+ #windowLayer .floating .widgethead{grid-template-columns:minmax(0,1fr);gap:5px;padding:9px 10px!important}
+ #windowLayer .floating .widgettools{justify-content:flex-start;gap:3px!important}
+ #windowLayer .floating .widgettools .widgetzoom106{margin-right:auto}
+ #windowLayer .floating .widgethead h1{font-size:17px!important;margin-top:3px!important}
+ #windowLayer .floating .widgetbody{padding:10px!important;font-size:14px!important}
+ #windowLayer .floating .widgetbody .metrics,#windowLayer .floating .widgetbody .company103metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #windowLayer .floating .widgetbody .metric{padding:8px!important}
+ #windowLayer .floating .widgetbody .metric b{font-size:1.25em!important}
+ #windowLayer .floating .widgetbody .task{flex-wrap:wrap;gap:6px!important;padding:9px 0!important}
+ #windowLayer .floating .widgetbody .tasktext{flex-basis:75%;min-width:0}
+ #windowLayer .floating .widgetbody .taskactions112{flex-wrap:wrap;justify-content:flex-start!important}
+ #windowLayer .floating .widgetbody .row{gap:5px}
+ #windowLayer .floating .widgetbody .line{gap:6px;padding:8px 0}
+}
+@container (max-width:260px){
+ #windowLayer .floating .widgethead{padding:7px 9px!important;gap:3px}
+ #windowLayer .floating .widgettools button{width:24px!important;min-width:24px!important;flex-basis:24px;height:24px!important;min-height:24px!important}
+ #windowLayer .floating .widgethead small{font-size:8px!important}
+ #windowLayer .floating .widgetbody{padding:8px 9px!important}
+ #windowLayer .floating .widgetbody .controls111{margin:7px 0 9px!important}
+}

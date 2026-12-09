@@ -1,0 +1,7 @@
+
+@media(min-width:721px) and (pointer:fine){#stage{overflow:visible!important}#stage>#windowLayer{overflow:visible!important}#stage>.space93{overflow:hidden!important}#windowLayer .floating{max-height:calc(100dvh - 4px)!important}#dock{z-index:240!important}body>header{z-index:230!important}}
+html[data-colorway][data-theme] body{background:linear-gradient(125deg,var(--palette-bg) 5%,color-mix(in srgb,var(--palette-bg) 85%,var(--breath-accent)) 32%,color-mix(in srgb,var(--palette-panel) 65%,var(--breath-accent)) 52%,var(--palette-bg) 83%) fixed!important;background-size:240% 240%!important;animation:breathing151 24s ease-in-out infinite alternate!important}
+@keyframes breathing151{0%{background-position:0% 40%}100%{background-position:100% 65%}}
+@media(prefers-reduced-motion:reduce){html[data-colorway][data-theme] body{animation:none!important}}
+html.no-animations body,body.no-animations{animation:none!important}
+.paletteEditor151{margin:18px 0}.roleGrid151{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin:12px 0}.roleGrid151 label{display:grid;gap:6px;min-width:0}.roleGrid151 input{height:36px;width:100%;padding:2px}.roleGrid151 small{font-size:10px}.geoCanvas138 svg g[stroke="currentColor"]{stroke:var(--accent)}

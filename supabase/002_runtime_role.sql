@@ -1,7 +1,7 @@
--- Replace REPLACE_WITH_RANDOM_PASSWORD before running. Never commit the edited file.
--- Run once as the database administrator after 001_jarvis.sql.
+-- Fresh installations ONLY. Existing Supabase role does not need changes.
+-- Create jarvis_app securely using a private admin session and a unique password.
+-- This file intentionally contains no password and assumes role exists.
 BEGIN;
-CREATE ROLE jarvis_app LOGIN PASSWORD 'Jakoniuk21' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
 GRANT CONNECT ON DATABASE postgres TO jarvis_app;
 GRANT USAGE ON SCHEMA jarvis_private TO jarvis_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA jarvis_private TO jarvis_app;

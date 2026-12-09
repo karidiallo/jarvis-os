@@ -1,0 +1,1 @@
+(()=>{const f=document.getElementById('field');if(f){const g=document.createElement('div');g.className='industrial181-frame';g.setAttribute('aria-hidden','true');g.innerHTML='<i></i><i></i><i></i><i></i><span class="cal181"></span>';f.prepend(g)}})();

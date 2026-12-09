@@ -6,10 +6,13 @@ services:
     environment:
       PORT: 3000
       PUBLIC_ORIGIN: https://${JARVIS_DOMAIN:?Set JARVIS_DOMAIN}
+      FRONTEND_ORIGIN: https://admin.sitewarrior.eu
+      HERMES_API_URL: http://hermes-kari:8642
     expose: ["3000"]
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     init: true
+    networks: [default, brain]
     logging:
       options: {max-size: "10m", max-file: "3"}
   caddy:
@@ -27,3 +30,9 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+networks:
+  default:
+    enable_ipv6: true
+  brain:
+    external: true
+    name: jarvis-brain-net
