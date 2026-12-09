@@ -1,35 +1,64 @@
-name: Publish SARGULIS
+name: Publish JARVIS OS
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: python scripts/check.py
-      - run: python server/test-integration.py
-      - run: mkdir public && cp index.html CNAME .nojekyll public/
+
+      - name: Validate frontend
+        run: python scripts/check.py
+
+      - name: Test backend
+        run: python server/test-integration.py
+
+      - name: Prepare frontend
+        run: |
+          mkdir -p public
+          cp index.html CNAME .nojekyll public/
+
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages
           path: public
-      - uses: actions/deploy-pages@v4
-        id: deploy
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy JARVIS OS
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages
