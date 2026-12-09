@@ -1,3 +1,7 @@
+# UWAGA — RC.3
+
+Dla aktualizacji z uruchomionego RC.1 obowiązuje procedura [SHARED-SPACES.md](SHARED-SPACES.md), w szczególności migracja 003 przed backendem. Poniżej historyczna instrukcja RC.1, zachowana wyłącznie jako kontekst infrastruktury.
+
 # Wdrożenie RC.1 — istniejący JARVIS
 
 Najpierw sprawdź stan VPS i GitHub. Nie wykonuj wszystkich kroków w ciemno. Dane z istniejącej bazy nie wymagają migracji strukturalnej; nowy snapshot używa istniejącej tabeli `storage`.
