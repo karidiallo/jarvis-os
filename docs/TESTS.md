@@ -1,11 +1,8 @@
-# Weryfikacja RC.1
+# Weryfikacja RC.3
 
-Wykonano w środowisku roboczym:
+- PASS `python scripts/build.py`, `python scripts/check.py`: zgodność wygenerowanego HTML, składnia wszystkich skryptów frontendowych.
+- PASS `node --check server/db.mjs`, `server/server.mjs`, `server/workspaces.mjs`.
+- PASS `python server/test-integration.py`: lokalne HTTP i SQLite, trzy rzeczywiste sesje testowe; cztery role sprawdzane przez API, odmowy zapisu Viewerowi, nadawania roli admin przez Admina, ingerencji w Ownera, dostępu obcym kontom, błędnego ID konta, powiązań projektów między space, konfliktów wersji, niepoprawnego URL i kwoty; tworzenie, zmiana i odczyt czterech rodzajów rekordów, revocation, prywatny snapshot, login/logout, CORS i mock Hermes.
+- PASS `python scripts/test-browser.py`: Chromium offline DOM harness z symulowanym API, nowy space, cztery zakładki rekordów, przypisanie członka, kwoty dziesiętne, Viewer bez przycisków zapisu, zachowany prywatny desktop, attention, chat, voice popup, odtwarzanie historii, logout. Brak błędów JS.
 
-- `python scripts/build.py` — PASS.
-- `python scripts/check.py` — PASS; HTML zgodny ze źródłami, składnia wszystkich plików JS.
-- `node --check server/server.mjs` — PASS.
-- `python server/test-integration.py` — PASS; prawdziwy lokalny HTTP, tymczasowa SQLite, mock Hermes na lokalnym HTTP: logowanie, sesje, origin checks, zapis, konflikty rewizji, izolacja kont i pamięci, uprawnienia przestrzeni, wyłączony Hermes dla pozostałych kont, odpowiedź, quota i logout.
-- `python scripts/test-browser.py` — PASS; offline DOM harness Chromium z test-only symulacją API i markera reload: logowanie, start aplikacji, czat, popup, zapis i ponowne odtworzenie historii, menu konta, logout, brak błędów JS. Test nie modyfikuje produkcyjnego HTML. Wymaga opcjonalnie Playwright i Chromium (`CHROMIUM_PATH`).
-
-Nie wykonano: rzeczywisty E2E przez obie domeny (nawigacja zablokowana przez środowisko Chromium), produkcyjny PostgreSQL/Supabase, budowanie obrazu Docker, prawdziwy Hermes i mikrofon, audyt bezpieczeństwa całego kodu legacy, testy wszystkich modułów i testy wydajności. Nie testowano konta Kari ani nie kontaktowano się z jej prywatnym Hermesem. Weryfikację rzeczywistą wykonujemy według DEPLOY.md.
+Nie testowano rzeczywistego PostgreSQL/Supabase, migracji na VPS, prawdziwego Hermes ani live deploymentu. Testy SQLite nie zastępują testów PostgreSQL. Brak pełnego audytu bezpieczeństwa, testów wydajności i wszystkich rozmiarów ekranu. Wymagany test z dwóch kont po wdrożeniu.

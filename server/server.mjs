@@ -1,6 +1,7 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {db,authenticate,newSession,sessionUser,hashToken,isMember,createSpace,checkDB,claimAICall,recordAIUsage} from './db.mjs';
+import {db,authenticate,newSession,sessionUser,hashToken,checkDB,claimAICall,recordAIUsage} from './db.mjs';
+import {sharedGET,sharedPOST} from './workspaces.mjs';
 const port=Number(process.env.PORT||3000), hosted=!!process.env.PUBLIC_ORIGIN;
 const apiOrigin=process.env.PUBLIC_ORIGIN||`http://localhost:${port}`;
 const uiOrigin=process.env.FRONTEND_ORIGIN||apiOrigin;
@@ -49,8 +50,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='GET'){
   if(path==='/api/session')return reply(res,200,{user,assistantEnabled:canChat(user),snapshot:(await snapshot(uid)).data});
   if(path==='/api/memories')return reply(res,200,await db.prepare('SELECT id,content,created FROM memories WHERE user_id=? ORDER BY id DESC').all(uid));
-  if(path==='/api/spaces')return reply(res,200,await db.prepare('SELECT spaces.* FROM spaces JOIN members ON members.space_id=spaces.id WHERE members.user_id=?').all(uid));
-  const match=path.match(/^\/api\/spaces\/(\d+)$/);if(match){const sid=Number(match[1]);if(!await isMember(uid,sid))throw error(403,'Workspace access denied');return reply(res,200,{members:await db.prepare('SELECT username,name FROM users JOIN members ON users.id=members.user_id WHERE space_id=?').all(sid),notes:await db.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(sid)});}
+  if(path==='/api/spaces'||path.startsWith('/api/spaces/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await sharedGET(uid,path));}
   throw error(404,'Not found');
  }
  const p=await body(req);
@@ -60,8 +60,7 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/api/agent'||path==='/api/finance')throw error(501,'Use the dedicated JARVIS chat; automated actions and finance integration are not enabled');
  if(path==='/api/memories'){await db.prepare('INSERT OR IGNORE INTO memories(user_id,content,created) VALUES(?,?,?)').run(uid,text(p.content,2000),Date.now());return reply(res,200,{ok:true});}
  if(path==='/api/memories/delete'){await db.prepare('DELETE FROM memories WHERE id=? AND user_id=?').run(Number(p.id),uid);return reply(res,200,{ok:true});}
- if(path==='/api/spaces')return reply(res,200,{id:await createSpace(text(p.name,80),uid)});
- if(path==='/api/spaces/member'||path==='/api/spaces/note'){const sid=Number(p.id);if(!await isMember(uid,sid))throw error(403,'Workspace access denied');if(path.endsWith('/member')){if(!await db.prepare('SELECT 1 FROM spaces WHERE id=? AND owner_id=?').get(sid,uid))throw error(403,'Owner only');const target=await db.prepare('SELECT id FROM users WHERE username=?').get(text(p.username,40).toLowerCase());if(!target)throw error(404,'Account not found');await db.prepare('INSERT OR IGNORE INTO members VALUES(?,?)').run(sid,target.id);}else await db.prepare('INSERT INTO notes(space_id,author_id,content,created) VALUES(?,?,?,?)').run(sid,uid,text(p.content,4000),Date.now());return reply(res,200,{ok:true});}
+ if(path==='/api/spaces'||path.startsWith('/api/spaces/'))return reply(res,200,await sharedPOST(uid,path,p));
  throw error(404,'Not found');
 }catch(e){if(!e.status)console.error('Request failed:',e.code||e.name||'Error');if(!res.headersSent)reply(res,e.status||500,{error:e.status?e.message:'Request failed'});else res.end();}});
 server.requestTimeout=150000;server.headersTimeout=15000;server.listen(port,host,()=>console.log('JARVIS API listening'));

@@ -21,10 +21,12 @@ with tempfile.TemporaryDirectory() as tmp:
     server=subprocess.Popen(['node',str(ROOT/'server.mjs')],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     base=f'http://127.0.0.1:{port}'
     def client():return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    account_ids={}
     def req(c,path,data=None,status=200,origin=base,uid=None,method=None,extra=None):
         h={'Content-Type':'application/json'}
         if origin is not None:h['Origin']=origin
         if uid:h['X-Jarvis-Account']=uid
+        elif path.startswith('/api/spaces') and data is None and c in account_ids:h['X-Jarvis-Account']=account_ids[c]
         h.update(extra or {})
         r=urllib.request.Request(base+path,data=None if data is None else json.dumps(data).encode(),headers=h,method=method)
         try:resp=c.open(r,timeout=10)
@@ -43,7 +45,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ids=[]
         for obj,u in [(a,'alpha'),(b,'bravo'),(c,'charlie')]:
             req(obj,'/api/login',{'username':u,'password':'test-password-123'});time.sleep(.8)
-            ids.append(req(obj,'/api/session')['user']['id'])
+            ids.append(req(obj,'/api/session')['user']['id']);account_ids[obj]=ids[-1]
         aid,bid,cid=ids
         assert req(a,'/api/session')['assistantEnabled'] and not req(b,'/api/session')['assistantEnabled']
         entries={'human-sargulis-v1':'ALPHA_PRIVATE','sargulis-sidebar-widths':'{}'}
@@ -56,9 +58,50 @@ with tempfile.TemporaryDirectory() as tmp:
         req(a,'/api/snapshot',{'revision':1,'entries':{}},uid=aid,origin=None,status=403)
         req(a,'/api/memories',{'content':'ALPHA_PRIVATE_MEMORY'},uid=aid);mid=req(a,'/api/memories')[0]['id'];assert req(b,'/api/memories')==[]
         req(b,'/api/memories/delete',{'id':mid},uid=bid);assert len(req(a,'/api/memories'))==1
-        sid=req(a,'/api/spaces',{'name':'Joint project'},uid=aid)['id'];req(b,f'/api/spaces/{sid}',status=403)
-        req(a,'/api/spaces/member',{'id':sid,'username':'bravo'},uid=aid);req(b,'/api/spaces/member',{'id':sid,'username':'charlie'},uid=bid,status=403)
-        req(b,'/api/spaces/note',{'id':sid,'content':'SHARED_NOTE'},uid=bid);assert 'SHARED_NOTE' in str(req(a,f'/api/spaces/{sid}'));req(c,f'/api/spaces/{sid}',status=403)
+        # Four server-enforced roles, private snapshot isolation, and per-space records.
+        sid=req(a,'/api/spaces',{'name':'Joint project'},uid=aid)['id'];other=req(c,'/api/spaces',{'name':'Unrelated company'},uid=cid)['id']
+        req(b,f'/api/spaces/{sid}',status=403);assert req(b,'/api/spaces')==[]
+        req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
+        assert req(b,f'/api/spaces/{sid}')['space']['role']=='viewer'
+        req(b,f'/api/spaces/{sid}',uid=aid,status=409)
+        req(b,'/api/spaces/rename',{'id':sid,'name':'Denied'},uid=bid,status=403)
+        req(b,'/api/spaces/member',{'id':sid,'username':'charlie','role':'editor'},uid=bid,status=403)
+        req(b,'/api/spaces/note',{'id':sid,'content':'BAD'},uid=bid,status=403)
+        def save(c,uid,sid,kind,data,**extra):return req(c,'/api/spaces/record',{'id':sid,'kind':kind,'data':data,**extra},uid=uid)
+        project=save(a,aid,sid,'project',{'title':'Launch','status':'active'})
+        pid=project['id'];assert project['version']==1
+        req(b,'/api/spaces/record',{'id':sid,'kind':'task','data':{'title':'Viewer write','status':'todo'}},uid=bid,status=403)
+        req(b,'/api/spaces/record/delete',{'id':sid,'recordId':pid,'version':1},uid=bid,status=403)
+        req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'editor'},uid=aid)
+        req(b,'/api/spaces/member',{'id':sid,'username':'charlie','role':'viewer'},uid=bid,status=403)
+        task=save(b,bid,sid,'task',{'title':'Shared task','status':'todo','projectId':pid,'assignee':'bravo','due':'2026-12-10'})
+        doc=save(b,bid,sid,'document',{'title':'Plan','details':'SHARED_DOCUMENT','url':'https://example.com','projectId':pid})
+        fin=save(a,aid,sid,'finance',{'title':'Invoice','direction':'income','currency':'PLN','amountMinor':12345,'date':'2026-12-09','projectId':pid})
+        req(b,'/api/spaces/note',{'id':sid,'content':'SHARED_NOTE'},uid=bid)
+        d=req(a,f'/api/spaces/{sid}');assert len(d['records'])==4 and 'SHARED_DOCUMENT' in str(d) and 'SHARED_NOTE' in str(d)
+        assert 'ALPHA_PRIVATE' not in str(d)
+        req(c,f'/api/spaces/{sid}',status=403)
+        req(c,'/api/spaces/record',{'id':other,'kind':'task','data':{'title':'Cross-space project','status':'todo','projectId':pid}},uid=cid,status=400)
+        req(c,'/api/spaces/record',{'id':other,'kind':'project','recordId':pid,'version':1,'data':{'title':'Hijack','status':'done'}},uid=cid,status=409)
+        req(a,'/api/spaces/record/delete',{'id':sid,'recordId':pid,'version':1},uid=aid,status=409)
+        changed=save(b,bid,sid,'task',{'title':'Shared task','status':'done','projectId':pid},recordId=task['id'],version=1);assert changed['version']==2
+        req(a,'/api/spaces/record',{'id':sid,'kind':'task','recordId':task['id'],'version':1,'data':{'title':'Stale','status':'todo'}},uid=aid,status=409)
+        req(a,'/api/spaces/record',{'id':sid,'kind':'document','data':{'title':'XSS','url':'javascript:alert(1)'}},uid=aid,status=400)
+        req(a,'/api/spaces/record',{'id':sid,'kind':'finance','data':{'title':'Bad amount','direction':'income','currency':'PLN','amountMinor':1.5,'date':'2026-12-09'}},uid=aid,status=400)
+        req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'admin'},uid=aid)
+        req(b,'/api/spaces/member',{'id':sid,'username':'charlie','role':'admin'},uid=bid,status=403)
+        req(b,'/api/spaces/rename',{'id':sid,'name':'Renamed company'},uid=bid);assert req(a,f'/api/spaces/{sid}')['space']['name']=='Renamed company'
+        req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer','mode':'add'},uid=aid,status=409)
+        req(b,'/api/spaces/member',{'id':sid,'username':'charlie','role':'viewer'},uid=bid)
+        assert req(c,f'/api/spaces/{sid}')['space']['role']=='viewer'
+        req(b,'/api/spaces/member/remove',{'id':sid,'username':'alpha'},uid=bid,status=403)
+        req(b,'/api/spaces/member/remove',{'id':sid,'username':'charlie'},uid=bid)
+        req(c,f'/api/spaces/{sid}',status=403);assert all(x['id']!=sid for x in req(c,'/api/spaces'))
+        req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
+        req(b,'/api/spaces/record/delete',{'id':sid,'recordId':doc['id'],'version':1},uid=bid,status=403)
+        req(a,'/api/spaces/member/remove',{'id':sid,'username':'bravo'},uid=aid);req(b,f'/api/spaces/{sid}',status=403)
+        assert req(b,'/api/session')['snapshot']=={'revision':0,'entries':{}}
+        assert req(a,'/api/session')['snapshot']['entries']==entries
         payload={'messages':[{'role':'user','content':'Hello'}]}
         req(b,'/api/chat',payload,uid=bid,status=403)
         req(a,'/api/chat',payload,uid=bid,status=409)

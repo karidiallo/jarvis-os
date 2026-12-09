@@ -166,5 +166,13 @@
   {
     "token": "@@SARGULIS_INLINE_42@@",
     "path": "src/js/12-assistant.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_43@@",
+    "path": "src/css/30-shared-spaces.css"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_44@@",
+    "path": "src/js/13-shared-spaces.js"
   }
 ]

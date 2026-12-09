@@ -1,6 +1,6 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.1
+# JARVIS OS / SARGULIS — 1.13.18-rc.3
 
-Zintegrowane repozytorium (release candidate), bazujące na SARGULIS 1.13.18-ui.4 oraz istniejącym JARVIS VPS backend. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
+Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Przed wdrożeniem przeczytaj [docs/SHARED-SPACES.md](docs/SHARED-SPACES.md) i wykonaj addytywną migrację 003.** Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
 
 ## Architektura
 
@@ -15,7 +15,7 @@ Zintegrowane repozytorium (release candidate), bazujące na SARGULIS 1.13.18-ui.
 - Osobiste dane UI i historia czatu zapisywane jako wersjonowany snapshot przypisany do zalogowanego użytkownika. Nie używamy localStorage do danych prywatnych. Zapisy z opóźnieniem 450 ms, blokada nadpisania nowszego snapshotu, ostrzeżenie o niezapisanych zmianach i eksport awaryjny.
 - Prywatny transport `/api/chat`, limity wywołań, kontrola użytkownika, brak klucza Hermes we frontendzie.
 - Voice Mode: rozpoznawanie i synteza mowy przeglądarki; nie jest to streaming LiveKit. Rozpoznawanie może korzystać z usług dostawcy przeglądarki.
-- Utrzymane istniejące endpointy pamięci i podstawowych współdzielonych przestrzeni, ale UI Team Chat i zaproszeń nadal jest prywatnym prototypem, bez synchronizacji zespołowej. Nie udaje rzeczywistych zaproszeń.
+- Business Spaces: serwerowe role Owner/Admin/Editor/Viewer, niezależne członkostwa, projekty, zadania, dokumenty tekstowe/linki i rejestr finansowy. Nowe space prywatne do nadania dostępu. Starszy desktop biznesowy pozostaje prywatny; nie importujemy jego danych automatycznie. Team Chat pozostaje prywatnym prototypem.
 
 ## Uruchomienie lokalne (bez Supabase, bez prawdziwych danych)
 
@@ -43,7 +43,7 @@ Otwórz `http://localhost:3000`, zaloguj się `preview` / `local-test-password-1
 - `src/js/12-assistant.js` — czat, historia, voice popup.
 - `index.html` — wygenerowany build. `python scripts/build.py` regeneruje.
 - `server/server.mjs` — API; `server/db.mjs` — adapter SQLite/PostgreSQL; `server/create-user.mjs` — tworzenie użytkownika bez publicznej rejestracji.
-- `supabase/` — schemat dla nowych instalacji. **Nie uruchamiać ponownie na istniejącej bazie.** Brak sekretów i hasła runtime w SQL.
+- `supabase/` — 001/002 dla nowych instalacji, **003_shared_workspaces.sql dla istniejącej bazy przed RC.3**. Nie uruchamiaj ponownie 001/002 na istniejącej bazie.
 - `compose.yaml`, `Dockerfile`, `Caddyfile`, `.env.example` — konfiguracja obecnego VPS. Zachować istniejący `.env` i certyfikat CA.
 - `.github/workflows/pages.yml` — workflow publikuje wyłącznie `index.html`, `CNAME`, `.nojekyll` po testach. Ustawienie Pages: GitHub Actions. Repozytorium publiczne nie może zawierać sekretów.
 - `docs/DEPLOY.md`, `docs/SECURITY.md`, `docs/API.md` — procedury wdrożenia i ograniczenia.
@@ -52,4 +52,4 @@ Otwórz `http://localhost:3000`, zaloguj się `preview` / `local-test-password-1
 
 Nie zastępuj obecnego katalogu `/opt/jarvis` ani nie nadpisuj `.env`. Nie uruchamiaj `docker compose down -v`. Nie twórz ponownie konta `kari` ani Supabase. Przeczytaj procedurę wdrożenia. Stary `jarvis-v04` pozostaje w bazie, ale nie jest automatycznie importowany do nowego snapshotu (konieczne świadome mapowanie wersji danych). Nowe konto startuje bez przykładowych zadań.
 
-Potrzebne są rzeczywiste testy HTTPS na obu domenach, PostgreSQL, rzeczywistego Hermes API, uprawnień agenta i mikrofonu. UI Team Chat, agentowe akcje na danych aplikacji, finance AI, LiveKit, wspólne workspace oraz osobny Hermes Adriana są poza tą wersją. Wbudowane wyszukiwanie książek i RSS mogą wykonywać żądania do zewnętrznych usług. Frontend legacy pozostaje dużym prototypem wymagającym pełnego audytu bezpieczeństwa.
+Potrzebne są rzeczywiste testy HTTPS na obu domenach, PostgreSQL, rzeczywistego Hermes API, uprawnień agenta i mikrofonu. Współdzielony Team Chat, agentowe akcje na danych aplikacji, finance AI, LiveKit, upload dokumentów, live push i osobny Hermes Adriana są poza tą wersją. Współdzielenie space działa przez osobny model serwerowy opisany w SHARED-SPACES.md. Wbudowane wyszukiwanie książek i RSS mogą wykonywać żądania do zewnętrznych usług. Frontend legacy pozostaje dużym prototypem wymagającym pełnego audytu bezpieczeństwa.
