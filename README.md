@@ -57,3 +57,7 @@ Przeczytaj **docs/RC4-UPGRADE.md** przed wdrożeniem. Nie uruchamiaj ponownie mi
 Nie zastępuj obecnego katalogu `/opt/jarvis` ani nie nadpisuj `.env`. Nie uruchamiaj `docker compose down -v`. Nie twórz ponownie konta `kari` ani Supabase. Przeczytaj procedurę wdrożenia. Stary `jarvis-v04` pozostaje w bazie, ale nie jest automatycznie importowany do nowego snapshotu (konieczne świadome mapowanie wersji danych). Nowe konto startuje bez przykładowych zadań.
 
 Potrzebne są rzeczywiste testy HTTPS na obu domenach, PostgreSQL, rzeczywistego Hermes API, uprawnień agenta i mikrofonu. Współdzielony Team Chat, agentowe akcje na danych aplikacji, finance AI, LiveKit, upload dokumentów, live push i osobny Hermes Adriana są poza tą wersją. Współdzielenie space działa przez osobny model serwerowy opisany w SHARED-SPACES.md. Wbudowane wyszukiwanie książek i RSS mogą wykonywać żądania do zewnętrznych usług. Frontend legacy pozostaje dużym prototypem wymagającym pełnego audytu bezpieczeństwa.
+
+## RC.5
+
+See [docs/RC5-UPGRADE.md](docs/RC5-UPGRADE.md). Frontend-only upgrade from RC.4; existing API and database unchanged. Recurring tasks, graphical mindmaps and shared business cube navigation. See the upgrade note for testing limitations.
