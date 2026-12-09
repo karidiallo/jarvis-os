@@ -1,4 +1,4 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.3
+# JARVIS OS / SARGULIS — 1.13.18-rc.4
 
 Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Przed wdrożeniem przeczytaj [docs/SHARED-SPACES.md](docs/SHARED-SPACES.md) i wykonaj addytywną migrację 003.** Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
 
@@ -47,6 +47,10 @@ Otwórz `http://localhost:3000`, zaloguj się `preview` / `local-test-password-1
 - `compose.yaml`, `Dockerfile`, `Caddyfile`, `.env.example` — konfiguracja obecnego VPS. Zachować istniejący `.env` i certyfikat CA.
 - `.github/workflows/pages.yml` — workflow publikuje wyłącznie `index.html`, `CNAME`, `.nojekyll` po testach. Ustawienie Pages: GitHub Actions. Repozytorium publiczne nie może zawierać sekretów.
 - `docs/DEPLOY.md`, `docs/SECURITY.md`, `docs/API.md` — procedury wdrożenia i ograniczenia.
+
+## RC.4 — aktualizacja z działającej RC.3
+
+Przeczytaj **docs/RC4-UPGRADE.md** przed wdrożeniem. Nie uruchamiaj ponownie migracji. Backend i schema są identyczne z RC.3; aktualizacja frontendowa przez GitHub Pages wystarcza dla `admin.sitewarrior.eu`. Zachowano poprawiony workflow build/deploy. Nowe pola są w istniejącym prywatnym snapshotcie, a udostępnione mapy w wersjonowanych dokumentach shared spaces. Nie ma synchronizacji Apple Health. Fitness Coach wymaga aktywnego Hermes i zgody na przekazanie treningu.
 
 ## Ważne przed produkcją
 
