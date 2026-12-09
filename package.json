@@ -1,6 +1,6 @@
 {
   "name": "jarvis-os",
-  "version": "1.13.18-rc.5",
+  "version": "1.13.18-rc.6",
   "private": true,
   "type": "module",
   "engines": {

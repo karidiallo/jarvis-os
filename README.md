@@ -1,6 +1,6 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.4
+# JARVIS OS / SARGULIS — 1.13.18-rc.6
 
-Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Przed wdrożeniem przeczytaj [docs/SHARED-SPACES.md](docs/SHARED-SPACES.md) i wykonaj addytywną migrację 003.** Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
+Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Aktualizacja istniejącej instalacji RC.3–RC.5: przeczytaj [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
 
 ## Architektura
 
@@ -61,3 +61,7 @@ Potrzebne są rzeczywiste testy HTTPS na obu domenach, PostgreSQL, rzeczywistego
 ## RC.5
 
 See [docs/RC5-UPGRADE.md](docs/RC5-UPGRADE.md). Frontend-only upgrade from RC.4; existing API and database unchanged. Recurring tasks, graphical mindmaps and shared business cube navigation. See the upgrade note for testing limitations.
+
+## RC.6 — Authentication Gateway, Business Navigation & Attention
+
+Frontend-only update for existing RC.5. See [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Existing authentication, session, storage and role enforcement are unchanged.
