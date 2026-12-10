@@ -194,5 +194,9 @@
   {
     "token": "@@SARGULIS_INLINE_49@@",
     "path": "src/js/17-context-vault.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_50@@",
+    "path": "src/css/32-mobile-rc9.css"
   }
 ]
