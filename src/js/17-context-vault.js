@@ -40,6 +40,7 @@
    if(!['task','goal','shared_task','shared_project'].includes(p.kind)||!s(p.title,150)||!validDate(p.due??''))return null;
    draft={kind:p.kind,title:s(p.title,150),due:p.due||'',details:s(p.details,4000),priority:['p1','p2','p3','p4'].includes(p.priority)?p.priority:'p3',area:['Personal','Career','Business','Health','Learning','Finance'].includes(p.area)?p.area:'Personal'};
    if(p.kind==='goal'){draft.target=s(p.target,200);draft.steps=Array.isArray(p.steps)?p.steps.slice(0,10).filter(x=>x&&s(x.title,150)&&validDate(x.due??'')).map(x=>({title:s(x.title,150),due:x.due||''})):[];}
+   if(p.kind==='task'){if(Number.isInteger(p.estimate)&&p.estimate>=0&&p.estimate<=1440)draft.estimate=p.estimate;if(validDate(p.startDate??''))draft.startDate=p.startDate||'';for(const [field,limit] of [['folder',120],['tags',240],['subtasks',4000],['notes',4000],['docs',4000]])if(typeof p[field]==='string'&&p[field].length<=limit)draft[field]=p[field];}
    if(p.kind==='task'&&['everyday','weekly'].includes(p.repeat)){draft.repeat=p.repeat;draft.weekdays=Array.isArray(p.weekdays)?[...new Set(p.weekdays.filter(x=>Number.isInteger(x)&&x>=0&&x<=6))]:[];if(draft.repeat==='weekly'&&!draft.weekdays.length)return null;}
    if(p.kind.startsWith('shared_')){if(!Number.isSafeInteger(p.spaceId)||p.spaceId<1)return null;draft.spaceId=p.spaceId;draft.assignee=s(p.assignee,40);draft.projectId=typeof p.projectId==='string'&&uuid.test(p.projectId)?p.projectId:'';}
   }return {text:text.slice(0,m.index).trimEnd(),draft};

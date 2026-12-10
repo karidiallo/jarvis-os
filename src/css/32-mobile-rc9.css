@@ -1,0 +1,128 @@
+/* RC9: dedicated touch/compact layout. Desktop cascade is deliberately unchanged. */
+.pc184-mode{max-width:135px;color:inherit;font:inherit;min-height:36px;border-radius:8px;background:var(--glass);border:1px solid var(--border)}
+.pc184-mode option{background:var(--bg);color:var(--fg)}
+.remind94{z-index:500!important;max-width:calc(100vw - 24px)}
+.remind94 article{overflow-wrap:anywhere;box-shadow:0 12px 40px #0007}
+.remind94 article button{min-height:36px;margin-top:8px}
+@media (max-width: 760px), (max-width: 1024px) and (pointer:coarse){
+  :root{--rc9-head:calc(110px + env(safe-area-inset-top,0px));--rc9-foot:calc(104px + env(safe-area-inset-bottom,0px));--header143:var(--rc9-head)!important}
+  html body{max-width:100%;overflow-x:hidden}
+  html body>header{inset:0 0 auto!important;width:100%!important;height:var(--rc9-head)!important;min-height:0!important;display:grid!important;grid-template-columns: minmax(70px,auto) minmax(0,1fr)!important;grid-template-rows:44px 40px!important;gap:6px 8px!important;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px!important;align-content:start!important;align-items:center!important;box-sizing:border-box!important;background:var(--bg)!important;pointer-events:auto!important}
+  html body>header .brand{grid-column:1!important;grid-row:1!important;font-size:20px!important;width:auto!important;min-width:0!important;white-space:nowrap!important;padding:0!important;margin:0!important}
+  html body>header .brand :is(.alpha111,small){display:none!important}
+  html body>header .headeractions{grid-column:2!important;grid-row:1!important;display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;justify-self:stretch!important;min-width:0!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;gap:5px!important;padding:0!important;margin:0!important}
+  html body>header .headeractions::-webkit-scrollbar{display:none}
+  html body>header .headeractions button{flex:0 0 auto!important;min-height:40px!important;padding:8px!important;min-width:40px!important;font-size:12px!important;white-space:nowrap!important}
+  html body>header .searchbox{grid-column:1/-1!important;grid-row:2!important;position:relative!important;left:auto!important;top:auto!important;transform:none!important;display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;gap:6px!important;align-items:center!important}
+  html body>header .searchbox #search{width:100%!important;max-width:100%!important;min-width:0!important;flex:1 1 0!important;height:40px!important;font-size:16px!important;margin:0!important}
+  html body>header .searchbox :is(.date09,.dateChip09,#dateChip09,#time09){display:none!important}
+  html body>header #results{max-width:100%!important;width:100%!important;left:0!important;right:0!important;top:100%!important;max-height:50dvh!important;overflow:auto!important}
+  html body>header :is(#worldHeader,#perfMonitor[hidden]){display:none!important}
+  html body #stage{position:fixed!important;inset:var(--rc9-head) 0 var(--rc9-foot)!important;width:auto!important;height:auto!important;min-height:0!important;max-width:100%!important;display:block!important;overflow-y:auto!important;overflow-x:hidden!important;transform:none!important;overscroll-behavior:contain}
+  html body #stage:not(.landscape-map10) #field{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;width:100%!important;height:clamp(260px,43dvh,390px)!important;min-height:0!important;max-width:100%!important;opacity:1!important;overflow:hidden!important}
+  html body #stage:not(.landscape-map10) #field #cube{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important}
+  html body #stage:not(.landscape-map10) #field .fieldnote{position:absolute!important;left:12px!important;right:12px!important;top:6px!important;width:auto!important;max-width:calc(100% - 24px)!important;display:block!important;z-index:8!important;pointer-events:none!important}
+  html body #stage #field .fieldnote :is(button,input,select){pointer-events:auto!important}
+  html body #stage #field .fieldnote #mode103{margin:0 0 6px!important;max-width:100%!important}
+  html body #stage #field .fieldnote #mode103 button{min-height:38px!important}
+  html body #stage #field .fieldnote :is(h2,.profileHeading120){margin:3px 0!important;font-size:16px!important}
+  html body #stage #field :is(#style105,#businessShapes111,.fieldtools,#pins){display:none!important}
+  html body #stage #attention185{min-height:32px!important;padding:5px 0!important}
+  html body #stage #companyList105:not([hidden]),html body #stage #companySwitch105:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;left:auto!important;right:auto!important;top:auto!important;width:calc(100% - 24px)!important;max-width:none!important;margin:6px 12px 12px!important;padding:12px!important;box-sizing:border-box!important;z-index:5!important;overflow:visible!important}
+  html body #stage #companyList105 .summary111{width:100%!important;max-width:100%!important}
+  html body #stage #companyList105 .summary111>div{display:flex!important;justify-content:space-between!important;gap:10px!important;min-width:0!important}
+  html body #stage #companyList105 button{min-height:40px!important;max-width:100%!important;overflow-wrap:anywhere!important}
+  html body #stage:has(#windowLayer .floating:not(.scopeHidden105):not([hidden])):not(.landscape-map10) #field{height:94px!important}
+  html body #stage:has(#windowLayer .floating:not(.scopeHidden105):not([hidden])):not(.landscape-map10) #field #cube{visibility:hidden!important}
+  html body #stage:has(#windowLayer .floating:not(.scopeHidden105):not([hidden])):not(.landscape-map10) :is(#companyList105,#companySwitch105){display:none!important}
+  html body #stage #windowLayer:not(:empty){position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;gap:10px!important;overflow:visible!important;padding:6px 10px 16px!important;pointer-events:none!important;width:100%!important;height:auto!important;box-sizing:border-box!important}
+  html body #stage #windowLayer .floating:not(.scopeHidden105):not([hidden]){position:relative!important;inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;right:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;height:clamp(360px,calc(100dvh - var(--rc9-head) - var(--rc9-foot) - 114px),800px)!important;max-height:none!important;min-height:0!important;transform:none!important;margin:0!important;flex:0 0 auto!important;z-index:auto!important;pointer-events:auto!important;box-sizing:border-box!important;resize:none!important}
+  html body #stage #windowLayer .floating.scopeHidden105{display:none!important}
+  html body #stage #windowLayer .floating .widgetbody{min-width:0!important;min-height:0!important;overflow:auto!important;max-width:100%!important;overscroll-behavior:contain}
+  html body #stage #windowLayer .floating .widgethead{grid-template-columns:minmax(0,1fr)!important;gap:3px!important;padding:8px 10px!important}
+  html body #stage #windowLayer .floating .widgettools{flex-wrap:wrap!important;gap:4px!important;justify-content:flex-end!important}
+  html body #stage #windowLayer .floating .widgettools button{min-height:36px!important;min-width:36px!important;flex-basis:36px!important}
+  html body #stage #windowLayer .floating .widgettools [data-window=pin],html body #stage #windowLayer .floating .widgetzoom106{display:none!important}
+  html body #stage #windowLayer .floating :is(.row,.os4-row,.task,.taskactions112,.controls111){flex-wrap:wrap!important;min-width:0!important;max-width:100%!important}
+  html body #stage #windowLayer .floating :is(.os4-grid,.os4-fields,.record-main,.record-properties){grid-template-columns:minmax(0,1fr)!important}
+  html body #stage #windowLayer .floating :is(.os4-metrics,.metrics,.company103metrics){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html body #stage #windowLayer .floating :is(input,textarea,select){max-width:100%!important;min-width:0!important;font-size:16px!important}
+  html body #stage #windowLayer .floating .os4-week{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  html body #stage #windowLayer .floating .os4-pipeline{overflow:auto!important}
+  html body #dock{position:fixed!important;inset:auto 8px calc(7px + env(safe-area-inset-bottom,0px))!important;left:8px!important;right:8px!important;bottom:calc(7px + env(safe-area-inset-bottom,0px))!important;transform:none!important;width:auto!important;max-width:none!important;height:88px!important;max-height:88px!important;display:flex!important;flex-wrap:wrap!important;align-content:center!important;justify-content:center!important;gap:4px!important;overflow:auto!important;padding:5px!important;border-radius:14px!important;z-index:240!important;box-sizing:border-box!important}
+  html body #dock .dock-side{display:contents!important}
+  html body #dock .notchOrbit{display:none!important}
+  html body #dock button{flex:0 1 auto!important;min-height:36px!important;min-width:40px!important;max-width:100%!important;padding:6px 8px!important;font-size:11px!important;white-space:normal!important;margin:0!important}
+  html body #dock :is(#playBrief,#dockAgent09){min-width:38px!important;width:38px!important;height:38px!important}
+  html body #dock:before,html body #dock:after,html body .ticker,html body #landscapeArrow,html body #landscapeBack10{display:none!important}
+  html body #stage>.space93.open{position:relative!important;inset:auto!important;width:100%!important;max-width:100%!important;height:100%!important;min-height:0!important;overflow:auto!important}
+  html body #stage>.space93.open:not(.mindmap121) .space93head{padding:10px!important;flex-wrap:wrap!important}
+  html body #stage>.space93.open .space93body{padding:10px!important;max-width:100%!important;overflow:auto!important}
+  html body #stage.landscape-map10 #field,html body #stage.landscape-map10 #companyList105{display:none!important}
+  html body #overlay:not([hidden]){padding:8px!important;align-items:center!important}
+  html body #overlay #dialog{width:min(100%,720px)!important;max-width:100%!important;min-width:0!important;max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow:auto!important;margin:auto!important;padding:14px!important;box-sizing:border-box!important}
+  html body #dialog :is(.record-main,.record-properties,.record-form,.os4-fields,.form132,.manualForm117){grid-template-columns:minmax(0,1fr)!important;min-width:0!important;max-width:100%!important}
+  html body #dialog :is(input,select,textarea){min-width:0!important;max-width:100%!important;width:100%!important;font-size:16px!important}
+  html body #dialog button{min-height:40px!important}
+  html body #config132:not([hidden]),html body #chat134:not([hidden]),html body #intel:not([hidden]){position:fixed!important;inset:var(--rc9-head) 0 var(--rc9-foot)!important;width:100%!important;max-width:100%!important;max-height:none!important;height:auto!important;overflow:auto!important;z-index:1000!important}
+  html body #config132 .sidebarResize171,html body #chat134 .sidebarResize171{display:none!important}
+  html body #attentionPage185{padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(16px + env(safe-area-inset-bottom,0px))!important}
+  html body #attentionPage185 main{margin:12px auto!important;gap:12px!important}
+  html body #attentionPage185 section{padding:12px!important;min-width:0!important}
+  html body #attentionPage185 .attentionStats6{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  html body #attentionPage185 .attentionStats6 section{padding:8px!important;overflow-wrap:anywhere!important}
+  html body #attentionPage185 .attentionRow185{flex-wrap:wrap!important;overflow-wrap:anywhere!important}
+  html body #attentionPage185 button{min-height:40px!important}
+  html body .remind94{position:fixed!important;top:auto!important;bottom:calc(var(--rc9-foot) + 10px)!important;right:10px!important;width:min(320px,calc(100vw - 20px))!important;z-index:500!important}
+  html body #personalChat184{inset:0!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(8px + env(safe-area-inset-bottom,0px))!important;overflow:hidden!important}
+  html body #personalChat184 .pc184-top{flex-wrap:wrap!important;gap:5px!important;min-height:0!important;flex:0 0 auto!important;padding:0 0 8px!important}
+  html body #personalChat184 .pc184-top button,html body #personalChat184 .pc184-top select{min-height:40px!important;padding:6px 8px!important;font-size:12px!important}
+  html body #personalChat184 .pc184-top strong{font-size:14px!important}
+  html body #personalChat184 .pc184-main{padding:6px 0!important;min-height:0!important;max-width:100%!important;min-width:0!important;gap:5px!important}
+  html body #personalChat184 .pc184-log{padding:8px 0!important;min-height:0!important;gap:12px!important}
+  html body #personalChat184 .pc184-message{max-width:100%!important;padding:9px!important;min-width:0!important}
+  html body #personalChat184 .pc184-content :is(pre,table){display:block!important;max-width:100%!important;overflow-x:auto!important}
+  html body #personalChat184 .pc184-form{padding:8px!important;flex-shrink:0!important}
+  html body #personalChat184 .pc184-form textarea{font-size:16px!important;min-height:48px!important;max-height:min(140px,26dvh)!important;padding:5px!important}
+  html body #personalChat184 .pc184-controls{flex-wrap:wrap!important;gap:5px!important}
+  html body #personalChat184 .pc184-controls button{min-height:40px!important;padding:6px 8px!important}
+  html body #personalChat184 .pc184-state{font-size:11px!important;min-width:0!important;max-width:100%!important;flex:1 1 120px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  html body #personalChat184 .pc184-note{font-size:10px!important}
+  html body #personalChat184 .pc184-history{position:absolute!important;inset:0 auto 0 0!important;margin:0!important;width:min(300px,90vw)!important;z-index:20!important;max-height:100%!important}
+  html body #personalChat184 .pc184-empty{min-height:0!important;gap:6px!important;overflow:auto!important}
+  html body #personalChat184 .pc184-empty canvas{width:min(170px,35dvh)!important;height:min(170px,35dvh)!important}
+  html body #personalVoice184{bottom:calc(var(--rc9-foot) + 6px)!important;right:8px!important;max-height:calc(100dvh - var(--rc9-foot) - 10px)!important;overflow:auto!important}
+  html body #jarvisContext8{width:calc(100% - 12px)!important;max-width:100%!important;height:calc(100dvh - 12px)!important;max-height:calc(100dvh - 12px)!important;box-sizing:border-box!important}
+  html body #jarvisContext8 :is(input,textarea,select){min-width:0!important;max-width:100%!important;font-size:16px!important}
+  html body #jarvisContext8 :is(.jc8-head,.jc8-tabs,.jc8-row){flex-wrap:wrap!important;min-width:0!important}
+  html body #jarvisContext8 button{min-height:40px!important}
+  html body #sharedSpace186:not([hidden]),html body.shared-desktop5 #sharedSpace186.rc5-space-panel:not([hidden]){inset:0!important;width:100%!important;height:100dvh!important;max-width:100%!important;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))!important;border-radius:0!important;box-sizing:border-box!important}
+  html body #sharedSpace186 .sp186-layout{grid-template-columns:minmax(0,1fr)!important;min-width:0!important;gap:8px!important}
+  html body #sharedSpace186 .sp186-form-grid{grid-template-columns:minmax(0,1fr)!important}
+  html body #sharedSpace186 :is(input,textarea,select){font-size:16px!important;min-width:0!important;max-width:100%!important}
+  html body #mapLibrary4{padding:10px!important}
+  html body #mapLibrary4 .mapLayout4{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+}
+@media(max-width:760px) and (max-height:500px){
+ :root{--rc9-head:calc(55px + env(safe-area-inset-top,0px));--rc9-foot:calc(55px + env(safe-area-inset-bottom,0px))}
+ html body>header{grid-template-columns:75px minmax(0,1fr) minmax(0,1fr)!important;grid-template-rows:40px!important}
+ html body>header .searchbox{grid-column:2!important;grid-row:1!important}html body>header .headeractions{grid-column:3!important;grid-row:1!important}
+ html body #dock{height:44px!important;max-height:44px!important;flex-wrap:nowrap!important;justify-content:flex-start!important}
+ html body #stage #windowLayer .floating:not(.scopeHidden105):not([hidden]){height:360px!important}
+}
+@media (max-width:760px), (max-width:1024px) and (pointer:coarse){
+  html body #personalChat184{top:var(--rc9-visual-top,0px)!important;bottom:auto!important;height:var(--rc9-visual-height,100dvh)!important;max-height:var(--rc9-visual-height,100dvh)!important}
+  html body #stage:not(.landscape-map10) #field .fieldnote{max-height:105px!important;overflow:hidden!important}
+  html body #stage:not(.landscape-map10) #field #cube{top:80px!important;height:calc(100% - 80px)!important}
+  html body #stage #windowLayer .floating{scroll-margin-top:8px}
+  html body #dock button:empty:not(#playBrief):not(#dockAgent09){display:none!important}
+  html body #dock .dock-side>button:empty{display:none!important}
+  html body #dock #playBrief{font-size:0!important}html body #dock #playBrief:after{content:'▶';font-size:16px!important;color:#111!important}
+  html body #stage .fieldnote .profileHeading120{max-width:100%!important;min-width:0!important}
+  html body #stage #companyList105 .summary111>div span{font-size:12px!important}
+  html body #stage #companyList105 .summary111>div b{font-size:12px!important}
+  html body #stage #companyList105>small{font-size:11px!important}
+  html body #stage #companyList105 h3{font-size:17px!important}
+  html body #stage .space93 .space93head{max-width:100%!important;box-sizing:border-box!important}
+  html body #stage .space93 .space93body :is(.row,.tabs){flex-wrap:wrap!important}
+}

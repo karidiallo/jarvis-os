@@ -22,6 +22,7 @@ jobs:
         with:
           node-version: '22'
       - run: python scripts/check.py
+      - run: node server/test-retrieval.mjs
       - run: python server/test-integration.py
       - run: mkdir -p public && cp index.html CNAME .nojekyll public/
       - uses: actions/configure-pages@v5

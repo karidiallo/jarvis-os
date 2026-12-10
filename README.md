@@ -1,4 +1,4 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.8
+# JARVIS OS / SARGULIS — 1.13.18-rc.9
 
 Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Historia aktualizacji RC.6: [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Aktualizując z RC.7 do RC.8, użyj instrukcji RC.8 poniżej. Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
 
@@ -75,3 +75,7 @@ See [docs/RC5-UPGRADE.md](docs/RC5-UPGRADE.md). Frontend-only upgrade from RC.4;
 ## RC.6 — Authentication Gateway, Business Navigation & Attention
 
 Frontend-only update for existing RC.5. See [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Existing authentication, session, storage and role enforcement are unchanged.
+
+## RC.9 deployment
+
+See [RC.9 upgrade and rollback](docs/RC9-UPGRADE.md) for verified scope, deployment steps, smoke tests and limits.
