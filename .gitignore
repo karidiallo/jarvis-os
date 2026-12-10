@@ -9,3 +9,8 @@ var/
 *.key
 __pycache__/
 .DS_Store
+
+# Never commit private knowledge packages or extracted vaults.
+JARVIS-Kari-Knowledge-Vault*
+Kari-Knowledge-Vault/
+.private/

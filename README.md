@@ -1,6 +1,10 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.7
+# JARVIS OS / SARGULIS — 1.13.18-rc.8
 
-Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Historia aktualizacji RC.6: [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Aktualizując RC.7, użyj instrukcji RC.7 poniżej. Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
+Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Historia aktualizacji RC.6: [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Aktualizując z RC.7 do RC.8, użyj instrukcji RC.8 poniżej. Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
+
+## RC.8 — Context & System Intelligence / Knowledge Vault
+
+Update instructions: [RC8-UPGRADE](docs/RC8-UPGRADE.md). Private Markdown folder uploads, optional read-only folder mirror (Google Drive via a separate authorized host-side sync), account-scoped bounded context, live tasks/goals/calendar/project reads, explicit review of proposed records, and editable app memory. See [Knowledge Vault](docs/KNOWLEDGE-VAULT.md). No migrations, no new public endpoints outside the existing authenticated API, no new model subscription. The private starter knowledge archive is separate; never commit personal documents. Backend first, frontend second. Production acceptance is still required.
 
 ## RC.7 — AI Experience & Performance (streaming foundation)
 

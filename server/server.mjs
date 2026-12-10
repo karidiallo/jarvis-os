@@ -1,3 +1,5 @@
+import {knowledgeGET,knowledgePOST,documentsFor,mirrorConfig} from './vault.mjs';
+import {buildContext,loadProfile} from './context.mjs';
 import {streamChat} from './stream-chat.mjs';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -15,6 +17,8 @@ const key='jarvis-sargulis-production-v1';
 const agentOwner=(process.env.HERMES_OWNER_USERNAME||'').trim().toLowerCase();
 const hermesEnabled=process.env.HERMES_ENABLED==='true';
 if(hermesEnabled&&(!agentOwner||!process.env.HERMES_API_URL||!process.env.HERMES_API_KEY))throw Error('Hermes requires an explicit owner, URL and server key');
+const privateProfile=loadProfile(),knowledgeMirror=mirrorConfig(),contextTimezone=process.env.JARVIS_CONTEXT_TIMEZONE||'UTC';
+new Intl.DateTimeFormat('en',{timeZone:contextTimezone});
 const dailyLimit=Number(process.env.JARVIS_AI_DAILY_LIMIT||50);
 if(!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>500)throw Error('Invalid daily limit');
 await checkDB();
@@ -32,14 +36,16 @@ async function snapshot(uid){const row=await db.prepare('SELECT value FROM stora
 function validateEntries(entries){if(!entries||typeof entries!=='object'||Array.isArray(entries)||Object.keys(entries).length>100)throw error(400,'Invalid workspace');for(const [k,v] of Object.entries(entries)){if(!/^(?:jarvis|human-sargulis|sargulis)[-\w.]{0,100}$/.test(k)||typeof v!=='string'||v.length>1_800_000)throw error(400,'Invalid storage entry');}if(Buffer.byteLength(JSON.stringify(entries))>2_000_000)throw error(413,'Workspace storage limit reached');return entries;}
 function canChat(user){return hermesEnabled&&user.username===agentOwner;}
 function validateChat(user,messages){if(!canChat(user))throw error(403,'Assistant is not enabled for this account');if(busy.has(user.id))throw error(429,'A request is already running');throttle('ai:'+user.id,1200);if(!Array.isArray(messages)||!messages.length||messages.length>40||messages.at(-1)?.role!=='user')throw error(400,'Invalid messages');let total=0;const clean=messages.map(m=>{if(!m||!['user','assistant'].includes(m.role))throw error(400,'Invalid role');const content=text(m.content,16000);total+=content.length;return {role:m.role,content};});if(total>80000)throw error(413,'Conversation too long');return clean;}
-async function ask(user,messages){const clean=validateChat(user,messages);busy.add(user.id);try{const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');let r;try{r=await fetch(process.env.HERMES_API_URL.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+process.env.HERMES_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'hermes-agent',messages:clean,stream:false}),signal:AbortSignal.timeout(120000)});}catch{throw error(502,'Assistant unavailable');}if(!r.ok)throw error(502,'Assistant unavailable');const result=await r.json();const content=result.choices?.[0]?.message?.content;if(typeof content!=='string'||!content.trim())throw error(502,'Empty assistant response');try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(result.usage?.prompt_tokens)||0,outputTokens:Number(result.usage?.completion_tokens)||0});}catch{console.error('AI usage recording failed');}return content.slice(0,16000);}finally{busy.delete(user.id);}}
+async function contextFor(user,clean){return buildContext({user,messages:clean,profile:privateProfile,timezone:contextTimezone,snapshot,knowledge:u=>documentsFor(u,knowledgeMirror),memories:uid=>db.prepare('SELECT content,created FROM memories WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 13').all(uid),listSpaces:uid=>sharedGET(uid,'/api/spaces'),readSpace:(uid,sid)=>sharedGET(uid,'/api/spaces/'+sid)});}
+async function ask(user,messages){const clean=validateChat(user,messages);busy.add(user.id);try{const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');const contextual=await contextFor(user,clean);let r;try{r=await fetch(process.env.HERMES_API_URL.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+process.env.HERMES_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'hermes-agent',messages:contextual,stream:false}),signal:AbortSignal.timeout(120000)});}catch{throw error(502,'Assistant unavailable');}if(!r.ok)throw error(502,'Assistant unavailable');const result=await r.json();const content=result.choices?.[0]?.message?.content;if(typeof content!=='string'||!content.trim())throw error(502,'Empty assistant response');try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(result.usage?.prompt_tokens)||0,outputTokens:Number(result.usage?.completion_tokens)||0});}catch{console.error('AI usage recording failed');}return content.slice(0,16000);}finally{busy.delete(user.id);}}
 async function askStream(user,messages,res){
  const clean=validateChat(user,messages);busy.add(user.id);
  const controller=new AbortController();const timeout=AbortSignal.timeout(300000);const signal=AbortSignal.any([controller.signal,timeout]);
  const close=()=>controller.abort();res.once('close',close);
  try{if(res.destroyed)return;const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');
  if(res.destroyed)return;
- await streamChat(res,clean,{url:process.env.HERMES_API_URL,key:process.env.HERMES_API_KEY,signal,usage:async stats=>{try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(stats.prompt_tokens)||0,outputTokens:Number(stats.completion_tokens)||0});}catch{console.error('AI usage recording failed');}}});
+ const contextual=await contextFor(user,clean);if(res.destroyed)return;
+ await streamChat(res,contextual,{url:process.env.HERMES_API_URL,key:process.env.HERMES_API_KEY,signal,usage:async stats=>{try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(stats.prompt_tokens)||0,outputTokens:Number(stats.completion_tokens)||0});}catch{console.error('AI usage recording failed');}}});
  }finally{res.off('close',close);busy.delete(user.id);}
 }
 const server=http.createServer(async(req,res)=>{try{
@@ -60,7 +66,8 @@ const server=http.createServer(async(req,res)=>{try{
  if(req.method==='POST'&&req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');
  if(req.method==='GET'){
   if(path==='/api/session')return reply(res,200,{user,assistantEnabled:canChat(user),snapshot:(await snapshot(uid)).data});
-  if(path==='/api/memories')return reply(res,200,await db.prepare('SELECT id,content,created FROM memories WHERE user_id=? ORDER BY id DESC').all(uid));
+  if(path==='/api/knowledge'||path.startsWith('/api/knowledge/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await knowledgeGET(user,path,knowledgeMirror));}
+  if(path==='/api/memories'){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await db.prepare('SELECT id,content,created FROM memories WHERE user_id=? ORDER BY id DESC LIMIT 200').all(uid));}
   if(path==='/api/spaces'||path.startsWith('/api/spaces/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await sharedGET(uid,path));}
   throw error(404,'Not found');
  }
@@ -70,7 +77,9 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/api/chat/stream')return await askStream(user,p.messages,res);
  if(path==='/api/chat')return reply(res,200,{content:await ask(user,p.messages)});
  if(path==='/api/agent'||path==='/api/finance')throw error(501,'Use the dedicated JARVIS chat; automated actions and finance integration are not enabled');
- if(path==='/api/memories'){await db.prepare('INSERT OR IGNORE INTO memories(user_id,content,created) VALUES(?,?,?)').run(uid,text(p.content,2000),Date.now());return reply(res,200,{ok:true});}
+ if(path.startsWith('/api/knowledge/'))return reply(res,200,await knowledgePOST(user,path,p));
+ if(path==='/api/memories'){const content=text(p.content,2000);await db.prepare('INSERT OR IGNORE INTO memories(user_id,content,created) VALUES(?,?,?)').run(uid,content,Date.now());return reply(res,200,{ok:true});}
+ if(path==='/api/memories/update'){const id=Number(p.id);if(!Number.isSafeInteger(id)||id<1)throw error(400,'Invalid memory');const content=text(p.content,2000);const existing=await db.prepare('SELECT id FROM memories WHERE user_id=? AND content=? AND id<>?').get(uid,content,id);if(existing)throw error(409,'Memory already exists');const result=await db.prepare('UPDATE memories SET content=?,created=? WHERE id=? AND user_id=? RETURNING id').get(content,Date.now(),id,uid);if(!result)throw error(404,'Memory not found');return reply(res,200,{ok:true});}
  if(path==='/api/memories/delete'){await db.prepare('DELETE FROM memories WHERE id=? AND user_id=?').run(Number(p.id),uid);return reply(res,200,{ok:true});}
  if(path==='/api/spaces'||path.startsWith('/api/spaces/'))return reply(res,200,await sharedPOST(uid,path,p));
  throw error(404,'Not found');

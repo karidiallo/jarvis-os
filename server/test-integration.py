@@ -1,5 +1,6 @@
 """Local SQLite + mocked Hermes HTTP tests. No real credentials or paid calls."""
-import os, subprocess, tempfile, time, json, urllib.request, urllib.error, http.cookiejar, pathlib, socket, threading
+import os, subprocess, tempfile, time, json, urllib.request, urllib.error, http.cookiejar, pathlib, socket, threading, base64, datetime
+from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parent
 calls=[]
@@ -31,8 +32,10 @@ class Hermes(BaseHTTPRequestHandler):
 with tempfile.TemporaryDirectory() as tmp:
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     mock=ThreadingHTTPServer(('127.0.0.1',0),Hermes);threading.Thread(target=mock.serve_forever,daemon=True).start()
-    env={k:v for k,v in os.environ.items() if k not in ['DATABASE_URL','DATABASE_CA_CERT','PUBLIC_ORIGIN','FRONTEND_ORIGIN','HERMES_API_KEY']}
+    env={k:v for k,v in os.environ.items() if k not in ['DATABASE_URL','DATABASE_CA_CERT','PUBLIC_ORIGIN','FRONTEND_ORIGIN','HERMES_API_KEY','JARVIS_CONTEXT_OWNER','JARVIS_CONTEXT_PROFILE_B64','JARVIS_CONTEXT_TIMEZONE','JARVIS_KNOWLEDGE_MIRROR_OWNER','JARVIS_KNOWLEDGE_MIRROR_DIR','JARVIS_KNOWLEDGE_MIRROR_PIN_CORE']}
     env.update(JARVIS_DB=tmp+'/test.sqlite',PORT=str(port),HERMES_ENABLED='true',HERMES_OWNER_USERNAME='alpha',HERMES_API_URL=f'http://127.0.0.1:{mock.server_port}',HERMES_API_KEY='test-only',JARVIS_AI_DAILY_LIMIT='4')
+    mirror=pathlib.Path(tmp)/'mirror';(mirror/'Research').mkdir(parents=True);(mirror/'Research'/'Orion.md').write_text('ORION_MIRROR_REFERENCE telescope documentation');(mirror/'Research'/'escape.md').symlink_to('/etc/passwd')
+    env.update(JARVIS_CONTEXT_OWNER='alpha',JARVIS_CONTEXT_PROFILE_B64=base64.b64encode(json.dumps({'profile':'ALPHA_CURATED_PROFILE','projects':'ALPHA_CURATED_PROJECT','timezone':'Europe/Warsaw'}).encode()).decode(),JARVIS_KNOWLEDGE_MIRROR_OWNER='alpha',JARVIS_KNOWLEDGE_MIRROR_DIR=str(mirror))
     for user in ['alpha','bravo','charlie']:
         subprocess.run(['node',str(ROOT/'create-user.mjs'),user,user],input='test-password-123\n',text=True,env=env,check=True,capture_output=True)
     server=subprocess.Popen(['node',str(ROOT/'server.mjs')],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -43,7 +46,7 @@ with tempfile.TemporaryDirectory() as tmp:
         h={'Content-Type':'application/json'}
         if origin is not None:h['Origin']=origin
         if uid:h['X-Jarvis-Account']=uid
-        elif path.startswith('/api/spaces') and data is None and c in account_ids:h['X-Jarvis-Account']=account_ids[c]
+        elif (path.startswith('/api/spaces') or path.startswith('/api/knowledge') or path=='/api/memories') and data is None and c in account_ids:h['X-Jarvis-Account']=account_ids[c]
         h.update(extra or {})
         r=urllib.request.Request(base+path,data=None if data is None else json.dumps(data).encode(),headers=h,method=method)
         try:resp=c.open(r,timeout=10)
@@ -65,7 +68,9 @@ with tempfile.TemporaryDirectory() as tmp:
             ids.append(req(obj,'/api/session')['user']['id']);account_ids[obj]=ids[-1]
         aid,bid,cid=ids
         assert req(a,'/api/session')['assistantEnabled'] and not req(b,'/api/session')['assistantEnabled']
-        entries={'human-sargulis-v1':'ALPHA_PRIVATE','sargulis-sidebar-widths':'{}'}
+        today=datetime.datetime.now(ZoneInfo('Europe/Warsaw')).date().isoformat()
+        live={'tasks':[{'id':'one','title':'ALPHA_OPEN_TASK','ws':'Personal','status':'todo','due':today},{'id':'done','title':'ALPHA_DONE_TASK','ws':'Personal','status':'done'},{'id':'repeat','title':'ALPHA_DAILY','ws':'Personal','status':'todo','repeat5':'everyday','repeatDone5':{today:True}},{'id':'company','title':'ALPHA_EXCLUDED_BUSINESS_TASK','ws':'Other private company','status':'todo'}], 'events':[{'title':'ALPHA_EVENT','date':today,'time':'09:00','ws':'Personal'}], 'life':{'Goals':[{'title':'ALPHA_GOAL','progress':50,'steps4':[{'title':'ALPHA_STEP','done':True}]}]},'dailyOS4':{'plans':{today:['one']},'habits':[{'title':'ALPHA_HABIT','days':{today:True}}],'home':[{'title':'ALPHA_HOME','days':{}}]},'companyRecords116':{'Private company':{'Projects':[{'title':'ALPHA_PRIVATE_PROJECT','status':'active'}]}},'unrelated':'ALPHA_PRIVATE'}
+        entries={'human-sargulis-v1':json.dumps({'schema':1,'revision':1,'state':live}),'sargulis-sidebar-widths':'{}'}
         req(a,'/api/snapshot',{'revision':0,'entries':entries},uid=aid)
         assert req(a,'/api/session')['snapshot']=={'revision':1,'entries':entries}
         assert req(b,'/api/session')['snapshot']=={'revision':0,'entries':{}}
@@ -75,6 +80,31 @@ with tempfile.TemporaryDirectory() as tmp:
         req(a,'/api/snapshot',{'revision':1,'entries':{}},uid=aid,origin=None,status=403)
         req(a,'/api/memories',{'content':'ALPHA_PRIVATE_MEMORY'},uid=aid);mid=req(a,'/api/memories')[0]['id'];assert req(b,'/api/memories')==[]
         req(b,'/api/memories/delete',{'id':mid},uid=bid);assert len(req(a,'/api/memories'))==1
+        req(a,'/api/memories/update',{'id':mid,'content':'ALPHA_UPDATED_MEMORY'},uid=aid)
+        req(b,'/api/memories/update',{'id':mid,'content':'HACK'},uid=bid,status=404)
+        assert req(a,'/api/memories')[0]['content']=='ALPHA_UPDATED_MEMORY'
+        assert req(a,'/api/knowledge')['mirror']['available']
+        assert req(b,'/api/knowledge')['items']==[] and not req(b,'/api/knowledge')['mirror']['enabled']
+        assert len(req(a,'/api/knowledge')['items'])==1
+        req(a,'/api/knowledge/import',{'revision':0,'documents':[{'path':'../escape.md','content':'x'}]},uid=aid,status=400)
+        docs=[{'path':'00-Core/Identity.md','content':'ALPHA_PINNED_IDENTITY'},{'path':'Projects/Orion.md','content':'# Orion telescope\nALPHA_ORION_DETAIL for the Orion project.'},{'path':'Private/Unrelated.md','content':'ALPHA_UNRELATED_SECRET'}]
+        v=req(a,'/api/knowledge/import',{'revision':0,'documents':docs,'pinCore':True},uid=aid);assert v['revision']==1 and sum(x['pinned'] for x in v['items'])==1
+        core=v['items'][0]['id'];orion=v['items'][1]['id']
+        assert req(a,'/api/knowledge/'+core)['content']=='ALPHA_PINNED_IDENTITY'
+        req(b,'/api/knowledge/'+core,status=404)
+        req(b,'/api/knowledge/'+core,uid=aid,status=409)
+        req(b,'/api/knowledge/update',{'revision':0,'id':core,'content':'HACK','pinned':True},uid=bid,status=404)
+        req(a,'/api/knowledge/import',{'revision':1,'documents':docs},uid=aid,status=409)
+        req(a,'/api/knowledge/import',{'revision':0,'documents':docs,'replace':True},uid=aid,status=409)
+        req(a,'/api/knowledge/update',{'revision':1,'id':core,'content':'x'*8001,'pinned':True},uid=aid,status=413)
+        v=req(a,'/api/knowledge/update',{'revision':1,'id':core,'content':'ALPHA_PINNED_IDENTITY_UPDATED','pinned':True},uid=aid);assert v['revision']==2
+        v=req(a,'/api/knowledge/import',{'revision':2,'documents':[{'path':'Projects/Orion.md','content':'# Orion telescope\nALPHA_ORION_DETAIL_UPDATED'}],'replace':True},uid=aid);assert v['revision']==3
+        v=req(b,'/api/knowledge/import',{'revision':0,'documents':[{'path':'00-Core/Identity.md','content':'BRAVO_PRIVATE_DOC','pinned':True}]},uid=bid);assert v['revision']==1
+        assert req(b,'/api/knowledge/'+core)['content']=='BRAVO_PRIVATE_DOC' and req(a,'/api/knowledge/'+core)['content']=='ALPHA_PINNED_IDENTITY_UPDATED'
+        tmpdoc=req(a,'/api/knowledge/import',{'revision':3,'documents':[{'path':'Temp.md','content':'to remove'}]},uid=aid);tid=next(d['id'] for d in tmpdoc['items'] if d['path']=='Temp.md')
+        req(a,'/api/knowledge/delete',{'revision':4,'id':tid},uid=aid);req(a,'/api/knowledge/'+tid,status=404)
+        assert not any(d['path'].endswith('escape.md') for d in req(a,'/api/knowledge')['items'])
+        print('PASS: vault CRUD, pinned budget, optimistic revisions, mirror, symlink rejection and cross-account isolation')
         # Four server-enforced roles, private snapshot isolation, and per-space records.
         sid=req(a,'/api/spaces',{'name':'Joint project'},uid=aid)['id'];other=req(c,'/api/spaces',{'name':'Unrelated company'},uid=cid)['id']
         req(b,f'/api/spaces/{sid}',status=403);assert req(b,'/api/spaces')==[]
@@ -123,7 +153,13 @@ with tempfile.TemporaryDirectory() as tmp:
         req(b,'/api/chat',payload,uid=bid,status=403)
         req(a,'/api/chat',payload,uid=bid,status=409)
         assert req(a,'/api/chat',payload,uid=aid)=={'content':'Mock: Hello'}
-        assert len(calls)==1 and calls[0]['messages']==payload['messages']
+        assert len(calls)==1 and calls[0]['messages'][1:]==payload['messages']
+        assert calls[0]['messages'][0]['role']=='system'
+        def context(call):return json.loads(call['messages'][0]['content'].rsplit('\n',1)[1])
+        ctx=context(calls[0]);assert ctx['account']['username']=='alpha' and 'ALPHA_CURATED_PROFILE' in str(ctx['profile']) and 'ALPHA_PINNED_IDENTITY_UPDATED' in str(ctx['knowledge']['pinned'])
+        assert 'ALPHA_UPDATED_MEMORY' in str(ctx['memory']) and not ctx['live'] and 'ALPHA_ORION_DETAIL' not in str(ctx) and 'BRAVO_PRIVATE_DOC' not in str(ctx)
+        assert 'ALPHA_UNRELATED_SECRET' not in str(ctx)
+        payload={'messages':[{'role':'user','content':'Plan today and projects for Renamed company and Orion'}]}
         time.sleep(1.3)
         req(b,'/api/chat/stream',payload,uid=bid,status=403)
         req(a,'/api/chat/stream',payload,uid=bid,status=409)
@@ -134,9 +170,20 @@ with tempfile.TemporaryDirectory() as tmp:
         with a.open(stream_req,timeout=10) as response:
             assert response.headers['Content-Type'].startswith('text/event-stream')
             frames=[json.loads(line[6:]) for line in response.read().decode().splitlines() if line.startswith('data: ')]
-        assert ''.join(f['text'] for f in frames if f['type']=='delta')=='Mock: Hello',frames
+        assert ''.join(f['text'] for f in frames if f['type']=='delta')=='Mock: Plan today and projects for Renamed company and Orion',frames
         assert frames[-1]=={'type':'done'},frames
         assert calls[-1]['stream'] is True
+        ctx=context(calls[-1]);assert ctx['date']['today']==today
+        assert ctx['live']['tasks']['open']['count']==1 and ctx['live']['tasks']['open']['items'][0]['plannedDates']==[today]
+        assert ctx['live']['tasks']['daily'][0]['recurring']['items'][0]['done'] is True
+        assert ctx['live']['tasks']['daily'][1]['recurring']['items'][0]['done'] is False
+        assert ctx['live']['tasks']['daily'][0]['home']['items'][0]['done'] is False
+        assert 'ALPHA_GOAL' in str(ctx['live']['goals']) and 'ALPHA_EVENT' in str(ctx['live']['calendar'])
+        assert 'ALPHA_PRIVATE_PROJECT' in str(ctx['live']['privateProjects']) and 'Launch' in str(ctx['live']['sharedProjects'])
+        assert 'ALPHA_ORION_DETAIL_UPDATED' in str(ctx['knowledge']['excerpts']) and 'ORION_MIRROR_REFERENCE' in str(ctx['knowledge']['excerpts'])
+        for forbidden in ['ALPHA_EXCLUDED_BUSINESS_TASK','ALPHA_UNRELATED_SECRET','BRAVO_PRIVATE_DOC','SHARED_DOCUMENT','SHARED_NOTE','Unrelated company','ALPHA_DONE_TASK']:
+            assert forbidden not in str(ctx),forbidden
+        print('PASS: account profile, approved memory, relevant Markdown, real snapshot and authorized shared records injected in both chat transports')
         time.sleep(1.3)
         cancel_req=urllib.request.Request(base+'/api/chat/stream',data=json.dumps({'messages':[{'role':'user','content':'Cancel test'}]}).encode(),headers={'Origin':base,'Content-Type':'application/json','X-Jarvis-Account':aid})
         with a.open(cancel_req,timeout=10) as response:

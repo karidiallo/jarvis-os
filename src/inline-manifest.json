@@ -190,5 +190,9 @@
   {
     "token": "@@SARGULIS_INLINE_48@@",
     "path": "src/js/16-gateway.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_49@@",
+    "path": "src/js/17-context-vault.js"
   }
 ]
