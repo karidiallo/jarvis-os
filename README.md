@@ -1,6 +1,12 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.6
+# JARVIS OS / SARGULIS — 1.13.18-rc.7
 
-Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Aktualizacja istniejącej instalacji RC.3–RC.5: przeczytaj [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
+Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Historia aktualizacji RC.6: [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Aktualizując RC.7, użyj instrukcji RC.7 poniżej. Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
+
+## RC.7 — AI Experience & Performance (streaming foundation)
+
+**Aktualizacja frontendu i backendu. Najpierw wdrażamy backend, później GitHub Pages.** Zobacz [docs/RC7-UPGRADE.md](docs/RC7-UPGRADE.md). Bez nowych migracji, bez zmian kont, bez ponownej instalacji Hermesa i bez przenoszenia prywatnego pakietu wiedzy do repozytorium. Nowy `/api/chat/stream` zachowuje kontrolę właściciela, autoryzację, origin checks, limit dzienny oraz starszy `/api/chat` dla RC.6.
+
+Nowy chat: SSE, Stop (anulowanie połączenia HTTP), jedna kolejka, edycja i retry, rozmowy i bezpieczne podstawowe Markdown. Nie jest to jeszcze potwierdzony pełny mechanizm anulowania zadań modelu na produkcyjnym Hermesie. Prawdziwy Fast Chat/Agent Mode, załączniki, System Tools i osobny Brain Adiego pozostają w backlogu.
 
 ## Architektura
 
