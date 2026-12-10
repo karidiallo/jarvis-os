@@ -1,0 +1,44 @@
+/* Mobile-only layout: retain the original interactive geometry and theme tokens. */
+@media (max-width:760px), (max-width:1024px) and (pointer:coarse){
+ :root{--rc9-foot:calc(68px + env(safe-area-inset-bottom,0px))}
+ html body #stage:not(.landscape-map10):not(.finance-left104) #field{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;height:auto!important;min-height:0!important;padding:12px!important;box-sizing:border-box!important;transform:none!important}
+ html body #stage:not(.landscape-map10) #field .fieldnote{position:relative!important;inset:auto!important;order:0;max-height:none!important;max-width:none!important;width:100%!important;overflow:visible!important;margin:0!important;pointer-events:auto!important}
+ html body #stage:not(.landscape-map10) #field .priority93:not([hidden]){position:relative!important;inset:auto!important;transform:none!important;order:1;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;padding:12px!important;pointer-events:auto!important;overflow-wrap:anywhere;align-self:stretch}
+ html body #stage:not(.landscape-map10) #field #cube{position:relative!important;inset:auto!important;top:auto!important;order:2;width:100%!important;height:clamp(170px,30dvh,270px)!important;flex:0 0 auto!important;touch-action:pan-y;visibility:visible!important}
+ html body #stage:has(#windowLayer .floating:not(.scopeHidden105):not([hidden])):not(.landscape-map10) #field{height:auto!important}
+ html body #stage:has(#windowLayer .floating:not(.scopeHidden105):not([hidden])):not(.landscape-map10) #field :is(#cube,.priority93){display:none!important}
+ html body #stage #companyList105:not([hidden]){padding:14px!important;border:1px solid var(--border);border-radius:14px;background:var(--glass);margin:8px 12px 16px!important}
+ html body #stage #companyList105 .summary111>div{padding:10px 0!important;min-height:40px!important;box-sizing:border-box}
+ html body #stage #companyList105 .summary111>div :is(span,b){font-size:14px!important}
+ html body #dock{height:56px!important;max-height:56px!important;flex-wrap:nowrap!important;justify-content:space-between!important;gap:3px!important;padding:5px!important;overflow:visible!important}
+ html body #dock>.dock-side,html body #dock>#playBrief,html body #dock>.min111,html body #dock>button:not(.mobileNav10){display:none!important}
+ html body #dock>.mobileNav10{display:flex!important;flex:1 1 0!important;min-width:0!important;max-width:none!important;height:44px!important;flex-direction:column;justify-content:center;align-items:center;gap:2px!important;padding:3px!important;font-size:10px!important;line-height:1.1;white-space:nowrap!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ html body #dock>.mobileNav10 svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.4}
+ html body #dock>.mobileNav10[aria-current=true]{background:var(--glass)!important;border:1px solid var(--border)!important;border-radius:9px}
+ html body #dock>.mobileNav10:focus-visible{outline:2px solid currentColor}
+ html body #leftDesktop104{display:none!important}
+ html body #stage #windowLayer .floating:not(.scopeHidden105):not([hidden]){height:clamp(300px,calc(100dvh - var(--rc9-head) - var(--rc9-foot) - 30px),820px)!important}
+ html body #personalChat184 .pc184-top{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:6px!important}
+ html body #personalChat184 .pc184-top .pc184-spacer{display:none!important}
+ html body #personalChat184 .pc184-top :is(button,select){min-width:0!important;max-width:100%!important;width:100%;white-space:normal!important}
+ html body #personalChat184 .pc184-top strong{grid-column:span 2}
+ html body #personalChat184 .pc184-content .pc184-table{max-width:100%;overflow:auto}
+ html body #personalChat184 .pc184-content .pc184-table table{display:table!important;width:max-content!important;min-width:100%;max-width:none!important}
+}
+@media (min-width:1025px), (min-width:761px) and (pointer:fine){#dock>.mobileNav10{display:none!important}}
+.pc184-content p{margin:0 0 .85em;line-height:1.65;overflow-wrap:anywhere}
+.pc184-content p:last-child{margin-bottom:0}
+.pc184-content .pc184-heading{line-height:1.35;margin:1.15em 0 .55em;font-weight:650;letter-spacing:-.015em}
+.pc184-content .pc184-heading:first-child{margin-top:0}
+.pc184-content h2.pc184-heading{font-size:1.28em}.pc184-content h3.pc184-heading{font-size:1.12em}
+.pc184-content li{margin:.35em 0;line-height:1.55}.pc184-content .pc184-check{list-style:none;margin-left:-1em}.pc184-content .pc184-check input{margin-right:.5em;pointer-events:none}
+.pc184-content .pc184-codewrap{position:relative;margin:10px 0}.pc184-content .pc184-codewrap pre{margin:0;padding-top:38px}.pc184-content .pc184-codecopy{position:absolute;right:8px;top:7px;font-size:11px;padding:4px 8px}
+@media (max-width:760px), (max-width:1024px) and (pointer:coarse){
+ html body.sheet-open #categorySheet{position:fixed!important;inset:auto 8px calc(var(--rc9-foot) + 4px)!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - var(--rc9-head) - var(--rc9-foot) - 16px)!important;z-index:600!important;overflow:auto!important;pointer-events:auto!important;transform:none!important}
+ html body.sheet-open #stage{pointer-events:none!important}
+ html body.sheet-open #stage *{pointer-events:none!important}
+ html body.sheet-open .remind94{visibility:hidden!important}
+ html body #categorySheet .sheet-head{position:sticky;top:0;background:var(--bg);z-index:2}
+ html body #categorySheet .sheet-item{min-height:44px!important;width:100%!important}
+ html body #categorySheet #sheetSearch{font-size:16px!important;max-width:100%!important}
+}

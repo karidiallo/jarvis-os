@@ -198,5 +198,9 @@
   {
     "token": "@@SARGULIS_INLINE_50@@",
     "path": "src/css/32-mobile-rc9.css"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_51@@",
+    "path": "src/css/33-mobile-rc10.css"
   }
 ]
