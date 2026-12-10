@@ -39,6 +39,7 @@ if count>100 or total>2000000:raise SystemExit('Mirror limits exceeded')
 if not count and sys.argv[2]!='--allow-empty':raise SystemExit('Empty mirror refused; verify source or pass --allow-empty intentionally')
 print(f'Validated {count} private documents ({total} bytes). No contents printed.')
 PY
+python3 /usr/local/sbin/jarvis-knowledge-timeline.py "$base/current" "$stage"
 chown -R root:1000 "$stage"
 find "$stage" -type d -exec chmod 0750 {} +
 find "$stage" -type f -exec chmod 0640 {} +

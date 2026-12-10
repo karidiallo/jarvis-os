@@ -1,7 +1,7 @@
 // Private Markdown knowledge store and optional administrator-configured read-only folder.
 // This is data retrieval, not execution of uploaded instructions.
 import {createHash} from 'node:crypto';
-import {readdir,lstat,open} from 'node:fs/promises';
+import {readdir,lstat,open,readFile} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {join,isAbsolute} from 'node:path';
 import {db,transaction,postgres} from './db.mjs';
@@ -12,7 +12,7 @@ const sha=s=>createHash('sha256').update(s).digest('hex');
 const bytes=s=>Buffer.byteLength(s,'utf8');
 const docId=(source,path)=>source+'-'+sha(path.toLocaleLowerCase('en-US')).slice(0,32);
 const empty=()=>({revision:0,documents:[]});
-const meta=d=>({id:d.id,path:d.path,source:d.source,pinned:!!d.pinned,bytes:bytes(d.content),updated:d.updated});
+const meta=d=>({id:d.id,path:d.path,source:d.source,pinned:!!d.pinned,bytes:bytes(d.content),updated:d.updated,...(d.timeline?{timeline:d.timeline}:{})});
 export function cleanPath(input){
  if(typeof input!=='string')fail(400,'Invalid document path');
  const path=input.normalize('NFC').replace(/\\/g,'/').trim();
@@ -54,6 +54,7 @@ export async function scanMirror(config,user){
  if(!config||config.owner!==user.username)return {documents:[],status:{enabled:false}};
  const result={documents:[],status:{enabled:true,available:true,skipped:0,truncated:false}};let visited=0,total=0,pinned=0;
  try{const st=await lstat(config.dir);if(!st.isDirectory()||st.isSymbolicLink())throw Error('Not a directory');}catch{return {documents:[],status:{enabled:true,available:false,skipped:0,truncated:false}};}
+ let timeline={};try{const file=join(config.dir,'.timeline.json'),st=await lstat(file);if(st.isFile()&&!st.isSymbolicLink()&&st.size<=150000){const parsed=JSON.parse(await readFile(file,'utf8'));timeline=parsed.documents||{};result.status.observedAt=parsed.observedAt;}}catch{}
  async function walk(base,rel='',depth=0){
   if(depth>9){result.status.truncated=true;return;}
   let entries;try{entries=await readdir(base,{withFileTypes:true});}catch{result.status.skipped++;return;}
@@ -75,7 +76,8 @@ export async function scanMirror(config,user){
     const pin=config.pinCore&&corePath(safe)&&pinned+content.length<=LIMITS.pinnedChars;
     if(config.pinCore&&corePath(safe)&&!pin)result.status.truncated=true;
     if(pin)pinned+=content.length;total+=bytes(content);
-    result.documents.push({id,path:safe,source:'folder',content,pinned:pin,updated:Math.floor(stat.mtimeMs)});
+    const rawHash=sha(buf.subarray(0,offset)),entry=Object.hasOwn(timeline,safe)?timeline[safe]:null;const observed=entry?.hash===rawHash?{sourceModifiedAt:entry.sourceModifiedAt,firstObservedAt:entry.firstObservedAt,lastObservedChangeAt:entry.lastObservedChangeAt,previousHash:entry.previousHash,previousSourceModifiedAt:entry.previousSourceModifiedAt}:null;
+    result.documents.push({id,path:safe,source:'folder',content,pinned:pin,updated:Math.floor(stat.mtimeMs),...(observed?{timeline:observed}:{})});
    }catch{result.status.skipped++;}finally{await handle?.close().catch(()=>{});}
   }
  }

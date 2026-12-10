@@ -1,0 +1,12 @@
+# Explicit opt-in; use with compose.yaml AND compose.knowledge.yaml.
+services:
+  jarvis:
+    environment:
+      JARVIS_KNOWLEDGE_WRITE_SOCKET: /knowledge-write/bridge.sock
+    volumes:
+      - type: bind
+        source: /run/jarvis-knowledge-write
+        target: /knowledge-write
+        read_only: true
+        bind:
+          create_host_path: false
