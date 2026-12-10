@@ -1,0 +1,14 @@
+# Optional. Apply together with compose.yaml only after the private folder exists.
+services:
+  jarvis:
+    environment:
+      JARVIS_KNOWLEDGE_MIRROR_OWNER: ${JARVIS_KNOWLEDGE_MIRROR_OWNER:?Set the exact private owner account}
+      JARVIS_KNOWLEDGE_MIRROR_DIR: /knowledge/current
+      JARVIS_KNOWLEDGE_MIRROR_PIN_CORE: ${JARVIS_KNOWLEDGE_MIRROR_PIN_CORE:-false}
+    volumes:
+      - type: bind
+        source: /srv/jarvis-knowledge/kari
+        target: /knowledge
+        read_only: true
+        bind:
+          create_host_path: false
