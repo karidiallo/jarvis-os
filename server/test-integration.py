@@ -1,9 +1,18 @@
 """Local SQLite + mocked Hermes HTTP tests. No real credentials or paid calls."""
+import socketserver
 import os, subprocess, tempfile, time, json, urllib.request, urllib.error, http.cookiejar, pathlib, socket, threading, base64, datetime
 from zoneinfo import ZoneInfo
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT=pathlib.Path(__file__).resolve().parent
 calls=[]
+bridge_calls=[]
+class Bridge(BaseHTTPRequestHandler):
+    def do_POST(self):
+        payload=json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        bridge_calls.append((self.path,payload))
+        out={"items":[]} if self.path=="/history" else {"id":"a"*32,"state":"pending","afterHash":"test"}
+        raw=json.dumps(out).encode();self.send_response(200);self.send_header("Content-Type","application/json");self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw)
+    def log_message(self,*args):pass
 cancelled=threading.Event()
 class Hermes(BaseHTTPRequestHandler):
     def do_POST(self):
@@ -32,10 +41,12 @@ class Hermes(BaseHTTPRequestHandler):
 with tempfile.TemporaryDirectory() as tmp:
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     mock=ThreadingHTTPServer(('127.0.0.1',0),Hermes);threading.Thread(target=mock.serve_forever,daemon=True).start()
-    env={k:v for k,v in os.environ.items() if k not in ['DATABASE_URL','DATABASE_CA_CERT','PUBLIC_ORIGIN','FRONTEND_ORIGIN','HERMES_API_KEY','JARVIS_CONTEXT_OWNER','JARVIS_CONTEXT_PROFILE_B64','JARVIS_CONTEXT_TIMEZONE','JARVIS_KNOWLEDGE_MIRROR_OWNER','JARVIS_KNOWLEDGE_MIRROR_DIR','JARVIS_KNOWLEDGE_MIRROR_PIN_CORE']}
+    bridge=socketserver.UnixStreamServer(tmp+'/bridge.sock',Bridge);threading.Thread(target=bridge.serve_forever,daemon=True).start()
+    env={k:v for k,v in os.environ.items() if k not in ['DATABASE_URL','DATABASE_CA_CERT','PUBLIC_ORIGIN','FRONTEND_ORIGIN','HERMES_API_KEY','JARVIS_CONTEXT_OWNER','JARVIS_CONTEXT_PROFILE_B64','JARVIS_CONTEXT_TIMEZONE','JARVIS_KNOWLEDGE_MIRROR_OWNER','JARVIS_KNOWLEDGE_MIRROR_DIR','JARVIS_KNOWLEDGE_MIRROR_PIN_CORE','JARVIS_KNOWLEDGE_WRITE_SOCKET']}
     env.update(JARVIS_DB=tmp+'/test.sqlite',PORT=str(port),HERMES_ENABLED='true',HERMES_OWNER_USERNAME='alpha',HERMES_API_URL=f'http://127.0.0.1:{mock.server_port}',HERMES_API_KEY='test-only',JARVIS_AI_DAILY_LIMIT='4')
     mirror=pathlib.Path(tmp)/'mirror';(mirror/'Research').mkdir(parents=True);(mirror/'Research'/'Orion.md').write_text('ORION_MIRROR_REFERENCE telescope documentation');(mirror/'Research'/'escape.md').symlink_to('/etc/passwd')
     env.update(JARVIS_CONTEXT_OWNER='alpha',JARVIS_CONTEXT_PROFILE_B64=base64.b64encode(json.dumps({'profile':'ALPHA_CURATED_PROFILE','projects':'ALPHA_CURATED_PROJECT','timezone':'Europe/Warsaw'}).encode()).decode(),JARVIS_KNOWLEDGE_MIRROR_OWNER='alpha',JARVIS_KNOWLEDGE_MIRROR_DIR=str(mirror))
+    env['JARVIS_KNOWLEDGE_WRITE_SOCKET']=tmp+'/bridge.sock'
     for user in ['alpha','bravo','charlie']:
         subprocess.run(['node',str(ROOT/'create-user.mjs'),user,user],input='test-password-123\n',text=True,env=env,check=True,capture_output=True)
     server=subprocess.Popen(['node',str(ROOT/'server.mjs')],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -68,6 +79,17 @@ with tempfile.TemporaryDirectory() as tmp:
             ids.append(req(obj,'/api/session')['user']['id']);account_ids[obj]=ids[-1]
         aid,bid,cid=ids
         assert req(a,'/api/session')['assistantEnabled'] and not req(b,'/api/session')['assistantEnabled']
+        assert req(a,'/api/session')['knowledgeWriteEnabled'] and not req(b,'/api/session')['knowledgeWriteEnabled']
+        action={'path':'10-Inbox/Test.md','operation':'create','content':'TEST'}
+        req(b,'/api/knowledge-actions/preview',action,uid=bid,status=403)
+        req(a,'/api/knowledge-actions/preview',action,uid=bid,status=409)
+        req(a,'/api/knowledge-actions/preview',action,uid=aid,origin=None,status=403)
+        req(b,'/api/knowledge-actions/history',{},uid=bid,status=403)
+        req(b,'/api/knowledge-actions/approve',{'id':'a'*32,'afterHash':'test'},uid=bid,status=403)
+        assert bridge_calls==[],bridge_calls
+        assert req(a,'/api/knowledge-actions/preview',action,uid=aid)['state']=='pending'
+        assert bridge_calls==[('/preview',action)]
+        print('PASS: owner-only knowledge action API, account binding, origin checks, Unix socket transport')
         today=datetime.datetime.now(ZoneInfo('Europe/Warsaw')).date().isoformat()
         live={'tasks':[{'id':'one','title':'ALPHA_OPEN_TASK','ws':'Personal','status':'todo','due':today},{'id':'done','title':'ALPHA_DONE_TASK','ws':'Personal','status':'done'},{'id':'repeat','title':'ALPHA_DAILY','ws':'Personal','status':'todo','repeat5':'everyday','repeatDone5':{today:True}},{'id':'company','title':'ALPHA_EXCLUDED_BUSINESS_TASK','ws':'Other private company','status':'todo'}], 'events':[{'title':'ALPHA_EVENT','date':today,'time':'09:00','ws':'Personal'}], 'life':{'Goals':[{'title':'ALPHA_GOAL','progress':50,'steps4':[{'title':'ALPHA_STEP','done':True}]}]},'dailyOS4':{'plans':{today:['one']},'habits':[{'title':'ALPHA_HABIT','days':{today:True}}],'home':[{'title':'ALPHA_HOME','days':{}}]},'companyRecords116':{'Private company':{'Projects':[{'title':'ALPHA_PRIVATE_PROJECT','status':'active'}]}},'unrelated':'ALPHA_PRIVATE'}
         entries={'human-sargulis-v1':json.dumps({'schema':1,'revision':1,'state':live}),'sargulis-sidebar-widths':'{}'}
@@ -201,4 +223,4 @@ with tempfile.TemporaryDirectory() as tmp:
         req(a,'/api/logout',{},uid=aid);req(a,'/api/session',status=401)
         print('PASS: login, sessions, origin checks, snapshot persistence, stale revisions, cross-account isolation, workspace membership, Hermes owner isolation, mock chat, daily quota, logout')
     finally:
-        server.terminate();server.wait(timeout=5);mock.shutdown();print(server.stdout.read().decode().strip())
+        server.terminate();server.wait(timeout=5);mock.shutdown();bridge.shutdown();bridge.server_close();print(server.stdout.read().decode().strip())

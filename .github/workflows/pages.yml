@@ -1,4 +1,4 @@
-﻿name: Publish JARVIS OS
+name: Publish JARVIS OS
 on:
   workflow_dispatch:
   push:
@@ -24,6 +24,7 @@ jobs:
       - run: python scripts/check.py
       - run: node server/test-retrieval.mjs
       - run: python server/test-integration.py
+      - run: python scripts/test-knowledge-write.py
       - run: mkdir -p public && cp index.html about.html privacy.html terms.html CNAME .nojekyll public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
@@ -42,4 +43,3 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages
-

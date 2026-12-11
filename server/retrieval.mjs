@@ -9,8 +9,10 @@ function similar(a,b){return a===b||a.length>=4&&b.length>=4&&a.slice(0,Math.min
 function groups(q){return q.map(t=>[t,...(aliases.find(g=>g.some(x=>similar(t,x)))||[])]);}
 function matches(tokens,g){return tokens.some(w=>g.some(t=>similar(w,t)));}
 function cleanHeading(h){return h.split(/\s[—–]\s/)[0];} // broad repeated tag suffix must not dominate the section title
+const iso=v=>Number.isFinite(v)&&Math.abs(v)<8.64e15?new Date(v).toISOString():null;
+const timing=d=>({...(Number.isFinite(d.updated)?{sourceModifiedAt:iso(d.updated)}:{}),...(d.timeline?{timeline:{sourceModifiedAt:iso(d.timeline.sourceModifiedAt),firstObservedAt:iso(d.timeline.firstObservedAt),lastObservedChangeAt:iso(d.timeline.lastObservedChangeAt),previousSourceModifiedAt:iso(d.timeline.previousSourceModifiedAt),previousHash:d.timeline.previousHash||null}}:{})});
 function chunks(d){const out=[];let current=[],len=0,heading='',start=1;const lines=d.content.split('\n');
- function flush(){const content=current.join('\n').trim();if(content&&!/^#{1,6}\s[^\n]+$/.test(content))out.push({path:d.path,source:d.source,heading,line:start,content});current=[];len=0;}
+ function flush(){const content=current.join('\n').trim();if(content&&!/^#{1,6}\s[^\n]+$/.test(content))out.push({path:d.path,source:d.source,heading,line:start,content,...timing(d)});current=[];len=0;}
  for(let i=0;i<lines.length;i++){
   const line=lines[i];if(/^\s*<!--.*-->\s*$/.test(line))continue;if(/^#{1,6}\s/.test(line)){flush();heading=line.replace(/^#+\s*/,'').slice(0,160);continue;}
   const parts=line.match(/[\s\S]{1,1900}/g)||[''];for(const part of parts){if(len+part.length+1>2200)flush();if(!current.length)start=i+1;current.push(part);len+=part.length+1;}
@@ -19,10 +21,10 @@ function chunks(d){const out=[];let current=[],len=0,heading='',start=1;const li
 export function retrieveKnowledge(documents,query,{coreBudget=8000,excerptBudget=8500,maxExcerpts=7}={}){
  const pinned=[],excerpts=[];let coreUsed=0,excerptUsed=0,omittedCore=0;
  const docs=Array.isArray(documents)?documents:[];
- for(const d of docs.filter(d=>d.pinned).sort((a,b)=>a.path.localeCompare(b.path,'en'))){const size=d.content.length;if(coreUsed+size>coreBudget){omittedCore++;continue;}pinned.push({path:d.path,source:d.source,content:d.content});coreUsed+=size;}
+ for(const d of docs.filter(d=>d.pinned).sort((a,b)=>a.path.localeCompare(b.path,'en'))){const size=d.content.length;if(coreUsed+size>coreBudget){omittedCore++;continue;}pinned.push({path:d.path,source:d.source,content:d.content,...timing(d)});coreUsed+=size;}
  const q=groups(terms(query)),rank=[],normalizedQuery=normalize(query);
  const exact=docs.filter(d=>!d.pinned&&normalizedQuery.includes(normalize(d.path.split('/').at(-1))));
- for(const d of exact){const size=d.content.length;if(size<=excerptBudget-excerptUsed&&excerpts.length<maxExcerpts){excerpts.push({path:d.path,source:d.source,heading:'Complete selected document',line:1,content:d.content});excerptUsed+=size;}}
+ for(const d of exact){const size=d.content.length;if(size<=excerptBudget-excerptUsed&&excerpts.length<maxExcerpts){excerpts.push({path:d.path,source:d.source,heading:'Complete selected document',line:1,content:d.content,...timing(d)});excerptUsed+=size;}}
  const whole=new Set(excerpts.map(d=>d.path));
  const personalVision=/osob|person|kim|identity/.test(normalizedQuery)&&/stac|become|future|przyszl/.test(normalizedQuery);
  const financialTargets=/finans|wealth|income|dochod|majatek|zarob|bogact|financial/.test(normalizedQuery)&&/ambicj|aspir|target|goal|cel|wizj|vision|dream/.test(normalizedQuery);
