@@ -28,6 +28,7 @@ with sync_playwright() as p:
  assert page.evaluate('testState.calls.length')==0
  page.get_by_role('button',name='Review document',exact=True).click();page.locator('#jarvisContext8[open]').wait_for(state='visible')
  dialog=page.locator('#jarvisContext8');approve=dialog.get_by_role('button',name='Approve & write',exact=True);approve.wait_for(state='visible')
+ dialog.get_by_role('button',name='Markdown',exact=True).click()
  assert dialog.get_by_label('Proposed / resulting content').input_value()=='# RC13\nALPHA'
  assert page.evaluate('testState.calls.map(x=>x[0])')==['/api/knowledge-actions/preview'] and page.evaluate('testState.applied')==0
  approve.click();dialog.get_by_text('Saved and verified on Google Drive. Knowledge refreshed.',exact=True).wait_for(state='visible')
@@ -35,7 +36,7 @@ with sync_playwright() as p:
  assert page.evaluate('testState.calls[1][1]')=={'id':'a'*32,'afterHash':'hash-alpha'}
  assert not approve.is_visible();dialog.get_by_role('button',name='History',exact=True).click();dialog.get_by_text('Google Drive change history',exact=True).wait_for(state='visible')
  assert dialog.get_by_text('10-Inbox/RC13-Test.md',exact=True).is_visible()
- dialog.get_by_role('button',name='Review',exact=True).click();dialog.get_by_label('Proposed / resulting content').wait_for(state='visible');assert not approve.is_visible()
+ dialog.get_by_role('button',name='Review',exact=True).click();dialog.locator('.ws14-paper').wait_for(state='visible');assert not approve.is_visible()
  assert not errors,errors
  print('PASS: actual mobile chat draft rendering, zero writes before approval, full preview, hash-bound approval, confirmed result, audit history.')
  b.close()

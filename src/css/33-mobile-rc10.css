@@ -96,3 +96,54 @@ html body #mobileChatHost12 #personalVoice184:not([hidden]){position:absolute!im
 
 .pc184-release12{display:none}
 #mobileChatHost12 .pc184-release12{display:inline-block;margin-left:4px;font:9px/1.3 ui-monospace,monospace;letter-spacing:.04em;color:var(--muted,#92959d)}
+
+/* RC14 — Intelligent Workspace */
+#personalChat184{background:#121315!important;color:#e9e9ea!important;padding:20px!important;backdrop-filter:none!important}
+#personalChat184 .pc184-top{border-color:#ffffff12;min-height:48px}
+#personalChat184 .pc184-history{width:268px;max-width:36vw;background:#191a1d!important;border:1px solid #ffffff0c!important;box-shadow:none!important;border-radius:16px!important;padding:16px!important;margin:12px 0!important}
+#personalChat184 .ws14-nav{display:flex;flex-direction:column;gap:6px}
+#personalChat184 .ws14-eyebrow,#personalChat184 .ws14-section{font:600 10px/1.5 system-ui;letter-spacing:1.2px;color:#a1a1aa;margin:12px 0 4px;display:flex;align-items:center;justify-content:space-between}
+#personalChat184 .ws14-nav input,#personalChat184 .ws14-nav select{background:#101113!important;border:1px solid #ffffff1a!important;border-radius:8px;color:#e7e7e9!important;padding:9px;width:100%;font-size:12px}
+#personalChat184 .ws14-nav button{background:transparent!important;border:0!important;color:#d4d4d8!important;padding:9px!important;border-radius:8px!important;margin:0;text-align:left;font-size:12px}
+#personalChat184 .ws14-nav button:hover,#personalChat184 .ws14-nav button.on{background:#303136!important;color:white!important}
+#personalChat184 .ws14-project,#personalChat184 .ws14-chat{display:flex;gap:4px;align-items:flex-start;min-width:0}
+#personalChat184 .ws14-project>button:first-child,#personalChat184 .ws14-chat>button:first-child{flex:1;min-width:0}
+#personalChat184 .ws14-project>button:last-child:not(:first-child),#personalChat184 .ws14-section button{width:auto!important}
+#personalChat184 .ws14-chat details{flex:0 0 auto;max-width:110px;font-size:12px;color:#a1a1aa}
+#personalChat184 .ws14-chat summary{cursor:pointer;list-style:none;padding:9px;min-width:28px}
+#personalChat184 .ws14-chat details[open]{background:#222327;border-radius:8px}
+#personalChat184 .pc184-main{max-width:860px!important;padding:12px 18px!important}
+#personalChat184 .pc184-form{background:#222327!important;border:1px solid #ffffff15!important;border-radius:24px!important;box-shadow:none!important}
+#personalChat184 .pc184-message.user{background:#27282c!important;border:0!important;border-radius:20px!important}
+#personalChat184 .pc184-message.assistant{max-width:100%;font-size:15px;line-height:1.75}
+#jarvisContext8{background:#141517!important;border-color:#ffffff15!important;width:min(1120px,calc(100vw - 32px));height:min(900px,calc(100dvh - 32px));border-radius:18px!important}
+#jarvisContext8 .jc8-head{padding:22px 26px 12px}
+#jarvisContext8 .jc8-card{background:transparent!important;border:0!important;padding:8px 0!important}
+#jarvisContext8 .jc8-card h3{font-size:18px;letter-spacing:-.4px}
+#jarvisContext8 .ws14-studio{border:1px solid #ffffff15;border-radius:14px;overflow:hidden;background:#191a1d;min-width:0}
+#jarvisContext8 .ws14-toolbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:10px 12px;border-bottom:1px solid #ffffff12;background:#202125}
+#jarvisContext8 .ws14-toolbar button{border:0;background:transparent;color:#a1a1aa}
+#jarvisContext8 .ws14-toolbar button[aria-pressed=true]{background:#37383e;color:white}
+#jarvisContext8 .ws14-paper{padding:clamp(20px,5vw,64px);max-width:850px;margin:auto;min-height:250px;line-height:1.75;font-size:15px;overflow-wrap:anywhere;color:#e4e4e7}
+#jarvisContext8 .ws14-paper h2{font-size:clamp(23px,3vw,34px);line-height:1.2;font-weight:650;margin:0 0 22px;letter-spacing:-.04em}
+#jarvisContext8 .ws14-paper h3{font-size:20px;margin:20px 0 8px}
+#jarvisContext8 .ws14-paper p{margin:0 0 12px}
+#jarvisContext8 .ws14-paper pre{white-space:pre-wrap;background:#101113;padding:16px;border-radius:10px;overflow:auto}
+#jarvisContext8 .ws14-paper table{border-collapse:collapse;width:100%}#jarvisContext8 .ws14-paper td,#jarvisContext8 .ws14-paper th{padding:8px;border:1px solid #ffffff18;text-align:left}
+#jarvisContext8 .ws14-paper a{color:#a7c7ff}#jarvisContext8 .ws14-paper blockquote{border-left:2px solid #8a8b92;padding-left:14px;margin:16px 0}
+#jarvisContext8 .ws14-studio textarea{min-height:300px;border:0!important;border-radius:0!important;background:#101113!important;padding:24px!important}
+#jarvisContext8 .ws14-add,#jarvisContext8 .ws14-remove,#jarvisContext8 .ws14-diff-line{white-space:pre-wrap;font:13px/1.7 ui-monospace,monospace;padding:4px 10px}
+#jarvisContext8 .ws14-add{color:#b4edc8;background:#163426}#jarvisContext8 .ws14-remove{color:#ffc0bf;background:#422225}#jarvisContext8 .ws14-image{max-width:100%;max-height:65vh;object-fit:contain;margin:auto}
+#jarvisContext8 .jc8-primary{background:#ececed!important;color:#18181b!important;border-color:transparent!important;font-weight:600}
+@media(max-width:760px){#personalChat184{padding:10px!important}#personalChat184 .pc184-history{max-width:85vw!important;width:280px!important;position:absolute!important;z-index:5!important;background:#191a1d!important;inset:0 auto 0 0!important;margin:0!important}#personalChat184 .pc184-main{padding:5px!important}#jarvisContext8{width:100%!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}#jarvisContext8 .ws14-paper{padding:22px!important}#jarvisContext8 .jc8-head{padding:16px!important}}
+#personalChat184 .ws14-current{font:12px system-ui;color:#a1a1aa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+#personalChat184 .ws14-project-form{display:grid;gap:6px;padding:8px;background:#222327;border-radius:10px}
+#personalChat184 .ws14-project-form button[type=submit]{background:#e5e5e7!important;color:#18181b!important;text-align:center}
+#personalChat184 .ws14-project button.ws14-drop{outline:2px solid #8ab3ff;outline-offset:-2px}
+#jarvisContext8 .ws14-window-actions{display:flex;gap:8px}
+#jarvisContext8 .ws14-approval{position:sticky;bottom:0;padding:14px 0;background:#141517;z-index:1;border-top:1px solid #ffffff15;justify-content:flex-end}
+#jarvisContext8 .ws14-csv{overflow:auto;max-height:420px;max-width:100%;border:1px solid #ffffff15;border-radius:12px;padding:12px}
+#jarvisContext8 .ws14-csv table{border-collapse:collapse;min-width:100%;font-size:13px}
+#jarvisContext8 .ws14-csv td,#jarvisContext8 .ws14-csv th{padding:9px;border-bottom:1px solid #ffffff15;white-space:nowrap;text-align:left}
+@media(min-width:1100px){body.ws14-doc-open #personalChat184{right:clamp(470px,46vw,850px)!important}body.ws14-doc-open #personalChat184 .pc184-history{position:absolute!important;inset:0 auto 0 0!important;z-index:6!important;max-width:85%!important}body.ws14-doc-open #personalChat184 .pc184-top{flex-wrap:wrap!important}body.ws14-doc-open #personalChat184 .pc184-top .ws14-current{display:none}#jarvisContext8.ws14-docked{z-index:18010!important;inset:0 0 0 auto!important;width:clamp(470px,46vw,850px)!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;border-radius:0!important;border-top:0!important;border-bottom:0!important;border-right:0!important;box-shadow:-16px 0 45px #0003!important}#jarvisContext8.ws14-docked .ws14-paper{padding:30px!important}}
+@media(max-width:760px){#personalChat184 .ws14-current{display:none!important}}
