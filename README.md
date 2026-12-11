@@ -88,3 +88,7 @@ See [RC.10 upgrade](docs/RC10-UPGRADE.md).
 ### RC.13 optional controlled Drive actions
 
 See [RC.13 deployment, security boundaries, tests and rollback](docs/RC13-KNOWLEDGE-ACTIONS.md). The host write bridge is opt-in and not enabled by the existing mirror Compose overlay.
+
+### RC.14 Intelligent Workspace
+
+See [RC.14 frontend deployment, capabilities and limitations](docs/RC14-INTELLIGENT-WORKSPACE.md). Existing RC.13 API and host services remain unchanged.
