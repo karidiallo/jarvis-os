@@ -49,6 +49,13 @@ with sync_playwright() as p:
  assert page.locator('.ws14-project').filter(has_text='SiteWarrior').count()==1
  page.wait_for_timeout(1000)
  assert 'SiteWarrior' in page.evaluate("testState.snapshot.entries['jarvis-chat-projects-v1']")
+ if not page.locator('.pc184-history').is_visible():page.locator('#personalChat184 [data-pc=history]').click()
+ project=page.locator('.ws14-project').filter(has_text='SiteWarrior').locator('button').first
+ assert project.get_attribute('aria-expanded')=='true'
+ project.click();assert project.get_attribute('aria-expanded')=='false'
+ project.click();assert project.get_attribute('aria-expanded')=='true'
+ page.locator('.ws141-group').filter(has_text='SiteWarrior').locator('.ws141-project-new').wait_for(state='visible')
+ if os.environ.get('RC141_SCREENSHOT'):page.screenshot(path=os.environ['RC141_SCREENSHOT'],animations='disabled')
  assert not errors,errors
  print('PASS: mobile workspace, persisted project creation, chat draft rendering, zero writes before approval, full preview, hash-bound approval, confirmed result, audit history.')
  b.close()

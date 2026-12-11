@@ -92,3 +92,7 @@ See [RC.13 deployment, security boundaries, tests and rollback](docs/RC13-KNOWLE
 ### RC.14 Intelligent Workspace
 
 See [RC.14 frontend deployment, capabilities and limitations](docs/RC14-INTELLIGENT-WORKSPACE.md). Existing RC.13 API and host services remain unchanged.
+
+### RC.14.1 Obsidian Glass Workspace
+
+Nested project navigation, three recent unassigned chats by default, full conversation search, and scoped glass styling. See [RC.14.1 deployment and validation](docs/RC141-OBSIDIAN-WORKSPACE.md). Frontend only; keep the RC.13 backend and all three existing Compose overlays unchanged.

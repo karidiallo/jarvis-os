@@ -52,12 +52,37 @@ with sync_playwright() as p:
  assert page.locator('.ws14-project').filter(has_text='SiteWarrior').count()==1
  page.wait_for_timeout(1000)
  assert 'SiteWarrior' in page.evaluate("testState.snapshot.entries['jarvis-chat-projects-v1']")
- page.get_by_role('button',name='◉ All conversations',exact=True).click()
  row=page.locator('.ws14-chat').filter(has_text='Create a test document')
  row.locator('summary').click()
  row.get_by_label('Move conversation to project').select_option(label='SiteWarrior')
- page.locator('.ws14-project').filter(has_text='SiteWarrior').get_by_role('button',name='▱ SiteWarrior',exact=True).click()
+ project=page.locator('.ws14-project').filter(has_text='SiteWarrior').locator('button').first
+ assert project.get_attribute('aria-expanded')=='true'
+ project.click(); assert project.get_attribute('aria-expanded')=='false'
+ project.click(); assert project.get_attribute('aria-expanded')=='true'
  assert page.locator('.ws14-chat').filter(has_text='Create a test document').count()==1
+ nested=page.locator('.ws141-group').filter(has_text='SiteWarrior').locator('.ws141-children .ws14-chat').filter(has_text='Create a test document')
+ assert nested.count()==1
+ project.click(); nested.wait_for(state='hidden'); assert project.get_attribute('aria-expanded')=='false'
+ project.click(); nested.wait_for(state='visible'); assert project.get_attribute('aria-expanded')=='true'
+ for i in range(5):
+  page.locator('.ws141-new').click()
+  page.locator('#personalChat184 .pc184-form textarea').fill(f'Unassigned test {i}')
+  page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+  page.get_by_role('button',name='Review document',exact=True).wait_for(state='visible')
+ recent=page.locator('.ws141-tree > .ws14-chat')
+ assert recent.count()==3
+ assert 'Unassigned test 4' in recent.first.inner_text()
+ assert not any('Create a test document' in t for t in recent.all_inner_texts())
+ page.get_by_role('button',name='Show all 5 chats',exact=True).click()
+ assert recent.count()==5
+ page.get_by_role('button',name='Show less',exact=True).click()
+ assert recent.count()==3
+ search=page.get_by_role('searchbox',name='Search conversations')
+ search.fill('Unassigned test 0'); assert recent.count()==1 and 'Unassigned test 0' in recent.first.inner_text()
+ search.fill('Create a test document'); assert recent.count()==0 and nested.is_visible()
+ search.fill(''); assert recent.count()==3
+ assert page.locator('.ws141-group').filter(has_text='SiteWarrior').locator('.ws14-project').count()==1
+ if os.environ.get('RC141_SCREENSHOT'):page.screenshot(path=os.environ['RC141_SCREENSHOT'],animations='disabled')
  page.wait_for_timeout(800)
  assert any(x.get('projectId') for x in __import__('json').loads(page.evaluate("testState.snapshot.entries['jarvis-assistant-history-v1']")) if x.get('messages'))
  with page.expect_file_chooser() as picker:
