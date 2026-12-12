@@ -8,18 +8,18 @@ export async function* events(body){
  }
 }
 export async function streamChat(res,prepare,{url,key,signal,usage,mode='auto'}){
- const start=performance.now();let contextMs=null,headersMs=null,firstTokenMs=null;
+ const start=performance.now();let contextChars=null,contextMs=null,headersMs=null,firstTokenMs=null;
  const emit=async data=>{if(res.destroyed||signal.aborted)throw Error('Disconnected');if(!res.write('data: '+JSON.stringify(data)+'\n\n'))await once(res,'drain',{signal});};
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-cache, no-store, no-transform','X-Accel-Buffering':'no','X-Content-Type-Options':'nosniff'});res.flushHeaders();
  let timer=setInterval(()=>{if(!res.destroyed&&!res.writableNeedDrain)res.write(': keepalive\n\n');},10000);
  try{
- await emit({type:'status',message:'Loading account context…'});const clean=await prepare();contextMs=Math.round(performance.now()-start);if(signal.aborted)throw Error('Disconnected');await emit({type:'status',message:'Connecting to JARVIS…',contextMs});
+ await emit({type:'status',message:'Loading account context…'});const clean=await prepare();contextChars=clean[0]?.content?.length;contextMs=Math.round(performance.now()-start);if(signal.aborted)throw Error('Disconnected');await emit({type:'status',message:'Connecting to JARVIS…',contextMs});
  let r;try{r=await fetch(url.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'hermes-agent',messages:clean,stream:true}),signal});}catch(e){if(signal.aborted)throw e;throw Object.assign(Error('Hermes connection failed'),{publicMessage:'Cannot connect to Hermes. Retry when ready.'});}
  if(!r.ok){await r.body?.cancel();throw Object.assign(Error('Hermes rejected request'),{publicMessage:r.status===429?'AI provider limit reached. Retry later.':r.status===401||r.status===403?'AI provider authentication failed.':'Hermes HTTP '+r.status});}
  headersMs=Math.round(performance.now()-start);await emit({type:'status',message:'Hermes connected · waiting for response…'});let result='',stats={},done=false;
  if(!r.headers.get('content-type')?.includes('text/event-stream')){const j=await r.json();result=j.choices?.[0]?.message?.content||'';if(typeof result!=='string')throw Error('Invalid response');result=result.slice(0,16000);if(result){firstTokenMs=Math.round(performance.now()-start);await emit({type:'status',message:'Generating response…'});await emit({type:'delta',text:result});}stats=j.usage||{};done=true;}
  else for await(const {data:raw,event} of events(r.body)){if(raw==='[DONE]'){done=true;break;}let j;try{j=JSON.parse(raw)}catch{throw Error('Invalid stream event');}if(j.error||j.choices?.[0]?.finish_reason==='error')throw Error('Hermes stream error');if(j.usage)stats=j.usage;const delta=j.choices?.[0]?.delta?.content;if(typeof delta==='string'&&delta){const part=delta.slice(0,16000-result.length);result+=part;if(part){if(firstTokenMs===null){firstTokenMs=Math.round(performance.now()-start);await emit({type:'status',message:'Generating response…'});}await emit({type:'delta',text:part});}}if(event==='hermes.tool.progress'||j.type==='hermes.tool.progress'||j.object==='hermes.tool.progress')await emit({type:'status',message:'Using tools…'});}
- if(!done||!result.trim())throw Error('Incomplete or empty response');await usage(stats);await emit({type:'done'});
+ if(!done||!result.trim())throw Error('Incomplete or empty response');await usage(stats);await emit({type:'done',sources:clean.sources||[]});
  }catch(e){if(!res.destroyed){try{res.write('data: '+JSON.stringify({type:'error',message:e.publicMessage||(signal.aborted?'Request timed out.':'AI response interrupted. Retry when ready.')})+'\n\n')}catch{}}}
- finally{clearInterval(timer);console.info('jarvis_chat_timing',JSON.stringify({mode,contextMs,headersMs,firstTokenMs,totalMs:Math.round(performance.now()-start)}));res.end();}
+ finally{clearInterval(timer);console.info('jarvis_chat_timing',JSON.stringify({mode,contextMs,contextChars,headersMs,firstTokenMs,totalMs:Math.round(performance.now()-start)}));res.end();}
 }

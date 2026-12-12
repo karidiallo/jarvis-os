@@ -48,6 +48,19 @@ export function retrieveKnowledge(documents,query,{coreBudget=8000,excerptBudget
 }
 // Keep recent memory continuity; also select older relevant approved entries.
 // This is read-only selection, never an automatic merge or memory write.
-export function selectMemories(rows,query,limit=12){
- const clean=(Array.isArray(rows)?rows:[]).filter(x=>x&&typeof x.content==='string');const q=groups(terms(query));const recent=clean.slice(0,Math.min(4,limit));const rank=clean.slice(recent.length).map((m,index)=>({m,index,score:q.filter(g=>matches(words(m.content),g)).length})).sort((a,b)=>b.score-a.score||a.index-b.index);const picked=[...recent,...rank.slice(0,Math.max(0,limit-recent.length)).map(x=>x.m)];return {count:clean.length,shown:picked.length,items:picked,truncated:clean.length>picked.length};
+export function selectMemories(rows,query,limit=12,projectId=null,relevantOnly=false){
+ const seen=new Set(), ranked=[], termsToMatch=groups(terms(query.slice(0,2000))).slice(0,24);
+ for(const m of rows.slice(0,500)){
+  if(typeof m?.content!=='string'||(m.status&&m.status!=='confirmed')||(m.projectId&&m.projectId!==projectId))continue;
+  const key=m.content.trim().toLowerCase().replace(/\s+/g,' ');
+  if(!key||seen.has(key))continue;
+  seen.add(key);
+  const tokens=words(m.content),hits=termsToMatch.filter(g=>matches(tokens,g)).length;
+  if(relevantOnly&&!hits&&!m.projectId&&!['profile','communication','instructions'].includes(m.category)
+    &&!(m.source==='legacy'&&ranked.length<2))continue;
+  const score=hits*12+(m.projectId?8:0)+(Number(m.importance)||2)+4/(1+ranked.length/5);
+  ranked.push({m,score});
+ }
+ const picked=ranked.sort((a,b)=>b.score-a.score).slice(0,limit).map(r=>r.m);
+ return {count:ranked.length,shown:picked.length,items:picked,truncated:ranked.length>picked.length};
 }
