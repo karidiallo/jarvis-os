@@ -70,6 +70,45 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         d.get_by_text('Memory deleted.',exact=False).wait_for()
         center(a).get_by_text('No memories yet.',exact=False).wait_for()
         print('PASS: proposals survive reload, other account empty, rejection and deletion survive reload')
+        # RC16 persists a running session through the same revision-checked API.
+        def desktop(page):
+            page.goto(origin,wait_until='domcontentloaded')
+            page.locator('#boot113').wait_for(state='detached',timeout=20000)
+            if not page.locator('.cc16').is_visible():
+                page.locator('#dock [data-bottom-group="Command"]').click()
+                page.locator('[data-sheet-module="Today"]').first.click()
+            page.locator('.cc16').wait_for()
+            assert page.locator('.cc16').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+
+        def daily(page):
+            page.evaluate("JarvisPreviewStorage.flush()")
+            return page.evaluate("JSON.parse(JarvisPreviewStorage.getItem('human-sargulis-v1')).state.dailyOS4")
+
+        desktop(a)
+        a.locator('[data-os4=focus]').click()
+        session=daily(a)['focus16']
+        a.wait_for_timeout(1100)
+        a.locator('[data-os4=focus]').click()
+        paused=daily(a)['focus16']
+        assert paused['start'] is None and 0 < paused['left'] < 1500000
+        desktop(a)
+        assert daily(a)['focus16']==paused
+        a.locator('[data-os4=focus]').click()
+        assert daily(a)['focus16']['id']==session['id']
+        browser.close()
+        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True)
+        a=account('alpha')
+        desktop(a)
+        assert daily(a)['focus16']['id']==session['id']
+        a.evaluate('''() => {const now=Date.now.bind(Date); Date.now=()=>now()+1600000;}''')
+        a.locator("[data-os4=focusReset]").wait_for(state="detached")
+        assert daily(a)['focusHistory16'][0]['ms']==1500000
+        desktop(a)
+        assert [x['id'] for x in daily(a)['focusHistory16']]==[session['id']]
+        b=account('bravo')
+        desktop(b)
+        assert session['id'] not in b.evaluate('JSON.stringify(JarvisSession.snapshot)')
+        print('PASS: RC16 desktop, pause, reload, browser restart, single completion and isolation')
         browser.close()
     finally:
         api.terminate()
