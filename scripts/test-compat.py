@@ -1,10 +1,9 @@
-"""Exact RC14.1 HTML and RC15 UI against a real temporary RC15 SQLite API."""
+"""Legacy memory and RC16 Focus against a temporary authenticated SQLite API."""
 import os
 from pathlib import Path
 import socket
 import subprocess
 import tempfile
-import time
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -35,7 +34,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         a = account('alpha')
         def center(page, path='/'):
             page.goto(origin+path,wait_until='domcontentloaded')
-            page.wait_for_function('!!window.JarvisContextUI')
+            page.locator('#jarvisContext8').wait_for(state='attached')
             page.locator('#boot113').wait_for(state='detached',timeout=20000)
             page.evaluate("JarvisContextUI.open('memory')")
             d=page.locator('#jarvisContext8')
@@ -58,7 +57,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         a.evaluate("JarvisContextUI.candidate('Respond in French',null); JarvisPreviewStorage.flush()")
         d=center(a)
         d.get_by_text('Respond in French',exact=True).wait_for()
-        time.sleep(0.8)
+        a.evaluate("JarvisPreviewStorage.flush()")
         b=account('bravo')
         center(b).get_by_text('No memories yet.',exact=False).wait_for()
         assert 'Respond in French' not in b.evaluate('JSON.stringify(JarvisSession.snapshot)')
@@ -73,6 +72,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         # RC16 persists a running session through the same revision-checked API.
         def desktop(page):
             page.goto(origin,wait_until='domcontentloaded')
+            page.locator('#jarvisContext8').wait_for(state='attached')
             page.locator('#boot113').wait_for(state='detached',timeout=20000)
             if not page.locator('.cc16').is_visible():
                 page.locator('#dock [data-bottom-group="Command"]').click()
@@ -110,6 +110,13 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         assert session['id'] not in b.evaluate('JSON.stringify(JarvisSession.snapshot)')
         print('PASS: RC16 desktop, pause, reload, browser restart, single completion and isolation')
         browser.close()
+    except Exception as exc:
+        import traceback
+        for frame in reversed(traceback.extract_tb(exc.__traceback__)):
+            if Path(frame.filename).name == 'test-compat.py':
+                print(f"::error file=scripts/test-compat.py,line={frame.lineno}::{type(exc).__name__} in {frame.name}")
+                break
+        raise
     finally:
         api.terminate()
         api.wait(timeout=10)
