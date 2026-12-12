@@ -1,0 +1,117 @@
+name: Protected release
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        type: choice
+        required: true
+        options: [frontend, backend]
+      candidate:
+        description: Approved main SHA for Pages or full GHCR digest reference for backend
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  backend:
+    if: github.ref == 'refs/heads/main' && inputs.component == 'backend'
+    environment: jarvis-backend
+    runs-on: [self-hosted, linux, jarvis-release]
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - name: Switch preloaded image on dedicated host
+        working-directory: /opt/jarvis
+        env:
+          NEW: ${{ inputs.candidate }}
+          OLD: ${{ vars.LAST_GOOD_IMAGE }}
+        run: |
+          /usr/bin/python3 -I /opt/omega/release.py backend --approved \
+            --api https://api.sitewarrior.eu --ui https://admin.sitewarrior.eu \
+            --candidate "$NEW" --previous "$OLD"
+  package:
+    outputs:
+      baseline: ${{ steps.bundle.outputs.baseline }}
+    if: github.ref == 'refs/heads/main' && inputs.component == 'frontend' && inputs.candidate == github.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.14.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify and package both versions
+        id: bundle
+        env:
+          OLD: ${{ vars.LAST_GOOD_PAGES_SHA }}
+        run: |
+          [[ "$OLD" =~ ^[0-9a-f]{40}$ && "$OLD" != "$GITHUB_SHA" ]]
+          git merge-base --is-ancestor "$OLD" "$GITHUB_SHA"
+          echo "baseline=$OLD" >> "$GITHUB_OUTPUT"
+          python scripts/check.py
+          node server/test-retrieval.mjs
+          python server/test-integration.py
+          python scripts/test-knowledge-write.py
+          for pair in "current:$GITHUB_SHA" "previous:$OLD"; do
+            dir="${pair%:*}"
+            mkdir "$dir"
+            git archive "${pair#*:}" index.html about.html privacy.html terms.html CNAME .nojekyll | tar -x -C "$dir"
+          done
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          name: candidate
+          path: current
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          name: fallback
+          path: previous
+  publish:
+    needs: package
+    environment: github-pages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    env:
+      API: https://api.sitewarrior.eu
+      UI: https://admin.sitewarrior.eu
+      OLD: ${{ needs.package.outputs.baseline }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check live baseline
+        run: |
+          [[ "$OLD" =~ ^[0-9a-f]{40}$ ]]
+          git show "$OLD:index.html" > "$RUNNER_TEMP/old.html"
+          python3 engineering/release.py api --api "$API" --ui "$UI"
+          python3 engineering/release.py ui --api "$API" --ui "$UI" --html "$RUNNER_TEMP/old.html"
+      - uses: actions/deploy-pages@v4
+        id: deploy
+        with:
+          artifact_name: candidate
+      - id: verify
+        run: |
+          python3 engineering/release.py ui --api "$API" --ui "$UI" --html index.html
+          python3 engineering/release.py api --api "$API" --ui "$UI"
+      - uses: actions/deploy-pages@v4
+        id: revert
+        if: failure() && steps.deploy.outcome == 'success' && steps.verify.outcome == 'failure'
+        with:
+          artifact_name: fallback
+      - if: failure() && steps.revert.outcome == 'success'
+        run: |
+          python3 engineering/release.py ui --api "$API" --ui "$UI" --html "$RUNNER_TEMP/old.html"
+          python3 engineering/release.py api --api "$API" --ui "$UI"
