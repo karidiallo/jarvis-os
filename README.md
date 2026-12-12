@@ -1,4 +1,8 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.15
+# JARVIS OS / SARGULIS — 1.13.18-rc.16
+
+## RC16 — Personal Command Center
+
+[Zakres, testy i ograniczenia wersji roboczej](docs/RC16-PERSONAL-COMMAND-CENTER.md). Centrum dowodzenia jest dostępne w module Today.
 
 ## RC15 — Intelligence & Memory
 
