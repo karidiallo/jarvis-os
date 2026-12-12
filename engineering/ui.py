@@ -23,5 +23,14 @@ def isolated_launch(self, **kwargs):
 
 Browser.new_page = offline_page
 BrowserType.launch = isolated_launch
-for script in ("test-rc14.py", "test-rc14-desktop.py", "test-rc15.py"):
-    runpy.run_path(str(root / "scripts" / script), run_name="__main__")
+for script in ("test-rc14.py", "test-rc14-desktop.py", "test-rc15.py", "test-rc16.py"):
+    try:
+        runpy.run_path(str(root / "scripts" / script), run_name="__main__")
+    except Exception as exc:
+        # Keep the failing fixture and line visible without publishing any page data.
+        import traceback
+        for frame in reversed(traceback.extract_tb(exc.__traceback__)):
+            if Path(frame.filename).name == script:
+                print(f"::error file=scripts/{script},line={frame.lineno}::{type(exc).__name__} in {script}")
+                break
+        raise
