@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+delete process.env.DATABASE_URL;
+process.env.JARVIS_DB=':memory:';
+const postgres=process.argv.includes('--postgres');
+if(postgres){
+ const port=Number(process.env.RC15_TEST_PORT);
+ assert(Number.isInteger(port)&&port>1024&&port<65536&&process.env.DATABASE_CA_CERT);
+ process.env.DATABASE_URL='postgresql://test_app:synthetic-only@127.0.0.1:'+port+'/rc15_fixture';
+}
+const {db,transaction,closeDB}=await import('./db.mjs');
+const {saveMemory,listMemories}=await import('./memory.mjs');
+for(const id of ['one','two'])await db.prepare("INSERT INTO users VALUES(?,?,?,'s','h')").run(id,id,id);
+const base='/api/memories', update=base+'/update', del=base+'/delete';
+const {id}=await saveMemory('one',base,{content:'Use Polish',category:'communication',importance:5});
+const [m]=await listMemories('one');
+assert.equal(m.importance,5);
+assert.deepEqual(await listMemories('two'),[]);
+await assert.rejects(saveMemory('one',base,{content:'use   POLISH'}),{status:409});
+await assert.rejects(saveMemory('two',update,{id,content:'bad'}),{status:404});
+await saveMemory('two',del,{id});
+await assert.rejects(saveMemory('one',base,{content:'x',projectId:'unknown'}),{status:400});
+await assert.rejects(saveMemory('one',base,{content:'x',status:'pending'}),{status:400});
+await saveMemory('one',update,{id,version:m.version,content:'Use English'});
+await assert.rejects(saveMemory('one',del,{id,version:m.version}),{status:409});
+const [next]=await listMemories('one');
+assert.equal(next.created,m.created);
+assert.equal(next.content,'Use English');
+await saveMemory('one',del,next);
+assert.deepEqual(await listMemories('one'),[]);
+const raw=await db.prepare("INSERT INTO memories(user_id,content,created) VALUES('one','Legacy memory',123) RETURNING id").get();
+assert.equal((await listMemories('one'))[0].source,'legacy');
+await saveMemory('one',update,{id:raw.id,content:'Edited legacy'});
+assert.equal((await listMemories('one'))[0].created,123);
+const outcomes=await Promise.allSettled(['Same memory','same  memory'].map(content=>saveMemory('one',base,{content})));
+assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+assert.equal(outcomes.find(x=>x.status==='rejected').reason.status,409);
+await assert.rejects(transaction(async tx=>{
+ await tx.prepare('INSERT INTO memories(user_id,content,created) VALUES(?,?,?)').run('two','Rollback',123);
+ await tx.prepare('INSERT INTO storage(user_id,key,value) VALUES(?,?,?)').run('two','rollback-test','temporary');
+ throw Error('intentional rollback');
+}),/intentional rollback/);
+assert.deepEqual(await listMemories('two'),[]);
+assert.equal((await db.prepare('SELECT key FROM storage WHERE user_id=?').all('two')).length,0);
+await closeDB();
+console.log('PASS: '+(postgres?'PostgreSQL':'SQLite')+' rollback, memory roundtrip, versions, duplicate, project, authorization and deletion');

@@ -1,0 +1,76 @@
+"""Exact RC14.1 HTML and RC15 UI against a real temporary RC15 SQLite API."""
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+legacy = subprocess.check_output(['git', 'show', '2b04f670eaebc22f2c347652a474ca1de07d571f:index.html'], cwd=root)
+with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    origin = f'http://127.0.0.1:{port}'
+    env = {k: os.environ[k] for k in ('PATH','SystemRoot','TEMP','TMP') if k in os.environ}
+    env.update(PORT=str(port), JARVIS_DB=str(Path(temp)/'test.sqlite'))
+    password = 'local-fixture-123'
+    for name in ['alpha','bravo']:
+        subprocess.run(['node','server/create-user.mjs',name,name],cwd=root,env=env,
+                       input=password,text=True,check=True)
+    api = subprocess.Popen(['node','server/server.mjs'],cwd=root,env=env,stdout=subprocess.PIPE)
+    try:
+        assert b'listening' in api.stdout.readline()
+        browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True)
+        def account(name):
+            page = browser.new_page(service_workers='block')
+            page.set_default_timeout(12000)
+            page.route('**/*',lambda route: route.continue_() if route.request.url.startswith(origin+'/') else route.abort())
+            page.on('dialog',lambda dialog:dialog.accept())
+            result = page.request.post(origin+'/api/login',headers={'Origin':origin},data={'username':name,'password':password})
+            assert result.ok,result.status
+            return page
+        a = account('alpha')
+        def center(page, path='/'):
+            page.goto(origin+path,wait_until='domcontentloaded')
+            page.wait_for_function('!!window.JarvisContextUI')
+            page.locator('#boot113').wait_for(state='detached',timeout=20000)
+            page.evaluate("JarvisContextUI.open('memory')")
+            d=page.locator('#jarvisContext8')
+            d.get_by_text('Add memory',exact=False).first.wait_for()
+            return d
+        a.route(origin+'/legacy',lambda r:r.fulfill(body=legacy,content_type='text/html; charset=utf-8'))
+        d=center(a,'/legacy')
+        d.get_by_text('Add memory',exact=False).first.click()
+        d.locator('textarea').fill('Legacy preference')
+        def click(label):
+            d.get_by_role('button',name=label,exact=True).click()
+        click('Save memory')
+        click('Edit')
+        d.locator('textarea').fill('Legacy updated')
+        click('Save memory')
+        d.get_by_text('Legacy updated',exact=True).wait_for()
+        d=center(a)
+        d.get_by_text('Legacy updated',exact=True).wait_for()
+        print('PASS: RC14.1 HTML and RC15 API, legacy create/edit, RC15 read')
+        a.evaluate("JarvisContextUI.candidate('Respond in French',null); JarvisPreviewStorage.flush()")
+        d=center(a)
+        d.get_by_text('Respond in French',exact=True).wait_for()
+        time.sleep(0.8)
+        b=account('bravo')
+        center(b).get_by_text('No memories yet.',exact=False).wait_for()
+        assert 'Respond in French' not in b.evaluate('JSON.stringify(JarvisSession.snapshot)')
+        click('Reject')
+        d.get_by_text('Suggestion discarded.',exact=True).wait_for()
+        d=center(a)
+        assert not d.get_by_text('Respond in French',exact=True).count()
+        click('Delete')
+        d.get_by_text('Memory deleted.',exact=False).wait_for()
+        center(a).get_by_text('No memories yet.',exact=False).wait_for()
+        print('PASS: proposals survive reload, other account empty, rejection and deletion survive reload')
+        browser.close()
+    finally:
+        api.terminate()
+        api.wait(timeout=10)

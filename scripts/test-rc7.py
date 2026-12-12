@@ -17,10 +17,13 @@ with sync_playwright() as p:
  post('Stop test');stop.wait_for(state='visible');log.get_by_text('JARVIS MOCK',exact=False).wait_for();inp.fill('draft while streaming');stop.click();idle();assert inp.input_value()=='draft while streaming';assert log.get_by_text('Stopped',exact=True).is_visible()
  post('Queue first');stop.wait_for(state='visible');post('Queue second');chat.locator('[data-pc=unqueue]').wait_for(state='visible');page.wait_for_function("document.querySelectorAll('#personalChat184 .pc184-message.user').length===3");idle();assert log.get_by_text('Queue second',exact=True).is_visible();assert log.get_by_text('JARVIS MOCK ONLINE',exact=True).count()==2
  chat.locator('[data-pc=new]').click();post('Format test');idle();assert chat.locator('.pc184-heading').inner_text()=='Heading';assert chat.locator('.pc184-content strong').inner_text()=='Bold';assert chat.locator('.pc184-content table td').count()==2;assert chat.locator('.pc184-content pre code').inner_text()=='const x = 1;';assert chat.locator('.pc184-content img').count()==0;assert chat.locator('.pc184-content a').get_attribute('href')=='https://example.com/'
- chat.locator('[data-pc=history]').click();assert chat.locator('.pc184-history-row').count()==2
+ # RC14.1 opens history by default on desktop.
+ def show_history():
+  if not chat.locator('.pc184-history').is_visible():chat.locator('[data-pc=history]').click()
+ show_history();assert chat.locator('.pc184-history-row').count()==2
  chat.locator('.pc184-history-row').last.locator('button').first.click();assert log.get_by_text('Queue second',exact=True).is_visible();chat.locator('.pc184-message.user').last.get_by_role('button',name='Edit').click();assert inp.input_value()=='Queue second';chat.locator('[data-pc=cancelEdit]').click();assert log.get_by_text('Queue second',exact=True).is_visible()
  chat.locator('.pc184-message.assistant').last.get_by_role('button',name='Retry').click();idle();assert log.get_by_text('JARVIS MOCK ONLINE',exact=True).count()==2
  page.evaluate('JarvisPreviewStorage.flush()');state=page.evaluate('testState');saved=json.loads(state['snapshot']['entries']['jarvis-assistant-history-v1']);assert len(saved)==2
- page.set_viewport_size({'width':390,'height':844});chat.locator('.pc184-history-row').last.locator('button').first.click();assert chat.locator('.pc184-history').is_hidden();assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+ page.set_viewport_size({'width':390,'height':844});show_history();chat.locator('.pc184-history-row').last.locator('button').first.click();assert chat.locator('.pc184-history').is_hidden();assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
  page.screenshot(path='/tmp/rc7-chat-preview.png');print('PASS: RC7 streaming DOM, stop, draft, queue, conversation switching, safe Markdown, edit cancel, retry, snapshot persistence and mobile width. JS errors:',errors);assert not errors,errors
  b.close()
