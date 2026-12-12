@@ -202,5 +202,13 @@
   {
     "token": "@@SARGULIS_INLINE_51@@",
     "path": "src/css/33-mobile-rc10.css"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_52@@",
+    "path": "src/js/18-voice.js"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_53@@",
+    "path": "src/css/34-voice.css"
   }
 ]

@@ -1,4 +1,8 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.16
+# JARVIS OS / SARGULIS — 1.13.18-rc.17
+
+## RC17 — Voice, initiative and Language Academy
+
+[Instrukcja, licencje i ograniczenia RC17](docs/RC17-VOICE.md). Wersja robocza wymaga aktualizacji API. Głos jest opcjonalny.
 
 ## RC16 — Personal Command Center
 
@@ -34,7 +38,7 @@ Nowy chat: SSE, Stop (anulowanie połączenia HTTP), jedna kolejka, edycja i ret
 - Rzeczywiste logowanie, weryfikacja sesji przed inicjalizacją interfejsu, wylogowanie; brak ścieżki obejścia przez przycisk preview lub lokalną rejestrację.
 - Osobiste dane UI i historia czatu zapisywane jako wersjonowany snapshot przypisany do zalogowanego użytkownika. Nie używamy localStorage do danych prywatnych. Zapisy z opóźnieniem 450 ms, blokada nadpisania nowszego snapshotu, ostrzeżenie o niezapisanych zmianach i eksport awaryjny.
 - Prywatny transport `/api/chat`, limity wywołań, kontrola użytkownika, brak klucza Hermes we frontendzie.
-- Voice Mode: rozpoznawanie i synteza mowy przeglądarki; nie jest to streaming LiveKit. Rozpoznawanie może korzystać z usług dostawcy przeglądarki.
+- Voice Mode w RC17 używa lokalnego Whisper i Pipera. Buforowany dźwięk wejściowy przechodzi przez LiveKit lub HTTPS. Opcjonalne rozpoznawanie przeglądarkowe może korzystać z usług zewnętrznych.
 - Business Spaces: serwerowe role Owner/Admin/Editor/Viewer, niezależne członkostwa, projekty, zadania, dokumenty tekstowe/linki i rejestr finansowy. Nowe space prywatne do nadania dostępu. Starszy desktop biznesowy pozostaje prywatny; nie importujemy jego danych automatycznie. Team Chat pozostaje prywatnym prototypem.
 
 ## Uruchomienie lokalne (bez Supabase, bez prawdziwych danych)

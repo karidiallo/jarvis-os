@@ -41,5 +41,7 @@ await assert.rejects(transaction(async tx=>{
 }),/intentional rollback/);
 assert.deepEqual(await listMemories('two'),[]);
 assert.equal((await db.prepare('SELECT key FROM storage WHERE user_id=?').all('two')).length,0);
+const {testDelivery}=await import('./test-rc17.mjs');
+await testDelivery(db,'one','two');
 await closeDB();
 console.log('PASS: '+(postgres?'PostgreSQL':'SQLite')+' rollback, memory roundtrip, versions, duplicate, project, authorization and deletion');

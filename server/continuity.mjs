@@ -20,7 +20,7 @@ export function continuity(entries,id,query){
  const words=terms(query),resume=/^(continue|resume|pick up|where (were|did)|kontynuuj|wróćmy|wrocmy|gdzie sko)/i.test(query);
  const ranked=[];
  for(const chat of chats){
-  if(chat.id===id||(chat.projectId||null)!==(current.projectId||null)||!Array.isArray(chat.messages))continue;
+  if(chat.id.startsWith('academy-')||chat.id===id||(chat.projectId||null)!==(current.projectId||null)||!Array.isArray(chat.messages))continue;
   const title=text(chat.title,90);
   const lines=chat.messages.slice(-40).filter(m=>m?.role==='user'&&!m.state)
    .map(m=>text(m.content,360)).filter(t=>t&&!/password|hasło|secret|token|api.key|@|[0-9]{8}/i.test(t));
