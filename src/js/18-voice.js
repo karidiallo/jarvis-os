@@ -145,7 +145,7 @@ window.createVoice17=function createVoice17(panel,chat){
    if([...options.options].some(o=>o.value===prefs.voices[lang]))options.value=prefs.voices[lang];
    if(!options.length)options.add(new Option('Unavailable',''));
  }
- let connecting;
+ let connecting,nextAudio=0;
  async function connect(){
    if(prefs.disabled)throw Error('Voice disabled');
    if(session?.expires>Date.now()+5000)return;
@@ -162,6 +162,13 @@ window.createVoice17=function createVoice17(panel,chat){
  }
  async function transport(op,data,id){
    await connect();check(id);
+   // The API shares an 80 ms rate limit between STT, room and TTS.
+   // Fast local replies can otherwise reject the very first spoken sentence.
+   while(performance.now()<nextAudio){
+     await new Promise(resolve=>setTimeout(resolve,nextAudio-performance.now()));
+     check(id);
+   }
+   nextAudio=performance.now()+90;
    const abort=new AbortController();request=abort;
    try{return await api(op,{session:session.session,seq:++seq,...data},abort.signal)}
    finally{if(request===abort)request=null}

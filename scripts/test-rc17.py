@@ -209,6 +209,13 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert not errors,errors
         print('PASS permission denied and text fallback')
         browser.close()
+    except Exception as exc:
+        if os.getenv('GITHUB_ACTIONS'):
+            import traceback
+            line=next(frame.lineno for frame in reversed(traceback.extract_tb(exc.__traceback__)) if frame.filename==__file__)
+            detail=str(exc).splitlines()[0][:300] if str(exc) else type(exc).__name__
+            print(f'::error file=scripts/test-rc17.py,line={line}::Voice test after {len(calls)} chat calls. {detail}')
+        raise
     finally:
         api.terminate()
         api.wait(timeout=10)
