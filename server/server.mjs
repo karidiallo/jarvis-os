@@ -1,3 +1,5 @@
+import {initiative} from './initiative.mjs';
+import {voiceRequest} from './voice.mjs';
 import {listMemories,saveMemory} from './memory.mjs';
 import {writeConfig,writeAllowed,knowledgeAction} from './knowledge-actions.mjs';
 import {knowledgeGET,knowledgePOST,documentsFor,mirrorConfig} from './vault.mjs';
@@ -58,6 +60,11 @@ const server=http.createServer(async(req,res)=>{try{
  if(origin&&!origins.has(origin))throw error(403,'Invalid origin');
  if(origin){res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');}
  if(req.method==='OPTIONS'){if(!origin||!['GET','POST'].includes(req.headers['access-control-request-method']))throw error(403,'Invalid preflight');res.writeHead(204,{'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Jarvis-Account','Access-Control-Max-Age':'600'});return res.end();}
+ if(req.method==='GET'&&path==='/api/voice-sdk.js'){
+  const sdk=await readFile(new URL('../node_modules/livekit-client/dist/livekit-client.umd.js',import.meta.url));
+  res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'});
+  return res.end(sdk);
+ }
  if(req.method==='GET'&&path==='/health')return reply(res,200,{ok:true});
  if(req.method==='GET'&&path==='/ready'){await checkDB();return reply(res,200,{ok:true});}
  if(req.method==='GET'&&(path==='/'||path==='/index.html')){if(hosted){res.writeHead(302,{Location:uiOrigin,'Cache-Control':'no-store'});return res.end();}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'});return res.end(html);}
@@ -75,6 +82,17 @@ const server=http.createServer(async(req,res)=>{try{
   throw error(404,'Not found');
  }
  const p=await body(req);
+ if(path==='/api/initiative'){
+  if(p.action==='poll')throttle('initiative:'+uid,1200);
+  return reply(res,200,await initiative(db,uid,(await snapshot(uid)).data.entries,p));
+ }
+ if(path.startsWith('/api/voice/')){
+  const op=path.slice('/api/voice/'.length);
+  throttle('voice:'+uid+':'+(op==='open'?'open':op==='close'?'close':'audio'),op==='open'?800:80);
+  const c=new AbortController();
+  res.once('close',()=>c.abort());
+  return reply(res,200,await voiceRequest(uid,op,p,c.signal));
+ }
  if(path==='/api/logout'){await db.prepare('DELETE FROM sessions WHERE token=?').run(hashToken(token));res.setHeader('Set-Cookie',cookie(''));return reply(res,200,{ok:true});}
  if(path==='/api/snapshot'){const entries=validateEntries(p.entries),old=await snapshot(uid);if(!Number.isSafeInteger(p.revision)||p.revision!==old.data.revision)throw error(409,'Workspace changed in another session');const revision=p.revision+1,raw=JSON.stringify({revision,entries});const changed=old.raw===null?await db.prepare('INSERT INTO storage(user_id,key,value) VALUES(?,?,?) ON CONFLICT(user_id,key) DO NOTHING RETURNING key').get(uid,key,raw):await db.prepare('UPDATE storage SET value=? WHERE user_id=? AND key=? AND value=? RETURNING key').get(raw,uid,key,old.raw);if(!changed)throw error(409,'Workspace changed in another session');return reply(res,200,{revision});}
  if(path==='/api/chat/stream')return await askStream(user,p.messages,res,p.mode,p.conversationId);

@@ -59,6 +59,11 @@ function receipt(data){
  return labels;
 }
 export async function buildContext({user,conversationId,messages,mode='auto',profile,snapshot,memories,listSpaces,readSpace,knowledge=async()=>({documents:[],mirror:{enabled:false}}),timezone='UTC',now=new Date(),driveWrite=false,writeHistory=async()=>null}){
+ if(typeof conversationId==='string'&&conversationId.startsWith('academy-')){
+  const tutor=[{role:'system',content:'Language Academy. Teach languages only. No account data, personal memory, tool actions, drafts or claims of phonetic assessment.'},...messages];
+  Object.defineProperty(tutor,'sources',{value:[]});
+  return tutor;
+ }
  const trusted=profile?.owner===user.username?profile:null,zone=trusted?.timezone||timezone,today=day(now,zone),tomorrow=addDay(today,1);
  const q=normalize(messages.at(-1)?.content),recent=normalize(messages.slice(-5,-1).map(m=>m.role==='user'?m.content:'').join(' '));
  // Follow-up pronouns use recent user turns only; assistant output does not select scope.
@@ -100,7 +105,9 @@ export async function buildContext({user,conversationId,messages,mode='auto',pro
   else{
    info.live.snapshotStatus='available';const daily=s.dailyOS4||{};
    if(tasks){const all=arr(s.tasks).filter(personal),days=[today,tomorrow],normal=all.filter(t=>!['everyday','weekly'].includes(t.repeat5)&&t.status!=='done').sort((a,b)=>String(a.due||'9999').localeCompare(String(b.due||'9999')));
-    info.live.tasks={scope:'Personal only; recurring items use per-day completion',completedNonRecurring:all.filter(t=>!['everyday','weekly'].includes(t.repeat5)&&t.status==='done').length,open:bounded(normal.map(t=>({...fields(t,['id','title','due','status','priority','estimate','description','goalId']),plannedDates:days.filter(d=>Array.isArray(daily.plans?.[d])&&daily.plans[d].includes(t.id))}))),daily:days.map(d=>({date:d,recurring:bounded(all.filter(t=>dueOn(t,d)).map(t=>({...fields(t,['id','title','repeat5']),done:!!t.repeatDone5?.[d]}))),habits:bounded(arr(daily.habits).filter(x=>(!x.start||x.start<=d)&&(!x.end||d<x.end)).map(x=>({title:str(x.title),done:!!x.days?.[d]}))),home:bounded(arr(daily.home).filter(x=>(!x.start||x.start<=d)&&(!x.end||d<x.end)).map(x=>({title:str(x.title),done:!!x.days?.[d]})))}))};}
+    if(plan)info.live.focus={active:daily.focus16?fields(daily.focus16,['title','start','left']):null,
+      recent:arr(daily.focusHistory16).slice(-5).map(x=>fields(x,['date','title','ms']))};
+    info.live.tasks={scope:'Personal only; recurring items use per-day completion',completedNonRecurring:all.filter(t=>!['everyday','weekly'].includes(t.repeat5)&&t.status==='done').length,open:bounded(normal.map(t=>({...fields(t,['id','title','due','status','priority','estimate','description','goalId','after16','next16']),blocks:days.map(d=>str(t.blocks16?.[d],5)),plannedDates:days.filter(d=>Array.isArray(daily.plans?.[d])&&daily.plans[d].includes(t.id))}))),daily:days.map(d=>({date:d,recurring:bounded(all.filter(t=>dueOn(t,d)).map(t=>({...fields(t,['id','title','repeat5']),done:!!t.repeatDone5?.[d]}))),habits:bounded(arr(daily.habits).filter(x=>(!x.start||x.start<=d)&&(!x.end||d<x.end)&&(x.schedule16!=='weekdays'||![0,6].includes(new Date(d+'T12:00Z').getUTCDay()))).map(x=>({title:str(x.title),done:!!x.days?.[d]}))),home:bounded(arr(daily.home).filter(x=>(!x.start||x.start<=d)&&(!x.end||d<x.end)&&(x.schedule16!=='weekdays'||![0,6].includes(new Date(d+'T12:00Z').getUTCDay()))).map(x=>({title:str(x.title),done:!!x.days?.[d]})))}))};}
    if(goals)info.live.goals=bounded(arr(s.life?.Goals).filter(personal).map(g=>({...fields(g,['id','title','area','target','progress','due','notes']),milestones:bounded(arr(g.steps4).map(x=>fields(x,['title','due','done'])),8)})));
    if(calendar)info.live.calendar=bounded(arr(s.events).filter(personal).filter(e=>isDate(e.date)&&e.date>=today&&e.date<=addDay(today,7)).sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||''))).map(e=>fields(e,['title','date','time','endTime','type','description'])));
    if(project)info.live.privateProjects=bounded(Object.entries(s.companyRecords116||{}).flatMap(([name,modules])=>arr(modules?.Projects).map(x=>({workspace:str(name,80),...fields(x,['title','status','due','description'])}))));

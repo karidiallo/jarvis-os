@@ -1,0 +1,49 @@
+services:
+  jarvis:
+    environment:
+      JARVIS_VOICE_URL: http://voice:8787
+    networks: [default, brain, speech]
+  voice:
+    build: ./voice
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [speech]
+    environment:
+      VOICE_THREADS: "2"
+      WHISPER_MODEL: whisper
+      VAD_THRESHOLD: "0.5"
+      LIVEKIT_INTERNAL_URL: ${LIVEKIT_INTERNAL_URL:-}
+    volumes:
+      - type: bind
+        source: ${JARVIS_MODEL_DIR:?Use an absolute path outside the checkout}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 160
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,json; d=json.load(urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=3)); exit(int(not(d['stt'] and d['voices'])))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+  livekit:
+    profiles: [rtc]
+    image: livekit/livekit-server:v1.14.0
+    command: ["--config", "/etc/livekit.yaml"]
+    volumes:
+      - ${JARVIS_LIVEKIT_CONFIG:-/etc/jarvis/livekit.yaml}:/etc/livekit.yaml:ro
+    networks: [speech, default]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1
+    security_opt: ["no-new-privileges:true"]
+networks:
+  speech:
+    internal: true
