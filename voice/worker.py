@@ -7,6 +7,7 @@ import logging
 import os
 from pathlib import Path
 import threading
+import time
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -108,7 +109,9 @@ class Handler(BaseHTTPRequestHandler):
                 from room import join
                 return self.send(200, join(payload["token"],transcribe,gate))
             op = {"/stt": transcribe, "/tts": synthesize}[self.path]
+            start = time.perf_counter()
             result = op(payload)
+            result["engineMs"] = round((time.perf_counter()-start)*1000)
         except (KeyError, TypeError, ValueError):
             return self.send(400,{})
         except Exception:

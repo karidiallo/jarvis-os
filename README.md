@@ -1,4 +1,8 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.17
+# JARVIS OS / SARGULIS — 1.13.18-rc.18
+
+## RC18 — Neural Voice
+
+[Raport, pomiary i plan wycofania](docs/RC18-VOICE.md). Voice uruchamia mikrofon od razu. Ustawienie Review before sending pozostaje zachowane.
 
 ## RC17 — Voice, initiative and Language Academy
 

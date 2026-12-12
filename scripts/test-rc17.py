@@ -29,7 +29,10 @@ class Mock(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type','text/event-stream')
         self.end_headers()
-        self.wfile.write(b'data: {"choices":[{"delta":{"content":"The meeting starts tomorrow morning."}}]}\n\ndata: [DONE]\n\n')
+        self.wfile.write(b'data: {"choices":[{"delta":{"content":"The meeting starts tomorrow morning. "}}]}\n\n')
+        self.wfile.flush()
+        time.sleep(2)
+        self.wfile.write(b'data: {"choices":[{"delta":{"content":"Bring your notes."}}]}\n\ndata: [DONE]\n\n')
 
 def mock(port):
     s=ThreadingHTTPServer(('127.0.0.1',port),Mock)
@@ -98,41 +101,55 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         page.goto(origin)
         page.locator('#jarvisContext8').wait_for(state='attached')
         page.locator('#boot113').wait_for(state='detached')
-        page.evaluate("JarvisAssistantUI.openVoice()")
+        if real or os.getenv('TEST_LIVEKIT'):
+            page.evaluate('''async transport=>{
+                JarvisPreviewStorage.setItem('jarvis-voice17',JSON.stringify({transport,recognition:'en-US'}))
+                await JarvisPreviewStorage.flush()
+            }''','LiveKit' if os.getenv('TEST_LIVEKIT') else 'HTTPS')
+            page.reload()
+            page.locator('#jarvisContext8').wait_for(state='attached')
+            page.locator('#boot113').wait_for(state='detached')
+        page.evaluate("window.originalCore=document.getElementById('cube')")
+        page.locator("#dockAgent09").evaluate("el=>el.click()")
         panel=page.locator('#personalVoice184')
         def btn(name):return panel.locator('[data-v17='+name+']')
-        panel.locator('summary').nth(1).click()
-        panel.locator('[name=recognition]').select_option('en-US')
+        page.locator('#personalVoice184[data-state=LISTENING]').wait_for()
+        assert panel.evaluate("el=>el.querySelector('canvas')===originalCore")
+        def shot(name):
+            if os.getenv('VOICE_SHOTS'):
+                page.screenshot(path=os.path.join(os.environ['VOICE_SHOTS'],name+'.png'))
+        page.wait_for_timeout(350)
         if os.getenv('TEST_LIVEKIT'):
-            panel.locator('summary').first.click()
-            panel.locator('[name=transport]').select_option('LiveKit')
-        start=time.monotonic()
-        btn('mic').click()
-        page.locator('[data-words]').evaluate('el=>el.focus()')
+            assert 'WebRTC' in panel.locator('[data-provider]').text_content()
+        shot('listening')
+        btn('transcript').click()
         def wait(predicate):
             end=time.monotonic()+30
             while not page.evaluate(predicate):
                 if errors or time.monotonic()>end or panel.get_attribute('data-state')=='ERROR':
                     raise AssertionError((errors,panel.inner_text()[:450]))
                 page.wait_for_timeout(80)
-        wait("document.querySelector('[data-words]').value.length>0")
-        transcript=time.monotonic()
-        print('Recognized',panel.locator('[data-words]').input_value())
-        btn('send').click()
-        wait("document.querySelector('[data-answer]').textContent.includes('tomorrow')")
-        generated=time.monotonic()
-        page.locator('#personalVoice184[data-state=JARVIS_SPEAKING]').wait_for()
-        playing=time.monotonic()
+        wait("document.querySelector('#personalVoice184').dataset.state==='JARVIS_SPEAKING'")
+        assert 'Bring' not in panel.locator('[data-answer]').text_content()
+        shot('conversation')
+        wait("document.querySelector('[data-answer]').textContent.includes('Bring')")
+        print(panel.locator('[data-timing]').text_content())
+        wait("document.querySelector('#personalVoice184').dataset.state==='LISTENING'")
+        wait("document.querySelector('#personalVoice184').dataset.state==='JARVIS_SPEAKING'")
+        print('Second turn',panel.locator('[data-timing]').text_content())
         btn('stop').click()
-        assert panel.get_attribute('data-state')=='MUTED' and len(calls)==1
-        print('Capture to transcript %.2fs, mock reply %.2fs, playback start %.2fs total, stop click %.3fs'%
-              (transcript-start,generated-transcript,playing-start,time.monotonic()-playing))
+        assert panel.get_attribute('data-state')=='MUTED' and len(calls)==2
+        page.wait_for_timeout(2200)
+        assert panel.get_attribute('data-state')=='MUTED'
+        print('PASS two automatic turns, streaming audio, stop during SSE')
         btn('replay').click()
         page.locator('#personalVoice184[data-state=JARVIS_SPEAKING]').wait_for()
         page.locator('#personalVoice184[data-state=IDLE]').wait_for()
         assert not errors,errors
         print('PASS', 'real STT/TTS' if real else 'mock STT/TTS', 'mock Hermes, Chromium playback, interruption, auth')
         page.set_viewport_size({'width':390,'height':844})
+        shot('mobile')
+        btn('settings').click()
         assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
         panel.locator('summary').filter(has_text='Initiative').click()
         panel.locator('[name=initiative]').select_option('1')
@@ -165,7 +182,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert '0 words' in panel.locator('[data-progress]').inner_text()
         btn('speaker').click()
         btn('lesson').click()
-        wait("document.querySelector('[data-answer]').textContent.includes('tomorrow')")
+        wait("document.querySelector('[data-answer]').textContent.includes('Bring') && !JarvisAssistantUI.isBusy()")
         assert 'es-ES' in calls[-1] and 'Language tutor' in calls[-1]
         page.once('dialog',lambda dialog:dialog.accept('Good'))
         btn('finish').click()
@@ -177,16 +194,32 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert not errors,errors
         print('PASS proactive speech, receipt, Academy review, lesson and isolation')
         btn('normal').click()
+        btn('transcript').click()
+        panel.locator('[data-words]').fill('Typed question')
+        btn('send').click()
+        wait("document.querySelector('[data-answer]').textContent.includes('Bring') && !JarvisAssistantUI.isBusy()")
+        assert 'Typed question' in calls[-1]
         btn('exit').click()
         assert panel.is_hidden()
-        page.evaluate("JarvisAssistantUI.openVoice()")
+        assert page.evaluate("originalCore.parentElement.id!=='personalVoice184' && !originalCore.voiceFrame")
         page.evaluate("() => { navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Denied','NotAllowedError')) }")
-        btn('mic').click()
+        page.evaluate('JarvisAssistantUI.openVoice()')
         page.locator('#personalVoice184[data-state=ERROR]').wait_for()
         assert 'blocked' in panel.locator('[data-info]').inner_text()
         assert not errors,errors
         print('PASS permission denied and text fallback')
         browser.close()
+    except Exception as exc:
+        if os.getenv('GITHUB_ACTIONS'):
+            import traceback
+            line=next(frame.lineno for frame in reversed(traceback.extract_tb(exc.__traceback__)) if frame.filename==__file__)
+            detail=str(exc).splitlines()[0][:300] if str(exc) else type(exc).__name__
+            print(f'::error file=scripts/test-rc17.py,line={line}::Voice test after {len(calls)} chat calls. {detail}')
+        raise
     finally:
         api.terminate()
         api.wait(timeout=10)
+        for line in api.stdout:
+            if line.startswith(b'jarvis_chat_timing'):
+                print(line.decode().strip())
+                break

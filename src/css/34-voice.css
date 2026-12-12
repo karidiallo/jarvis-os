@@ -1,17 +1,8 @@
-#personalVoice184:not([hidden]){
- display:flex;flex-direction:column;position:fixed;inset:auto 18px 22px auto;z-index:100000;
- width:min(464px,calc(100vw - 36px));max-height:calc(100dvh - 44px);box-sizing:border-box;
- color:#f1f7ff;border:1px solid #7990a860;border-radius:22px;overflow:hidden;padding:0;
- background:radial-gradient(ellipse at 10% 0%,#213d46,#101722 48%,#0a0c12)!important;
- box-shadow:0 20px 85px #0009,inset 0 1px #effaff26;letter-spacing:normal;text-align:left;
-}
 #personalVoice184 .v17-scroll{padding:0 18px 18px;overflow:auto;overscroll-behavior:contain}
 #personalVoice184 :is(.v17-top,.v17-stage,.v17-controls){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #personalVoice184 .v17-top{padding:13px 18px;border-bottom:1px solid #ffffff20}
 #personalVoice184 .v17-top b{font:600 12px system-ui;letter-spacing:.13em;margin-right:auto}
 #personalVoice184 .v17-stage{padding:12px 0}
-#personalVoice184 .v17-stage canvas{width:88px;height:88px;position:static}
-#personalVoice184 .v17-stage div{flex:1}
 #personalVoice184 [role=status]{font:600 13px monospace;color:#8ce5ce}
 #personalVoice184:is([data-state=ERROR],[data-state=MUTED]) [role=status]{color:#ffb189}
 #personalVoice184 meter{display:block;width:100%;height:8px}
@@ -30,12 +21,51 @@
 #personalVoice184 input[type=checkbox]{width:17px;min-height:18px;accent-color:#90ead3}
 #personalVoice184 .v17-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(max-width:600px){
- #personalVoice184:not([hidden]){inset:auto 6px max(6px,env(safe-area-inset-bottom)) 6px;width:auto;max-height:94dvh}
  #personalVoice184 :is(input,textarea,select,button){min-height:44px;font-size:16px}
 }
-@media(prefers-reduced-motion:reduce){#personalVoice184 canvas{display:none}}
 .notice17:not([hidden]){position:fixed;inset:auto 12px 12px auto;z-index:200001;width:min(380px,90vw);border:1px solid #78dfc8;background:#101d29;color:#fff;padding:14px;border-radius:16px;box-shadow:0 12px 36px #0009}
 .notice17 p{color:#fff;overflow-wrap:anywhere}
 .notice17 button{padding:10px;background:#1a3c48;color:#e3fcff;border-radius:9px}
 #personalVoice184 .notice17{position:relative;inset:auto;max-width:100%;flex-shrink:0}
 #personalVoice184 [data-log]{white-space:pre-line;max-height:160px;overflow:auto}
+html body #personalVoice184:not([hidden]){
+ position:fixed;inset:0!important;z-index:100000;width:100%;height:100dvh;max-height:none!important;
+ display:grid;grid-template:"head head" 72px "core side" minmax(0,1fr) "dock side" 108px / minmax(0,1fr) auto;
+ background:radial-gradient(ellipse at 42% 42%,#201714,#0c0d10 60%,#060708)!important;
+ overflow:hidden!important;backdrop-filter:none;padding:0;border:0;border-radius:0;color:#f6eee7;letter-spacing:normal;
+ font:14px system-ui;text-align:left;box-sizing:border-box;animation:open18 .28s ease-out
+}
+#personalVoice184 [hidden]{display:none!important}
+#personalVoice184 .v17-top{grid-area:head;padding:0 4vw;border:0;gap:12px;flex-wrap:nowrap}
+#personalVoice184 .v17-top b{letter-spacing:.24em;color:#ffbe8e}
+#personalVoice184 [data-indicator]{font:11px monospace;letter-spacing:.12em;color:#d4c6bc}
+#personalVoice184 .neural18{grid-area:core;display:grid;min-width:0;grid-template-rows:minmax(0,1fr) 78px;place-items:center;min-height:0}
+#personalVoice184 [data-core]{height:min(100%,94vw);max-width:100%;aspect-ratio:1;position:relative;background:radial-gradient(circle,#ff74201a 20%,transparent 68%)}
+#personalVoice184 [data-core]::before{content:"";position:absolute;inset:4%;border:1px solid #f598552b;border-radius:50%;outline:1px dashed #ffb5741f;outline-offset:8px}
+html body #personalVoice184 #cube{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;opacity:1!important;pointer-events:none}
+#personalVoice184 .readout18{text-align:center}
+#personalVoice184 [role=status]{color:#ffb57e;font:500 14px monospace;letter-spacing:.27em}
+#personalVoice184 [data-info]{color:#c8bbb2;font-size:13px;margin:6px auto;max-width:42ch}
+#personalVoice184 .dock18{grid-area:dock;align-self:start;justify-self:center;display:flex;gap:6px;border:1px solid #ffffff24;background:linear-gradient(#292728dd,#17171bdd);box-shadow:0 12px 40px #0006;border-radius:40px;padding:8px}
+#personalVoice184 :is(.dock18,.v17-top) button{width:46px;height:46px;border-radius:50%;background:transparent;color:#e3ddd8;border-color:transparent;display:grid;place-items:center}
+#personalVoice184 svg{width:21px;height:21px}
+#personalVoice184 :is(.dock18,.v17-top) button:is(:hover,[aria-expanded=true]){background:#ffffff18;color:#ffbe8e}
+#personalVoice184 .dock18 [aria-pressed=false]{opacity:.55;text-decoration:line-through}
+#personalVoice184 .dock18 [data-v17=mic][aria-pressed=true],#personalVoice184 [data-v17=send]{background:#ffad71;color:#201109;box-shadow:0 0 24px #ff852634}
+#personalVoice184 .v17-scroll{grid-area:side;box-sizing:border-box;margin:12px 3vw 5vh 0;width:min(36vw,424px);padding:20px;overflow:auto;background:linear-gradient(145deg,#ffffff0e,#ffffff04);border:1px solid #ffffff20;border-radius:24px;animation:open18 .2s ease-out}
+#personalVoice184 h2{font:500 19px system-ui;margin:0 0 16px}
+#personalVoice184 [data-pane=transcript]{display:flex;flex-direction:column}
+#personalVoice184 [data-history]{flex:1;overflow:auto;min-height:64px}
+#personalVoice184 [data-history] p{white-space:pre-wrap;max-height:none;line-height:1.55;margin-bottom:18px}
+#personalVoice184 [data-history] .user18{margin-left:12%;color:#ffe6d4;padding:12px;background:#ff985618;border-radius:15px 15px 2px 15px}
+#personalVoice184 .v17-scroll :is(button,input,textarea,select):not([data-v17=send]){background:#19191d;border-color:#ffffff21;accent-color:#ffa866}
+#personalVoice184 .notice17{position:absolute;bottom:100px;right:10px}
+@keyframes open18{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:760px){
+ html body #personalVoice184:not([hidden]){grid-template:"head" 58px "core" minmax(0,1fr) "side" auto "dock" 86px / 100%}
+ #personalVoice184 .v17-scroll{height:40dvh;width:94%;margin:0 auto 8px;padding:14px}
+ #personalVoice184 .neural18{grid-template-rows:minmax(0,1fr) 60px}
+ #personalVoice184 .v17-controls{gap:4px}
+ #personalVoice184 .v17-controls button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){html body #personalVoice184:not([hidden]),#personalVoice184 .v17-scroll{animation:none}}
