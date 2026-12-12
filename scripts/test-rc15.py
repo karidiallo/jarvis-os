@@ -13,7 +13,7 @@ window.fetch=async (url,options={})=>{
  if(path==='/api/session')out={user:{id:'testid',username:'alpha',name:'Alpha'},assistantEnabled:true,snapshot:{revision:0,entries:{}}};
  if(path==='/api/spaces')out=[];
  if(path==='/api/snapshot')out={revision:p.revision+1};
- if(path==='/api/chat/stream')return new Response('data: {"type":"delta","text":"Understood."}\n\ndata: {"type":"done","sources":["Private profile"]}\n\n');
+ if(path==='/api/chat/stream')return new Response('data: {"type":"delta","text":"Understood."}\n\ndata: {"type":"sources","sources":["Private profile"]}\n\ndata: {"type":"done"}\n\n');
  if(path==='/api/memories'){
   if(options.method==='POST')rows.push({...p,id:1,status:'confirmed',version:'a'});
   out=rows;

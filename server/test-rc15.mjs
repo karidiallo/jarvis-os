@@ -67,6 +67,9 @@ try{
  await request(b,'chat/stream',payload,403);
  const result=await request(a,'chat/stream',payload);
  assert.match(result,/"type":"delta"/);
+ const frames=result.split(String.fromCharCode(10)).filter(line=>line.startsWith('data: ')).map(line=>JSON.parse(line.slice(6)));
+ assert.deepEqual(frames.at(-1),{type:'done'});
+ assert.equal(frames.at(-2).type,'sources');
  assert.match(result,/Memory #\d+ · decisions/);
  assert(!result.includes('Friday'));
  assert(!JSON.stringify(bodies[0]).includes('UNAPPROVED_PRIVATE'));
