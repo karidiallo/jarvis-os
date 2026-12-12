@@ -1,4 +1,10 @@
-# JARVIS OS / SARGULIS — 1.13.18-rc.11
+# JARVIS OS / SARGULIS — 1.13.18-rc.15
+
+## RC15 — Intelligence & Memory
+
+[Zmiany, zgodność, testy i rollback](docs/RC15-INTELLIGENCE-MEMORY.md). Wydanie rozszerza pamięć konta, kontekst projektów i ciągłość rozmów. Wymaga aktualizacji API przed publikacją interfejsu. Nie wymaga nowej migracji względem RC14.1. Kandydat lokalny, bez wdrożenia produkcyjnego.
+
+## Wcześniejsze wydania
 
 Zintegrowane repozytorium (release candidate), bazujące na RC.2 (UI) i RC.1 (backend), rozszerzone o współdzielone Business Spaces. **Historia aktualizacji RC.6: [docs/RC6-UPGRADE.md](docs/RC6-UPGRADE.md). Aktualizując z RC.7 do RC.8, użyj instrukcji RC.8 poniżej. Nie uruchamiaj ponownie migracji.** Przy nowej instalacji obowiązują instrukcje Shared Spaces. Nie jest to jeszcze potwierdzone wdrożenie produkcyjne. Nie zmieniono serwera, repozytorium GitHub ani istniejących danych Supabase podczas tworzenia pakietu.
 

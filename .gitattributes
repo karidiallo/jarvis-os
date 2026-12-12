@@ -1,0 +1,6 @@
+/src/** text eol=lf
+/index.html text eol=lf
+/scripts/** text eol=lf
+/server/** text eol=lf
+/.github/** text eol=lf
+/engineering/** text eol=lf
