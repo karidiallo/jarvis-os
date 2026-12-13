@@ -93,6 +93,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         time.sleep(.85)
         other=login(b,'bravo')
         token=post(a,'voice/open',{},uid).json()['session']
+        if os.getenv('TEST_RC19'):
+            foreign=post(b,'voice/open',{},other).json()['session']
+            page.goto(origin)
+            assert page.evaluate("""session=>new Promise((resolve,reject)=>{
+                const ws=new WebSocket(location.origin.replace('http','ws')+'/api/voice/live');
+                ws.onopen=()=>ws.send(JSON.stringify({session}));
+                ws.onmessage=()=>reject(Error('Foreign session admitted'));
+                ws.onclose=e=>resolve(e.code);
+            })""",foreign)==1008
         assert post(b,'voice/stt',dict(session=token,seq=1),other).status==403
         assert post(b,'voice/open',{},uid).status==409
         assert post(b,'initiative',dict(action='history'),uid).status==409

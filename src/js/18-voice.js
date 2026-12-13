@@ -336,7 +336,7 @@ window.createVoice17=function createVoice17(panel,chat){
  }
  // RC19 sends only PCM and speech fragments over the voice socket.
  // Chat, account context and confirmation flows remain on the existing SSE route.
- let live,job,jobId=0,cursor=0,prebuffer=.12,drain,liveInput=false;
+ let live,job,jobId=0,cursor=0,prebuffer=.32,drain,liveInput=false;
  const sources=new Set();
  const english=()=>!lesson&&!practice&&prefs.language.startsWith('en')&&prefs.transport!=='LiveKit';
  const control=data=>live.ws.send(JSON.stringify(data));
@@ -375,7 +375,7 @@ window.createVoice17=function createVoice17(panel,chat){
    node.connect(analyser);
    const now=playback.currentTime;
    if(cursor<now||!cursor){
-     if(cursor){prebuffer=Math.min(.35,prebuffer+.05);record('Playback gap',(now-cursor)*1000)}
+     if(cursor){prebuffer=Math.min(.6,prebuffer+.08);record('Playback gap',(now-cursor)*1000)}
      cursor=now+prebuffer;
    }
    record('First PCM',performance.now()-job.start);
