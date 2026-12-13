@@ -25,7 +25,7 @@ deploy)
     tar -xf - realtime/live.py realtime/pocket.py
     cd realtime
     echo "7167ee45c7a873027870a9aa9d5e95da8b41cf9eb78f8aeb25d4bbcc11b1c5fd  live.py
-e80129bc0c99173e948bd1bd2f0fbc707b0b30a92c0770e12aaac80e170eb163  pocket.py" | sha256sum -c -
+7d5c17f5a0ce644a1002b63779c33515c5d66459bb800ad705b07a9b989177cd  pocket.py" | sha256sum -c -
     test "$(docker inspect -f "{{.Image}}" jarvis-realtime-1)" = "$(docker image inspect -f "{{.Id}}" jarvis-realtime:rc19.1)"
     printf "FROM jarvis-realtime:rc19.1\nCOPY live.py pocket.py /app/\n" | docker build --network none --pull=false -t jarvis-realtime:rc19.2 -f - .'
   ;;
