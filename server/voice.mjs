@@ -3,6 +3,10 @@ import {createHmac,randomUUID} from 'node:crypto';
 const sessions=new Map();
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status})};
 const worker=process.env.JARVIS_VOICE_URL;
+export function ownsVoice(uid,key){
+  const s=sessions.get(key);
+  return !!uid&&s?.uid===uid&&s.expires>Date.now();
+}
 const ttl=600_000;
 let active=0;
 
@@ -31,7 +35,7 @@ export async function voiceRequest(uid,op,p,signal,now=Date.now()){
     if(!info.ok)fail(503,'Voice offline');
     const caps=await info.json(),session=randomUUID(),expires=now+ttl;
     sessions.set(session,{uid,expires,seq:0});
-    return {session,expires,livekit:!!process.env.LIVEKIT_PUBLIC_URL,stt:caps.stt,voices:caps.voices,languages:caps.languages};
+    return {session,expires,realtime:!!process.env.JARVIS_REALTIME_URL,livekit:!!process.env.LIVEKIT_PUBLIC_URL,stt:caps.stt,voices:caps.voices,languages:caps.languages};
   }
   const s=sessions.get(p.session);
   if(!s||s.uid!==uid)fail(403,'Voice session expired');

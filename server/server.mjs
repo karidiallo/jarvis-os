@@ -45,7 +45,7 @@ async function contextFor(user,clean,mode,conversationId){return buildContext({u
 async function ask(user,messages,mode,conversationId){const clean=validateChat(user,messages);busy.add(user.id);try{const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');const contextual=await contextFor(user,clean,mode,conversationId);let r;try{r=await fetch(process.env.HERMES_API_URL.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+process.env.HERMES_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'hermes-agent',messages:contextual,stream:false}),signal:AbortSignal.timeout(120000)});}catch{throw error(502,'Assistant unavailable');}if(!r.ok)throw error(502,'Assistant unavailable');const result=await r.json();const content=result.choices?.[0]?.message?.content;if(typeof content!=='string'||!content.trim())throw error(502,'Empty assistant response');try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(result.usage?.prompt_tokens)||0,outputTokens:Number(result.usage?.completion_tokens)||0});}catch{console.error('AI usage recording failed');}return content.slice(0,16000);}finally{busy.delete(user.id);}}
 async function askStream(user,messages,res,mode,conversationId){
  const clean=validateChat(user,messages);busy.add(user.id);
- const controller=new AbortController();const timeout=AbortSignal.timeout(300000);const signal=AbortSignal.any([controller.signal,timeout]);
+ const controller=new AbortController();const timeout=AbortSignal.timeout(900000);const signal=AbortSignal.any([controller.signal,timeout]);
  const close=()=>controller.abort();res.once('close',close);
  try{if(res.destroyed)return;const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');
  if(res.destroyed)return;
@@ -104,4 +104,8 @@ const server=http.createServer(async(req,res)=>{try{
  if(path==='/api/spaces'||path.startsWith('/api/spaces/'))return reply(res,200,await sharedPOST(uid,path,p));
  throw error(404,'Not found');
 }catch(e){if(!e.status)console.error('Request failed:',e.code||e.name||'Error');if(!res.headersSent)reply(res,e.status||500,{error:e.status?e.message:'Request failed'});else res.end();}});
+if(process.env.JARVIS_REALTIME_URL){
+ const {attachRealtime}=await import('./realtime.mjs');
+ attachRealtime(server,{origins,authenticate:req=>sessionUser(tokenOf(req)),url:process.env.JARVIS_REALTIME_URL});
+}
 server.requestTimeout=150000;server.headersTimeout=15000;server.listen(port,host,()=>console.log('JARVIS API listening'));
