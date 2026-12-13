@@ -36,6 +36,13 @@ jobs:
       - run: python engineering/ui.py
       - run: python scripts/test-compat.py
       - run: python scripts/test-rc17.py
+      - run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Authenticated voice routing with synthetic PCM
+        run: |
+          node scripts/fixture192.mjs &
+          fixture=$!
+          trap 'kill "$fixture"' EXIT
+          TEST_RC19=1 python scripts/test-rc17.py
       - run: git diff --exit-code
   postgres:
     runs-on: ubuntu-24.04

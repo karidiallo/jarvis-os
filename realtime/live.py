@@ -1,5 +1,6 @@
 """One private streaming session per CPU worker. PCM16 mono, 16 kHz in."""
 import asyncio
+import time
 import json
 import os
 import traceback
@@ -64,15 +65,19 @@ class Recognition:
             packet = pcm
         self.samples += len(packet) // 2
         self.quiet = 0 if speech else self.quiet + 512
+        started = time.monotonic()
         state = self.turn.append_audio(pcm, speech)
         if self.quiet in (14*512, 35*512):
             state, _ = await self.turn.analyze_end_of_turn()
         final = state == EndOfTurnState.COMPLETE or self.samples >= RATE * 90
         if final:
             packet += bytes(2 * max(0, RATE - self.quiet))
+        decoding = time.monotonic()
         text = await asyncio.to_thread(self.decode, self.stream, packet, final)
         if final:
-            await send(type="final", text=text, silenceMs=self.quiet // 16)
+            await send(type="final", text=text, silenceMs=self.quiet // 16,
+                       endpointMs=round((decoding-started)*1000),
+                       asrMs=round((time.monotonic()-decoding)*1000))
             self.reset()
         elif text and text != self.partial:
             self.partial = text

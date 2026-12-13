@@ -14,8 +14,10 @@ from pocket_tts import TTSModel
 
 torch.set_num_threads(2)
 torch.set_num_interop_threads(1)
-model = TTSModel.load_model(quantize=True)
-voice = model.get_state_for_audio_prompt("stuart_bell")
+speaker = "stuart_bell"
+quantized = True
+model = TTSModel.load_model(quantize=quantized)
+voice = model.get_state_for_audio_prompt(speaker)
 jobs = queue.Queue(1)
 latest = None
 
@@ -44,7 +46,7 @@ def emit(**event):
 
 
 threading.Thread(target=receive, daemon=True).start()
-emit(type="ready", rate=model.sample_rate)
+emit(type="ready", rate=model.sample_rate, engine="pocket_tts", voice=speaker, int8=quantized)
 while job := jobs.get():
     key = job["id"]
     try:
