@@ -82,11 +82,13 @@ class Recognition:
 async def main():
     cores = sorted(os.sched_getaffinity(0))
     if len(cores) >= 6:
-        os.sched_setaffinity(0, cores[-3:])
+        # Pocket has concurrent latent generation and decoding, each using
+        # two Torch threads. The child inherits this mask across exec.
+        os.sched_setaffinity(0, cores[-4:])
     proc = await asyncio.create_subprocess_exec(
         "/tts/bin/python", "-u", "pocket.py", stdin=-1, stdout=-1)
     if len(cores) >= 6:
-        os.sched_setaffinity(0, cores[1:3])
+        os.sched_setaffinity(0, cores[:2])
     recognizer = Recognition()
     ready = json.loads(await asyncio.wait_for(proc.stdout.readline(), 120))
     lock = asyncio.Lock()

@@ -4,7 +4,7 @@ services:
     environment:
       JARVIS_REALTIME_URL: ws://realtime:8790
   realtime:
-    image: jarvis-realtime:rc19
+    image: jarvis-realtime:rc19.1
     restart: unless-stopped
     networks: [speech]
     volumes:
