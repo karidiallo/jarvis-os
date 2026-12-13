@@ -35,7 +35,7 @@ window.createVoice17=function createVoice17(panel,chat){
  ${field('review','Review before sending','checkbox')}
  <details><summary>Last turn · timing</summary><pre data-timing></pre></details>
   <details><summary>Engine · devices · privacy</summary>
- <p>Self-hosted · buffered 16 kHz audio, up to 25 seconds per turn. No audio archive. Sent transcripts enter chat. Hands-free continues until muted or closed. Use headphones for interruption by voice.</p>
+ <p>Self-hosted · English streams over WSS when available, up to 90 seconds per turn. Buffered fallback supports 25 seconds. Sent transcripts enter chat. Use headphones for voice interruption.</p>
  ${field('barge','Allow voice interruption','checkbox')}${field('disabled','Disable voice','checkbox')}
  ${select('transport','Audio input transport',['HTTPS','LiveKit'])}<label>Microphone<select data-input></select></label><label>Output<select data-output></select></label>
  ${btn('connect','Check service')}${btn('test','Mic test')}
@@ -128,7 +128,7 @@ window.createVoice17=function createVoice17(panel,chat){
 
  };
  function fail(e){
-   if(e.name==='AbortError')return;
+   if(e.name==='AbortError'&&e.message==='Stopped')return;
    interrupt();
    set('ERROR');notice(e.name==='NotAllowedError'?'Permission or playback blocked. Check browser settings.':e.message||'Audio unavailable. Use text chat.');
  }
@@ -257,6 +257,7 @@ window.createVoice17=function createVoice17(panel,chat){
    resetGate();
  }
  function interrupt(stop=true){
+   stopLive(stop);
    ++epoch;request?.abort();
    if(voiceTurn){chat.abort();voiceTurn=null}
    connecting=null;resetGate();
@@ -333,17 +334,140 @@ window.createVoice17=function createVoice17(panel,chat){
    }
    check(id);set(stream?'LISTENING':'IDLE');return parts.length>chunks.length?'partial':'played';
  }
- // Serialize worker calls (single-flight on RC17), while SSE continues independently.
+ // RC19 sends only PCM and speech fragments over the voice socket.
+ // Chat, account context and confirmation flows remain on the existing SSE route.
+ let live,job,jobId=0,cursor=0,prebuffer=.32,drain,liveInput=false;
+ const sources=new Set();
+ const english=()=>!lesson&&!practice&&prefs.language.startsWith('en')&&prefs.transport!=='LiveKit';
+ const control=data=>live.ws.send(JSON.stringify(data));
+ function stopLive(close){
+   const stopped=new DOMException('Stopped','AbortError');
+   if(job){job.reject(stopped);job=null}
+   drain?.(stopped);
+   for(const node of sources){node.onended=null;node.stop();node.disconnect()}
+   sources.clear();cursor=0;
+   if(!live)return;
+   if(close||!live.ready){
+     const old=live;live=null;liveInput=false;old.reject(stopped);old.ws.close();
+   }else if(live.ws.readyState===1)control({type:'cancel'});
+ }
+ function drained(){
+   if(!sources.size)return;
+   return new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>drain?.(Error('Playback stalled')),15000);
+     drain=e=>{clearTimeout(timer);drain=null;e?reject(e):resolve()};
+   });
+ }
+ function schedule(e){
+   if(!job||job.id!==e.id)return;
+   if(e.type==='error')throw Error('Speech synthesis failed');
+   if(e.type==='end'){
+     if(!job.seq)throw Error('Empty speech');
+     job.resolve();job=null;return;
+   }
+   if(e.type!=='audio'||job.seq++!==e.seq)throw Error('Audio out of order');
+   if(playback.state!=='running')throw Error('Resume audio with Send or Replay');
+   const pcm=new Int16Array(audioBytes(e.pcm).buffer);
+   const buffer=playback.createBuffer(1,pcm.length,live.rate),out=buffer.getChannelData(0);
+   for(let i=0;i<pcm.length;i++)out[i]=pcm[i]*Number(prefs.volume)/32768;
+   const node=playback.createBufferSource();node.buffer=buffer;node.playbackRate.value=+prefs.rate;
+   if(!analyser){analyser=playback.createAnalyser();analyser.fftSize=signal.length;analyser.connect(playback.destination)}
+   node.connect(analyser);
+   const now=playback.currentTime;
+   if(cursor<now||!cursor){
+     if(cursor){prebuffer=Math.min(.6,prebuffer+.08);record('Playback gap',(now-cursor)*1000)}
+     cursor=now+prebuffer;
+   }
+   record('First PCM',performance.now()-job.start);
+   record('Playback buffer',(cursor-now)*1000);
+   if(lastSpeech)record('Speech end to scheduled playback',performance.now()-lastSpeech+(cursor-now)*1000);
+   sources.add(node);
+   node.onended=()=>{
+     if(!sources.delete(node))return;
+     node.disconnect();
+     if(live?.ws.readyState===1)control({type:'ack'});
+     if(!sources.size){drain?.();if(voiceTurn||spokenReply)set('THINKING')}
+   };
+   node.start(cursor);cursor+=buffer.duration/node.playbackRate.value;
+   set('JARVIS_SPEAKING');
+ }
+ function liveEvent(e){
+   if(!liveInput||!stream)return;
+   if(e.type==='start'){
+     if(voiceTurn||spokenReply||job||sources.size){
+       if(!prefs.barge)return;
+       interrupt(false);
+     }
+     renewMic();metrics={};live.onset=performance.now();set('USER_SPEAKING');
+   }else if(state==='USER_SPEAKING'&&e.type==='partial'){
+     record('First partial',performance.now()-live.onset);notice(e.text);
+   }else if(state==='USER_SPEAKING'&&e.type==='final'){
+     lastSpeech=performance.now()-e.silenceMs;record('Endpoint silence',e.silenceMs);
+     set('LISTENING');notice('');
+     if(!e.text)return;
+     words.value=e.text;
+     if(prefs.review||chat.busy()||e.text.length>2000){
+       drawer('transcript');interrupt();notice('Review transcript before sending');return;
+     }
+     submit(true);
+   }
+ }
+ async function openLive(id){
+   check(id);
+   if(live?.session!==session.session)stopLive(true);
+   if(live)return live.open;
+   const url=new URL('/api/voice/live',window.JarvisSession.api);
+   url.protocol=url.protocol==='https:'?'wss:':'ws:';
+   const ws=new WebSocket(url),link=live={ws,session:session.session};
+   link.open=new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>reject(Error('Voice connection timeout')),9000);
+     link.reject=e=>{clearTimeout(timer);reject(e)};
+     ws.onopen=()=>ws.send(JSON.stringify({session:link.session}));
+     ws.onclose=()=>{
+       if(live!==link)return;
+       live=null;liveInput=false;
+       const error=Error('Voice disconnected. Restart microphone or replay.');
+       if(!link.ready)link.reject(error);
+       else if(stream||job||sources.size)fail(error);
+     };
+     ws.onmessage=({data})=>{
+       if(live!==link)return;
+       try{
+         const e=JSON.parse(data);
+         if(e.type==='ready'){
+           clearTimeout(timer);link.ready=true;link.rate=e.rate;
+           $('[data-provider]').textContent='WSS · Nemotron · Stuart Bell';resolve();
+         }else if(e.id)schedule(e);
+         else liveEvent(e);
+       }catch(error){fail(error)}
+     };
+   });
+   return link.open;
+ }
+ async function synth(text,id){
+   await openLive(id);check(id);
+   if(playback.setSinkId&&playback.sinkId!==$('[data-output]').value)await playback.setSinkId($('[data-output]').value);
+   check(id);
+   await new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>reject(Error('Speech timed out')),90000);
+     job={id:++jobId,start:performance.now(),seq:0,resolve:()=>{clearTimeout(timer);resolve()},reject:e=>{clearTimeout(timer);reject(e)}};
+     control({type:'speak',id:job.id,text});
+   });
+ }
  function speechQueue(lang,id){
    let tail=Promise.resolve(),buffer='',count=0,error,partial=false;
    function enqueue(sentence){
      const text=normalize(sentence,lang);
      if(!text)return;
-     if(count++>=16){partial=true;return}
+     if(count++>=64){partial=true;return}
      tail=tail.then(async()=>{
        if(error)return;
-       check(id);set('SYNTHESIZING');
+       check(id);if(!sources.size)set('SYNTHESIZING');
        await connect();check(id);
+       if(session.realtime&&english()&&lang.startsWith('en')){
+         for(const part of text.match(/.{1,260}(?:\s|$)|.{1,260}/gu))await synth(part,id);
+         return;
+       }
        const voices=session.voices.filter(v=>v.startsWith(lang.slice(0,2)+'-'));
        const voice=voices.includes(prefs.voices[lang])?prefs.voices[lang]:voices[0];
        if(!voice||!Number(prefs.volume))throw Error('Voice or volume unavailable');
@@ -354,13 +478,14 @@ window.createVoice17=function createVoice17(panel,chat){
        record('First TTS request',received-start);record('Piper',engineMs);
        record('TTS overhead',received-start-engineMs);
        await play(wav,id,received);check(id);set('THINKING');
-     }).catch(e=>{error=e});
+     }).catch(e=>{error=e;if(id===epoch)notice(e.message)});
    }
    return {
      push(delta,final=false){
        buffer+=delta;
        while(buffer){
          let n=buffer.match(/^.{1,235}?[.!?…]+["”»]?(?=\s|$)/su)?.[0].length;
+         if(n&&n<18&&!final&&buffer.length<80)break;
          if(!n&&buffer.length>235)n=buffer.lastIndexOf(' ',235)>80?buffer.lastIndexOf(' ',235):235;
          if(!n&&!final)break;
          n=n||buffer.length;
@@ -369,6 +494,8 @@ window.createVoice17=function createVoice17(panel,chat){
      },
      async finish(){
        this.push('',true);await tail;if(error)throw error;
+       check(id);await drained();check(id);
+       if(!stream)stopLive(true);
        return !count?'unavailable':partial?'partial':'played';
      }
    };
@@ -377,7 +504,8 @@ window.createVoice17=function createVoice17(panel,chat){
    const text=words.value.trim();
    if(!text||chat.busy()||voiceTurn||spokenReply)return;
    if(!fromMic){metrics={};lastSpeech=null;$('[data-timing]').textContent=''}
-   practice=false;interrupt(false);
+   practice=false;interrupt(!stream);
+   playback?.resume().catch(()=>{});
    const id=epoch,start=performance.now();
    voiceTurn=id;set('THINKING');notice('');
    const log=$('[data-history]');
@@ -404,7 +532,7 @@ window.createVoice17=function createVoice17(panel,chat){
        finally{if(spokenReply===reply)spokenReply=null}
      }
      set(stream?'LISTENING':'IDLE');
-   }catch(e){if(id===epoch)fail(e)}
+   }catch(e){if(id===epoch)fail(e.name==='AbortError'?Error('Request stopped'):e)}
  }
  let frames=[],quiet=0,loud=0,inTurn=false;
  function resetGate(){frames=[];quiet=0;loud=0;inTurn=false}
@@ -412,6 +540,12 @@ window.createVoice17=function createVoice17(panel,chat){
    let power=0;
    for(const x of samples)power+=x*x;
    const rms=Math.sqrt(power/samples.length);meter.value=Math.min(1,rms*8);
+   if(liveInput){
+     if(!prefs.barge&&(voiceTurn||spokenReply||job||sources.size))return;
+     if(live?.ws.readyState!==1||live.ws.bufferedAmount>65536)return fail(Error('Voice connection stalled'));
+     live.ws.send(Int16Array.from(samples,x=>Math.max(-32768,Math.min(32767,x*32767))));
+     return;
+   }
    const playing=state==='JARVIS_SPEAKING';
    if(testing||!listening||Date.now()<ignoreUntil||words.value.trim()||
       (!['LISTENING','USER_SPEAKING'].includes(state)&&!(playing&&prefs.barge)))return;
@@ -465,8 +599,9 @@ window.createVoice17=function createVoice17(panel,chat){
    if(stream||recognition||state==='CONNECTING'){interrupt();return}
    interrupt();const id=epoch;
    if(prefs.disabled||!navigator.mediaDevices?.getUserMedia)throw Error('Microphone unavailable');
-   if(!test){await connect();check(id);if(!session.stt)throw Error('Whisper model missing')}
-   if(!test&&prefs.transport==='LiveKit'&&session.livekit){await joinRoom(id);check(id)}
+   if(!test){await connect();check(id);if(!session.stt&&!(session.realtime&&english()))throw Error('Whisper model missing')}
+   if(!test&&session.realtime&&english()){await openLive(id);check(id);liveInput=true}
+   else if(!test&&prefs.transport==='LiveKit'&&session.livekit){await joinRoom(id);check(id)}
    else if(!test)$('[data-provider]').textContent='HTTPS · buffered PCM · local inference';
    const device=$('[data-input]').value;
    const ctx=context=new AudioContext({sampleRate:16000});

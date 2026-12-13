@@ -64,6 +64,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     env=dict(PATH=os.environ['PATH'],JARVIS_DB=tmp+'/fixture.sqlite',PORT=str(port),HERMES_ENABLED='true',
              HERMES_OWNER_USERNAME='alpha',HERMES_API_URL=f'http://127.0.0.1:{mock(0)}',
              HERMES_API_KEY='fixture-only',JARVIS_VOICE_URL=worker)
+    if os.getenv('TEST_RC19'):
+        env.update(JARVIS_REALTIME_URL='ws://127.0.0.1:8790')
     if os.getenv('TEST_LIVEKIT'):
         env.update(LIVEKIT_PUBLIC_URL='ws://127.0.0.1:7880',LIVEKIT_API_KEY='fixture',
                    LIVEKIT_API_SECRET='synthetic-only-not-a-real-credential-abcdef')
@@ -91,6 +93,15 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         time.sleep(.85)
         other=login(b,'bravo')
         token=post(a,'voice/open',{},uid).json()['session']
+        if os.getenv('TEST_RC19'):
+            foreign=post(b,'voice/open',{},other).json()['session']
+            page.goto(origin)
+            assert page.evaluate("""session=>new Promise((resolve,reject)=>{
+                const ws=new WebSocket(location.origin.replace('http','ws')+'/api/voice/live');
+                ws.onopen=()=>ws.send(JSON.stringify({session}));
+                ws.onmessage=()=>reject(Error('Foreign session admitted'));
+                ws.onclose=e=>resolve(e.code);
+            })""",foreign)==1008
         assert post(b,'voice/stt',dict(session=token,seq=1),other).status==403
         assert post(b,'voice/open',{},uid).status==409
         assert post(b,'initiative',dict(action='history'),uid).status==409
@@ -98,6 +109,10 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         assert post(a,'voice/close',dict(session=token),uid).ok
         time.sleep(.15)
         assert post(a,'voice/stt',dict(session=token,seq=2),uid).status==403
+        if os.getenv('TEST_RC19'):
+            page.add_init_script("""navigator.mediaDevices.getUserMedia=async()=>{
+                throw new DOMException('Denied','NotAllowedError')
+            }""")
         page.goto(origin)
         page.locator('#jarvisContext8').wait_for(state='attached')
         page.locator('#boot113').wait_for(state='detached')
@@ -113,6 +128,35 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         page.locator("#dockAgent09").evaluate("el=>el.click()")
         panel=page.locator('#personalVoice184')
         def btn(name):return panel.locator('[data-v17='+name+']')
+        if os.getenv('TEST_RC19'):
+            def phase(state):
+                page.locator('#personalVoice184[data-state='+state+']').wait_for(timeout=15000)
+            phase('ERROR')
+            btn('transcript').click()
+            for index in range(3):
+                panel.locator('[data-words]').fill('Typed message '+str(index))
+                btn('send').click()
+                try:
+                    phase('JARVIS_SPEAKING')
+                except Exception:
+                    print(panel.locator('[data-info]').text_content(), errors)
+                    raise
+                assert btn('mic').get_attribute('aria-pressed')=='false'
+                if index==1:
+                    btn('stop').click()
+                    phase('MUTED')
+                    page.wait_for_timeout(2100)
+                    phase('MUTED')
+                else:
+                    phase('IDLE')
+                    assert 'Bring your notes' in panel.locator('[data-answer]').text_content()
+                    timing=panel.locator('[data-timing]').text_content()
+                    print(timing)
+                    assert 'First PCM' in timing
+            assert len(calls)==3 and not errors,errors
+            print('PASS RC19 denied mic, authenticated audio, stop and recovery')
+            browser.close()
+            raise SystemExit(0)
         page.locator('#personalVoice184[data-state=LISTENING]').wait_for()
         assert panel.evaluate("el=>el.querySelector('canvas')===originalCore")
         def shot(name):
