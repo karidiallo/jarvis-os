@@ -58,7 +58,7 @@ function receipt(data){
  count('Shared spaces',data.live?.sharedProjects?.length);
  return labels;
 }
-export async function buildContext({user,conversationId,messages,mode='auto',profile,snapshot,memories,listSpaces,readSpace,knowledge=async()=>({documents:[],mirror:{enabled:false}}),timezone='UTC',now=new Date(),driveWrite=false,writeHistory=async()=>null}){
+export async function buildContext({timing,user,conversationId,messages,mode='auto',profile,snapshot,memories,listSpaces,readSpace,knowledge=async()=>({documents:[],mirror:{enabled:false}}),timezone='UTC',now=new Date(),driveWrite=false,writeHistory=async()=>null}){
  if(typeof conversationId==='string'&&conversationId.startsWith('academy-')){
   const tutor=[{role:'system',content:'Language Academy. Teach languages only. No account data, personal memory, tool actions, drafts or claims of phonetic assessment.'},...messages];
   Object.defineProperty(tutor,'sources',{value:[]});
@@ -76,8 +76,9 @@ export async function buildContext({user,conversationId,messages,mode='auto',pro
  const project=/\b(project|projekt|business|biznes|firm|workspace|spac|spolk|company|sitewarrior|jarvis os)/.test(intent);
  const liveIntent=tasks||goals||calendar||project;
  const info={account:{name:user.name,username:user.username},date:{today,tomorrow,timezone:zone},profile:trusted?{source:'User-supplied curated profile, historical details may need confirmation',background:trusted.profile,projects:trusted.projects}:null,memory:null,live:{}};
+ const retrievalStart=performance.now();
  const [mem,vault,snap]=await Promise.all([
-  optional(()=>memories(user.id),[]),
+  optional(()=>memories(user.id),[]).finally(()=>{if(timing)timing.memoryMs=Math.round(performance.now()-retrievalStart);}),
   optional(()=>knowledge(user),{documents:[],mirror:{available:false}}),
   liveIntent||conversationId?optional(()=>snapshot(user.id),{data:null}):{data:null}
  ]);

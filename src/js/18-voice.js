@@ -285,6 +285,7 @@ window.createVoice17=function createVoice17(panel,chat){
    set(stop?'MUTED':'INTERRUPTED');if(stop)notice('Microphone off');
  }
  function close(){
+   $('[data-history]').replaceChildren(answer);answer.textContent='';words.value='';
    disarm();interrupt();panel.hidden=true;
    if(core.voiceFrame){
      delete core.voiceFrame;slot.replaceWith(core);core.restoreField();
@@ -404,7 +405,7 @@ window.createVoice17=function createVoice17(panel,chat){
      };
      setTimeout(observe,Math.max(0,(cursor-now)*1000));
    }
-   record('First PCM',performance.now()-job.start);
+   if(lastSpeech)record('Speech end to PCM',performance.now()-lastSpeech);record('First PCM',performance.now()-job.start);
    record('Playback buffer',(cursor-now)*1000);
    if(lastSpeech)record('Speech end to scheduled playback',performance.now()-lastSpeech+(cursor-now)*1000);
    sources.add(node);
@@ -488,7 +489,7 @@ window.createVoice17=function createVoice17(panel,chat){
    await new Promise((resolve,reject)=>{
      const timer=setTimeout(()=>reject(Error('Speech timed out')),90000);
      job={id:++jobId,start:performance.now(),seq:0,resolve:()=>{clearTimeout(timer);resolve()},reject:e=>{clearTimeout(timer);reject(e)}};
-     control({type:'speak',id:job.id,text});
+     if(lastSpeech)record('Speech end to synthesis request',performance.now()-lastSpeech);control({type:'speak',id:job.id,text});
    });
  }
  function speechQueue(lang,id){
@@ -534,11 +535,11 @@ window.createVoice17=function createVoice17(panel,chat){
        buffer+=delta;
        while(buffer){
          let n=buffer.match(/^.{1,235}?[.!?…]+["”»]?(?=\s|$)/su)?.[0].length;
-         if(usePocket&&!count&&!n&&buffer.length>=52)
-           n=buffer.match(/^.{32,140}?[,;:—]\s/u)?.[0].length;
-         if(usePocket&&!count&&!n&&buffer.length>=120){
-           const split=buffer.lastIndexOf(' ',116);
-           if(split>=72)n=split;
+         if(usePocket&&!count&&!n&&buffer.length>=32)
+           n=buffer.match(/^.{28,140}?[,;:—]\s/u)?.[0].length;
+         if(usePocket&&!count&&!n&&buffer.length>=92){
+           const split=buffer.lastIndexOf(' ',88);
+           if(split>=54)n=split;
          }
          if(!n&&buffer.length>235)n=buffer.lastIndexOf(' ',235)>80?buffer.lastIndexOf(' ',235):235;
          if(!n&&!final)break;
@@ -572,11 +573,18 @@ window.createVoice17=function createVoice17(panel,chat){
      const lang=lesson?prefs.target:prefs.language;
      const prompt=lesson?tutorPrompt():`Your name is ${prefs.name}. Reply in ${lang}. ${prefs.profile}, ${prefs.style}. Use natural spoken sentences without Markdown. For simple voice requests answer in one or two short sentences unless detail is requested. Keep necessary reasoning, caveats and confirmations.`;
      const queue=prefs.speaker&&!prefs.disabled?speechQueue(lesson?prefs.target:outputLang(),id):null;
-     const reply=await chat.converse(text,prompt,lesson?'academy-'+prefs.target:null,delta=>{
+     const receive=delta=>{
        if(id!==epoch)return;
        record('Chat first token',performance.now()-start);
        answer.textContent+=delta;scrollLog();queue?.push(delta);
-     });
+     };
+     receive.trace=window.JarvisSession.trace27();
+     receive.timing=t=>{
+       if(id!==epoch)return;
+       for(const key of ['dispatchMs','contextMs','memoryMs','upstreamFirstMs','serviceMs'])record(key,t[key]);
+       $('[data-timing]').title=receive.trace;
+     };
+     const reply=await chat.converse(text,prompt,lesson?'academy-'+prefs.target:null,receive);
      check(id);voiceTurn=null;record('Chat total',performance.now()-start);
      if(!answer.textContent)queue?.push(reply.content);
      answer.textContent=reply.content;scrollLog();

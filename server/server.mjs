@@ -1,3 +1,4 @@
+import {personal,companyQuery,normalize} from './bridge.mjs';
 import {drain} from './jobs.mjs';
 import {catalog} from './catalog.mjs';
 import {initiative} from './initiative.mjs';
@@ -43,19 +44,34 @@ async function snapshot(uid){const row=await db.prepare('SELECT value FROM stora
 function validateEntries(entries){if(!entries||typeof entries!=='object'||Array.isArray(entries)||Object.keys(entries).length>100)throw error(400,'Invalid workspace');for(const [k,v] of Object.entries(entries)){if(!/^(?:jarvis|human-sargulis|sargulis)[-\w.]{0,100}$/.test(k)||typeof v!=='string'||v.length>1_800_000)throw error(400,'Invalid storage entry');}if(Buffer.byteLength(JSON.stringify(entries))>2_000_000)throw error(413,'Workspace storage limit reached');return entries;}
 function canChat(user){return hermesEnabled&&user.username===agentOwner;}
 function validateChat(user,messages){if(!canChat(user))throw error(403,'Assistant is not enabled for this account');if(busy.has(user.id))throw error(429,'A request is already running');throttle('ai:'+user.id,1200);if(!Array.isArray(messages)||!messages.length||messages.length>40||messages.at(-1)?.role!=='user')throw error(400,'Invalid messages');let total=0;const clean=messages.map(m=>{if(!m||!['user','assistant'].includes(m.role))throw error(400,'Invalid role');const content=text(m.content,16000);total+=content.length;return {role:m.role,content};});if(total>80000)throw error(413,'Conversation too long');return clean;}
-async function contextFor(user,clean,mode,conversationId){return buildContext({user,conversationId,messages:clean,mode,profile:privateProfile,timezone:contextTimezone,driveWrite:writeAllowed(knowledgeWrite,user),writeHistory:()=>knowledgeAction(knowledgeWrite,user,'/api/knowledge-actions/history',{},1500).catch(()=>null),snapshot,knowledge:u=>documentsFor(u,knowledgeMirror),memories:listMemories,listSpaces:uid=>sharedGET(uid,'/api/spaces'),readSpace:(uid,sid)=>sharedGET(uid,'/api/spaces/'+sid)});}
+async function contextFor(user,clean,mode,conversationId,timing){return buildContext({timing,user,conversationId,messages:clean,mode,profile:privateProfile,timezone:contextTimezone,driveWrite:writeAllowed(knowledgeWrite,user),writeHistory:()=>knowledgeAction(knowledgeWrite,user,'/api/knowledge-actions/history',{},1500).catch(()=>null),snapshot,knowledge:u=>documentsFor(u,knowledgeMirror),memories:listMemories,listSpaces:uid=>sharedGET(uid,'/api/spaces'),readSpace:(uid,sid)=>sharedGET(uid,'/api/spaces/'+sid)});}
 async function ask(user,messages,mode,conversationId){const clean=validateChat(user,messages);busy.add(user.id);try{const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');const contextual=await contextFor(user,clean,mode,conversationId);let r;try{r=await fetch(process.env.HERMES_API_URL.replace(/\/$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+process.env.HERMES_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'hermes-agent',messages:contextual,stream:false}),signal:AbortSignal.timeout(120000)});}catch{throw error(502,'Assistant unavailable');}if(!r.ok)throw error(502,'Assistant unavailable');const result=await r.json();const content=result.choices?.[0]?.message?.content;if(typeof content!=='string'||!content.trim())throw error(502,'Empty assistant response');try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(result.usage?.prompt_tokens)||0,outputTokens:Number(result.usage?.completion_tokens)||0});}catch{console.error('AI usage recording failed');}return content.slice(0,16000);}finally{busy.delete(user.id);}}
-async function askStream(user,messages,res,mode,conversationId){
+async function askStream(user,messages,res,mode,conversationId,p,received){
+ const trace=typeof p.trace==='string'&&/^[a-f0-9-]{36}$/.test(p.trace)?p.trace:undefined;
  const clean=validateChat(user,messages);busy.add(user.id);
  const controller=new AbortController();const timeout=AbortSignal.timeout(900000);const signal=AbortSignal.any([controller.signal,timeout]);
  const close=()=>controller.abort();res.once('close',close);
- try{if(res.destroyed)return;const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');
+ try{if(res.destroyed)return;const q=typeof p.question==='string'&&clean.at(-1).content.endsWith(p.question.trim())&&!String(conversationId).startsWith('academy-')?p.question.trim():'';
+ const zone=typeof p.zone==='string'&&p.zone.length<=70?p.zone:contextTimezone;
+ const direct=q?await personal({user,question:q,snapshot,zone,owner:true,client:p.client===true}):null;
+ if(direct){
+  const elapsed=Math.round(performance.now()-received);
+  const timing={trace,route:direct.id,serviceMs:elapsed};
+  console.info('jarvis_bridge_timing',JSON.stringify(timing));
+  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store','X-Accel-Buffering':'no'});
+  res.end([{type:'timing',...timing},{type:'delta',text:direct.summary},{type:'card',id:direct.id,rows:direct.rows},{type:'done'}].map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''));
+  return;
+ }
+ const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');
  if(res.destroyed)return;
  const effective=resolveMode(mode,clean.at(-1)?.content);
- await streamChat(res,()=>contextFor(user,clean,effective,conversationId),{mode:effective,url:process.env.HERMES_API_URL,key:process.env.HERMES_API_KEY,signal,usage:async stats=>{try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(stats.prompt_tokens)||0,outputTokens:Number(stats.completion_tokens)||0});}catch{console.error('AI usage recording failed');}}});
+ const compact=q&&['auto','instant',undefined].includes(mode)&&/^(?:(?:hi|hey|hello|good morning|good evening|thanks|thank you|cześć|dzień dobry)(?: jarvis)?|how are you(?: today)?|what is the difference between [a-z -]{2,45} and [a-z -]{2,45}|explain (?:a |an |the )?[a-z -]{2,45} in (?:one sentence|simple terms))$/.test(normalize(q));
+ const timing={trace,received,route:compact?'compact':'context'};
+ const prepare=()=>compact?[{role:'system',content:'You are JARVIS. Reply naturally and briefly in the user’s language. No account data or actions were requested.'},...clean.slice(-3)]:contextFor(user,clean,effective,conversationId,timing);
+ await streamChat(res,prepare,{timing,mode:effective,url:process.env.HERMES_API_URL,key:process.env.HERMES_API_KEY,signal,usage:async stats=>{try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(stats.prompt_tokens)||0,outputTokens:Number(stats.completion_tokens)||0});}catch{console.error('AI usage recording failed');}}});
  }finally{res.off('close',close);busy.delete(user.id);}
 }
-const server=http.createServer(async(req,res)=>{try{
+const server=http.createServer(async(req,res)=>{try{const received=performance.now();
  const path=req.url,origin=req.headers.origin;
  res.setHeader('Vary','Origin');
  if(!hosts.has(req.headers.host))throw error(403,'Invalid host');
@@ -77,13 +93,21 @@ const server=http.createServer(async(req,res)=>{try{
  const user=await sessionUser(token);if(!user)throw error(401,'Sign in required');const uid=user.id;
  if(req.method==='POST'&&req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');
  if(req.method==='GET'){
-  if(path==='/api/session')return reply(res,200,{user,assistantEnabled:canChat(user),knowledgeWriteEnabled:writeAllowed(knowledgeWrite,user),snapshot:(await snapshot(uid)).data});
+  if(path==='/api/session')return reply(res,200,{user,assistantEnabled:canChat(user),bridge27:true,knowledgeWriteEnabled:writeAllowed(knowledgeWrite,user),snapshot:(await snapshot(uid)).data});
   if(path==='/api/knowledge'||path.startsWith('/api/knowledge/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await knowledgeGET(user,path,knowledgeMirror));}
   if(path==='/api/memories'){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await listMemories(uid));}
   if(path==='/api/spaces'||path.startsWith('/api/spaces/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await sharedGET(uid,path));}
   throw error(404,'Not found');
  }
  const p=await body(req);
+ if(path==='/api/bridge'){
+  throttle('bridge:'+uid,1200);
+  const answer=await companyQuery(uid,p.space,text(p.question,600),typeof p.zone==='string'&&p.zone.length<=70?p.zone:'UTC');
+  const serviceMs=Math.round(performance.now()-received);
+  const trace=typeof p.trace==='string'&&/^[a-f0-9-]{36}$/.test(p.trace)?p.trace:undefined;
+  console.info('jarvis_bridge_timing',JSON.stringify({trace,route:answer.id,serviceMs}));
+  return reply(res,200,{...answer,serviceMs,trace});
+ }
  if(path==='/api/owner/catalog'){
   if(!canChat(user))throw error(403,'Owner only');
   throttle('catalog:'+uid,30);
@@ -102,7 +126,7 @@ const server=http.createServer(async(req,res)=>{try{
  }
  if(path==='/api/logout'){await db.prepare('DELETE FROM sessions WHERE token=?').run(hashToken(token));res.setHeader('Set-Cookie',cookie(''));return reply(res,200,{ok:true});}
  if(path==='/api/snapshot'){const entries=validateEntries(p.entries),old=await snapshot(uid);if(!Number.isSafeInteger(p.revision)||p.revision!==old.data.revision)throw error(409,'Workspace changed in another session');const revision=p.revision+1,raw=JSON.stringify({revision,entries});const changed=old.raw===null?await db.prepare('INSERT INTO storage(user_id,key,value) VALUES(?,?,?) ON CONFLICT(user_id,key) DO NOTHING RETURNING key').get(uid,key,raw):await db.prepare('UPDATE storage SET value=? WHERE user_id=? AND key=? AND value=? RETURNING key').get(raw,uid,key,old.raw);if(!changed)throw error(409,'Workspace changed in another session');return reply(res,200,{revision});}
- if(path==='/api/chat/stream')return await askStream(user,p.messages,res,p.mode,p.conversationId);
+ if(path==='/api/chat/stream')return await askStream(user,p.messages,res,p.mode,p.conversationId,p,received);
  if(path==='/api/chat')return reply(res,200,{content:await ask(user,p.messages,p.mode,p.conversationId)});
  if(path==='/api/agent'||path==='/api/finance')throw error(501,'Use the dedicated JARVIS chat; automated actions and finance integration are not enabled');
  if(path.startsWith('/api/knowledge-actions/')){throttle('knowledge-action:'+uid+':'+path,300);return reply(res,200,await knowledgeAction(knowledgeWrite,user,path,p));}
