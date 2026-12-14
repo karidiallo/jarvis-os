@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     page.locator('.rev21 summary').click()
     page.locator('.rev21 input').fill('What is due?')
     page.locator('.rev21 form button').click()
-    assert 'Test <img>' in page.locator('[data-answer]').inner_text()
+    assert 'Test <img>' in page.locator('.rev21 [data-answer]').inner_text()
     page.locator('[data-pipeline] input').fill('other')
     assert page.locator('[data-lead]').is_hidden()
     page.locator('[data-pipeline] input').fill('test')
