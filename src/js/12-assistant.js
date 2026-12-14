@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id); const agent=$('agentBtn');
 const root=document.createElement('section');root.id='personalChat184';root.hidden=true;root.setAttribute('aria-label','Personal assistant');
-root.innerHTML=`<div class="pc184-top"><button type="button" data-pc="back" aria-label="Return to dashboard">←</button><strong>JARVIS <span class="pc184-release12">RC.19.2</span></strong><span class="ws14-current" aria-live="polite"></span><span class="pc184-spacer"></span><button type="button" data-pc="new">＋ New chat</button><button type="button" data-pc="history" aria-expanded="false">History</button><button type="button" data-pc="knowledge">Knowledge</button><select class="pc184-mode" aria-label="Response profile" title="Context and response depth, not provider reasoning effort"><option value="auto">Auto</option><option value="instant">Instant</option><option value="intelligence">Intelligence</option><option value="agent">Agent</option></select></div><div class="pc184-body"><aside class="pc184-history glass" hidden aria-label="Conversation history"></aside><div class="pc184-main"><div class="pc184-empty"><canvas class="pc184-cube" aria-hidden="true"></canvas><h1>How can I assist you?</h1></div><div class="pc184-log" role="log" aria-live="polite"></div><form class="pc184-form glass"><textarea rows="2" maxlength="16000" aria-label="Message JARVIS" placeholder="Message JARVIS or /plan tasks…" ></textarea><div class="pc184-controls"><small class="pc184-state" role="status">Ready</small><span class="pc184-spacer"></span><button type="button" data-pc="voice" aria-label="Open voice mode" title="Voice mode">◉ Voice</button><button type="button" data-pc="cancelEdit" hidden>Cancel edit</button><button type="button" data-pc="unqueue" hidden></button><button type="button" data-pc="stop" hidden aria-label="Stop generation">■ Stop</button><button class="primary" type="submit" aria-label="Send message">↑</button></div></form><small class="pc184-note">Assistant unavailable for this account</small></div></div>`;
+root.innerHTML=`<div class="pc184-top"><button type="button" data-pc="back" aria-label="Return to dashboard">←</button><strong>JARVIS <span class="pc184-release12">RC.19.2</span></strong><span class="ws14-current" aria-live="polite"></span><span class="pc184-spacer"></span><button type="button" data-pc="new">＋ New chat</button><button type="button" data-pc="history" aria-expanded="false">History</button><button type="button" data-pc="knowledge">Knowledge</button><select class="pc184-mode" aria-label="Response profile" title="Context and response depth, not provider reasoning effort"><option value="auto">Auto</option><option value="instant">Instant</option><option value="intelligence">Intelligence</option><option value="agent">Agent</option></select></div><div class="pc184-body"><aside class="pc184-history glass" hidden aria-label="Conversation history"></aside><div class="pc184-main"><div class="pc184-empty"><canvas class="pc184-cube" aria-hidden="true"></canvas><h1>How can I assist you?</h1></div><div class="pc184-log" role="log" aria-live="polite"></div><form class="pc184-form glass"><textarea rows="2" maxlength="16000" aria-label="Message JARVIS" placeholder="Message JARVIS · /today · /plan tasks…" ></textarea><div class="pc184-controls"><small class="pc184-state" role="status">Ready</small><span class="pc184-spacer"></span><button type="button" data-pc="voice" aria-label="Open voice mode" title="Voice mode">◉ Voice</button><button type="button" data-pc="cancelEdit" hidden>Cancel edit</button><button type="button" data-pc="unqueue" hidden></button><button type="button" data-pc="stop" hidden aria-label="Stop generation">■ Stop</button><button class="primary" type="submit" aria-label="Send message">↑</button></div></form><small class="pc184-note">Assistant unavailable for this account</small></div></div>`;
 const voice=document.createElement('section');voice.id='personalVoice184';voice.hidden=true;voice.setAttribute('role','region');voice.setAttribute('aria-label','JARVIS voice mode');
 document.body.append(root,voice);
 const form=root.querySelector('form'),input=form.querySelector('textarea'),log=root.querySelector('.pc184-log'),history=root.querySelector('.pc184-history'),empty=root.querySelector('.pc184-empty'),note=root.querySelector('.pc184-note');
@@ -31,6 +31,60 @@ function projectBrief(p){
  panel.append(form);document.body.append(panel);panel.onclose=()=>panel.remove();panel.showModal();
 }
 function saveProjects(){window.JarvisPreviewStorage.setItem("jarvis-chat-projects-v1",JSON.stringify(projects));persist();}
+async function todayPanel(){
+ if(window.JarvisBusinessDesktop5?.active()){note.textContent='Return to Personal to view your agenda.';return;}
+ const session=window.JarvisSession;
+ if(!session||document.querySelector('#brief26'))return;
+ const dialog=document.createElement('dialog');dialog.id='brief26';
+ dialog.setAttribute('aria-label','Personal briefing');
+ const title=document.createElement('h2'),summary=document.createElement('p'),bar=document.createElement('div'),items=document.createElement('div');
+ const dismiss=button('Close briefing',()=>dialog.close());
+ dialog.append(dismiss,title,summary,bar,items);
+ document.body.append(dialog);
+ dialog.onclose=()=>dialog.remove();
+ dialog.showModal();
+ title.textContent='Preparing your day…';
+ try{
+  await window.JarvisPreviewStorage.flush();
+  const response=await session.fetch('/api/initiative',{method:'POST',signal:AbortSignal.timeout(10000),
+   body:JSON.stringify({action:'agenda',zone:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+  if(!response.ok)throw Error();
+  const data=await response.json();
+  if(!dialog.open||session!==window.JarvisSession)return;
+  if(!Array.isArray(data.ready)||!Array.isArray(data.meetings))throw Error();
+  title.textContent='Personal · '+data.day+' · '+data.zone;
+  summary.textContent=data.open+' open · '+data.due+' due or overdue · '+data.dueMinutes+' estimated min due · '+data.blocked+' blocked';
+  function line(text){
+   const el=document.createElement('p');el.textContent=text;items.append(el);
+  }
+  function task(t){line([t.priority.toUpperCase(),t.title,t.due||'No due date',t.estimate+' min'].join(' · '));}
+  function show(mode){
+   items.replaceChildren();
+   if(mode==='Focus'){
+    if(data.gap!==null)line(data.gap+' minutes to the next listed meeting. Allow five minutes to switch.');
+    if(data.focus)task(data.focus);
+    else line(data.ready.length?'No ready task fits the gap. Prepare for the next meeting.':'No unblocked one-off tasks.');
+   }
+   if(mode==='Tasks'){
+    line('Up to eight unblocked one-off tasks. Missing estimates use 30 minutes.');
+    data.ready.forEach(task);
+   }
+   if(mode==='Meetings'){
+    if(!data.meetings.length)line('No remaining timed events today.');
+    else line('Check the objective, supporting material and decision needed.');
+    for(const entry of data.meetings)line(entry.time+' · '+entry.title);
+   }
+   if(mode==='Reminders'){
+    line('Briefing time · '+(data.morning||'Unset')+' · Evening review · '+(data.evening||'Unset'));
+    line('Meeting preparation · '+(data.prepEnabled?'Enabled':'Off or muted'));
+    line('Voice settings → Initiative controls delivery. Quiet hours, focus, active page and delivery limits apply.');
+   }
+   for(const b of bar.children)b.setAttribute('aria-pressed',String(b.textContent===mode));
+  }
+  for(const name of ['Focus','Tasks','Meetings','Reminders'])bar.append(button(name,()=>show(name)));
+  show('Focus');
+ }catch{title.textContent='Agenda unavailable. Check your connection, time zone and account sync.';}
+}
 function taskPlan(text,stamp){
  if(!/^\/plan(?:\s|$)/i.test(text))return null;
  const now=stamp?new Date(stamp+'T12:00:00'):new Date(),day=offset=>new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()+offset)).toISOString().slice(0,10);
@@ -140,7 +194,7 @@ async function send(raw,spoken=false,target=current,fromQueue=false,retry=false,
 if(!plan&&!retry&&!session.id.startsWith('academy-')&&!window.JarvisContextUI?.parseDraft(reply.content))window.JarvisContextUI?.candidate(text,session.projectId);
 if(spoken)return reply;}catch(e){reply.state=signal.aborted?'stopped':'error';reply.error=String(e.message||'Unable to connect to JARVIS.').slice(0,250);if(spoken)throw e;}finally{clearInterval(progressTimer);if(queued&&!reply.state&&!signal.aborted){const remaining=Math.max(0,1250-(Date.now()-runStarted));if(remaining)await new Promise(r=>setTimeout(r,remaining));}const next=queued;queued=null;busy=false;activeSession=null;controller=null;root.querySelector('.pc184-state').textContent='Ready';if(next&&(reply.state||signal.aborted)){next.session.draft=[next.text,next.session===current?input.value:next.session.draft].filter(Boolean).join('\n');if(next.session===current)input.value=next.session.draft;root.querySelector('.pc184-state').textContent='Queued message returned to draft';}persist();render();if(next&&!reply.state&&!signal.aborted&&sessions.includes(next.session))send(next.text,next.spoken,next.session,true);}}
 
-form.onsubmit=e=>{e.preventDefault();send(input.value)};input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!form.querySelector('[type=submit]').disabled)form.requestSubmit()}};
+form.onsubmit=e=>{e.preventDefault();if(input.value.trim().toLowerCase()==='/today'){input.value='';current.draft='';todayPanel();return;}send(input.value)};input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!form.querySelector('[type=submit]').disabled)form.requestSubmit()}};
 root.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopPropagation();history.hidden=false;root.querySelector('[data-pc=history]').setAttribute('aria-expanded','true');history.querySelector('input[type=search]')?.focus();}});
 root.addEventListener('click',e=>{const a=e.target.closest('[data-pc]')?.dataset.pc;if(a==='cancelEdit'){input.value=editing?.draft||'';editing=null;root.querySelector('.pc184-state').textContent='Ready';render();}if(a==='stop')controller?.abort();if(a==='unqueue'&&queued){const q=queued;queued=null;q.session.draft=[q.text,q.session===current?input.value:q.session.draft].filter(Boolean).join('\n');if(q.session===current)input.value=q.session.draft;root.querySelector('.pc184-state').textContent=busy?'Thinking…':'Ready';render();}if(a==='back')closeChat();if(a==='new')newChat();if(a==='history'){history.hidden=!history.hidden;e.target.closest('button').setAttribute('aria-expanded',String(!history.hidden))}if(a==='voice')openVoice();if(a==='knowledge')window.JarvisContextUI?.open()});
 

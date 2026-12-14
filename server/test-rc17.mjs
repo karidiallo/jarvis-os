@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {evaluate,initiative,localTime} from './initiative.mjs';
+import {evaluate,initiative,localTime,agenda} from './initiative.mjs';
 
 const now=Date.parse('2026-03-08T14:00:00Z');
 const p={zone:'America/New_York',initiative:2,quiet:'22:00',wake:'07:00',cooldown:5,limit:4,
@@ -17,6 +17,15 @@ s.dailyOS4={focus16:{start:now}};assert(!events().length);delete s.dailyOS4;
 p.initiative=1;assert.equal(events().length,1);p.initiative=2;
 p.skipTasks=true;assert(!events().some(x=>x.type==='Tasks'));p.skipTasks=false;
 assert(!evaluate('a',entries(),now+16*60000).some(x=>x.type==='Calendar'));
+const preview=agenda(entries(),now);
+assert.equal(preview.due,1);assert.equal(preview.gap,2);
+assert.equal(preview.focus,null);assert(!JSON.stringify(preview).includes('secret'));
+s.events.push({id:4,date:'2026-03-08',time:'10:40',title:'Prep'});
+assert(!events().some(e=>e.type==='Preparation'));
+p.meetingPrep=true;
+assert.equal(events().filter(e=>e.type==='Preparation').length,1);
+p.skipCalendar=true;assert(!events().some(e=>e.type==='Preparation'));
+delete p.skipCalendar;delete p.meetingPrep;s.events.pop();
 export async function testDelivery(db,a,b){
 const call=(uid,action,x={},dt=0)=>initiative(db,uid,entries(),{action,...x},now+dt);
 const race=await Promise.all([call(a,'poll'),call(a,'poll')]);

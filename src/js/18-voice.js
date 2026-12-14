@@ -740,6 +740,7 @@ window.createVoice17=function createVoice17(panel,chat){
  <p>0 Silent · 1 Essential · 2 Balanced · 3 Proactive · 4 Companion. Only while this page is active. Speech requires this panel to be open. Focus and quiet hours take priority.</p>
  ${select('initiative','Initiative',['0','1','2','3','4'])}${field('dnd','Do not disturb','checkbox')}
  ${field('zone','Time zone (IANA)')}
+ ${field('meetingPrep','Prepare for meetings 30–45 minutes ahead · level 2+','checkbox')}
  <div class="v17-grid">${field('quiet','Quiet from','time')}${field('wake','Until','time')}
  ${field('morning','Briefing','time')}${field('evening','Review','time')}
  ${field('cooldown','Cooldown (min)','number','min="1" max="240"')}${field('limit','Per day','number','min="1" max="24"')}</div>
