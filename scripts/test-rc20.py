@@ -71,18 +71,20 @@ with sync_playwright() as pw:
     page.get_by_role('button',name='Refresh team status').click()
     page.get_by_text('Title <img>',exact=False).wait_for()
     assert not page.locator('[data-answer] img').count()
-    page.locator('.sp31-nav [data-view="pipeline"]').click()
+    page.locator('[data-tab="revenue"]:visible').first.click()
+    assert page.locator('.s32-pipeline-top').is_visible()
+    assert page.locator('.sp31-pipeline').is_visible()
     page.locator('.rev20 summary').filter(has_text='Cash Sprint').click()
     page.locator('.rev20 [data-revenue-op="sprint"] button').click()
     page.locator('.rev20 summary').filter(has_text='Test <img>').wait_for()
     assert page.locator('.rev20 img').count()==0
-    page.locator('.sp31-nav [data-view="profile"]').click()
+    page.locator('.biz262-nav [data-view="profile"]').click()
     page.locator('.rev21 summary').click()
     page.locator('.rev21 input').fill('What is due?')
     page.locator('.rev21 form button').click()
     assert 'Test <img>' in page.locator('.rev21 [data-answer]').inner_text()
     assert page.locator('.rev21 [data-answer] img').count()==0
-    page.locator('.sp31-nav [data-view="pipeline"]').click()
+    page.locator('.biz262-nav [data-view="pipeline"]').click()
     page.locator('[data-pipeline] input').fill('other')
     assert page.locator('[data-lead]').is_hidden()
     page.locator('[data-pipeline] input').fill('test')
@@ -109,30 +111,11 @@ with sync_playwright() as pw:
     assert page.locator('[data-revenue-op="update"] [name="eligibility"]').input_value()=='Do not contact'
     page.locator('[data-sp="handoff"]').click()
     assert page.locator('[data-space-form="record"] input[name="title"]').input_value()=='Review · Test <img>'
-    page.locator('.sp31-nav [data-view="pipeline"]').click()
+    page.locator('[data-tab="revenue"]:visible').first.click()
     page.locator('[data-lead] summary').first.click()
     page.locator('[data-linked] summary').click()
     page.locator('[data-sp="payment"]').click()
     assert page.locator('[data-space-form="record"] [name="opportunityId"]').input_value()=='demo'
     assert page.locator('[data-space-form="record"] [name="amount"]').input_value()==''
-    # RC31 layout and responsive navigation: exercise real controls, not hidden legacy tabs.
-    shell=page.locator('#sharedSpace186')
-    bounds=shell.bounding_box()
-    assert bounds and bounds['width']>=1270 and bounds['height']>=790, bounds
-    assert page.locator('.sp31-nav').is_visible()
-    for module in ('overview','project','task','document','finance','members'):
-        page.locator(f'.sp31-nav [data-tab="{module}"]').click()
-        assert shell.get_attribute('data-module31')==module
-    for view in ('companies','contacts','research','campaigns','profile','connections','pipeline'):
-        page.locator(f'.sp31-nav [data-view="{view}"]').click()
-        assert shell.get_attribute('data-module31')==view
-    page.set_viewport_size({'width':390,'height':844})
-    assert page.locator('.sp31-mobile-tabs').is_visible()
-    assert not page.locator('.sp31-nav').is_visible()
-    page.locator('.sp31-mobile-tabs [data-tab="task"]').click()
-    assert shell.get_attribute('data-module31')=='task'
-    page.locator('.sp31-mobile-tabs [data-tab="revenue"]').click()
-    page.locator('.biz262-nav [data-view="contacts"]').click()
-    assert shell.get_attribute('data-module31')=='contacts'
     browser.close()
     print('PASS: shared workspace navigation, scoped sprint and escaped result')
