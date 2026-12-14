@@ -116,7 +116,17 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         page.goto(origin)
         page.locator('#jarvisContext8').wait_for(state='attached')
         page.locator('#boot113').wait_for(state='detached')
-        if real or os.getenv('TEST_LIVEKIT'):
+        if os.getenv('TEST_RC19'):
+            page.evaluate('''async ()=>{
+                JarvisPreviewStorage.setItem('jarvis-voice17',JSON.stringify({
+                    language:'en-GB',speech:'pl-PL',transport:'LiveKit',rate:1.6,voices:{'en-GB':'old'}
+                }))
+                await JarvisPreviewStorage.flush()
+            }''')
+            page.reload()
+            page.locator('#jarvisContext8').wait_for(state='attached')
+            page.locator('#boot113').wait_for(state='detached')
+        elif real or os.getenv('TEST_LIVEKIT'):
             page.evaluate('''async transport=>{
                 JarvisPreviewStorage.setItem('jarvis-voice17',JSON.stringify({transport,recognition:'en-US'}))
                 await JarvisPreviewStorage.flush()
@@ -152,11 +162,34 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
                     assert 'Bring your notes' in panel.locator('[data-answer]').text_content()
                     timing=panel.locator('[data-timing]').text_content()
                     print(timing)
-                    assert 'First PCM' in timing
+                    assert 'First PCM' in timing and 'PCM to render' in timing
+                    assert 'Within phrase' not in timing
+                    assert '1×' in panel.locator('[data-engine]').text_content()
+            for action in ['replay','preview','arm']:
+                if action=='preview':
+                    btn('settings').click()
+                    panel.locator('summary').filter(has_text='Languages').click()
+                if action=='arm':
+                    panel.locator('summary').filter(has_text='Initiative').click()
+                    panel.locator('[name=initiative]').select_option('1')
+                btn(action).click()
+                phase('JARVIS_SPEAKING')
+                assert 'Pocket TTS INT8 · Stuart Bell' in panel.locator('[data-engine]').text_content()
+                phase('IDLE')
             assert len(calls)==3 and not errors,errors
             print('PASS RC19 denied mic, authenticated audio, stop and recovery')
             browser.close()
             raise SystemExit(0)
+        page.locator('#personalVoice184[data-state=LISTENING]').wait_for()
+        btn('mic').click()
+        btn('settings').click()
+        panel.locator('summary').filter(has_text='Languages').click()
+        btn('preview').click()
+        page.locator('#personalVoice184[data-state=ERROR]').wait_for()
+        assert 'Realtime unavailable' in panel.locator('[data-info]').text_content()
+        panel.locator('[data-legacy]').check()
+        btn('settings').click()
+        btn('mic').click()
         page.locator('#personalVoice184[data-state=LISTENING]').wait_for()
         assert panel.evaluate("el=>el.querySelector('canvas')===originalCore")
         def shot(name):
