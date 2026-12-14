@@ -124,5 +124,23 @@ assert.match((await ask("What's on my agenda today?")).summary,/1 tasks/);
 assert.deepEqual((await ask('Show me my overdue tasks')).rows,['2020-01-01 · Paper']);
 assert.equal((await ask('Hey Jarvis, how is your functionality now?')).id,'capabilities');
 assert.equal(await ask('Compare our business strategies'),null);
+const sandbox28=await sharedPOST('one','/api/spaces',{name:'Launch'});
+const setup28=(p,user='one')=>sharedPOST(user,'/api/spaces/executive',{id:sandbox28.id,...p});
+assert.match((await companyQuery('one',sandbox28.id,'How is Launch doing?')).summary,/no active projects/);
+let draft;
+for(const question of ['I want to acquire our first three customers','Website fixes','Local service companies']){
+ ({draft}=await setup28({question,draft}));
+}
+assert.equal(draft.plan.tasks.length,3);
+const commit28={action:'apply',draft};
+await assert.rejects(setup28(commit28,'two'),{status:403});
+await assert.rejects(setup28({...commit28,id:team.id}),{status:409});
+await assert.rejects(setup28({...commit28,draft:{...draft,owner:'two'}}),{status:409});
+const saved28=await setup28(commit28);
+await assert.rejects(setup28(commit28),{status:409});
+const check28=await sharedGET('one','/api/spaces/'+sandbox28.id);
+assert.equal(check28.records.filter(t=>t.projectId===saved28.project&&t.assignee==='one').length,3);
+assert.equal(check28.revenue.profile.offer,'Website fixes');
+console.log('PASS RC28 profile, project, three linked tasks, isolation, tampering and replay');
 await closeDB();
 console.log('PASS: '+(postgres?'PostgreSQL':'SQLite')+' rollback, memory roundtrip, versions, duplicate, project, authorization and deletion');

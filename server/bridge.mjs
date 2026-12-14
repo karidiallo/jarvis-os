@@ -4,6 +4,7 @@ import {catalog} from './catalog.mjs';
 
 export const normalize=s=>s.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/^(?:(?:hey|hi|hello|ok|okay) )?jarvis[,!:. ]+/,'').replace(/^please /,'').replace(/\s+/g,' ');
 const definitions=[
+ ['schedule','client','Review and save internal calendar blocks'],['setup','company','Plan a project and linked tasks'],
  ['capabilities','both','Inspect available operations and integrations'],
  ['time','personal','Read local time'],['agenda','personal','Read remaining appointments and deadlines'],
  ['focus','personal','Suggest a task that fits before the next meeting'],
@@ -17,15 +18,15 @@ const definitions=[
 ];
 export function registry({company,owner,client}){
  return definitions.map(([id,scope,description])=>{
-  const write=['timer','draft','run'].includes(id);
+  const write=['timer','draft','run','setup','schedule'].includes(id);
   const available=scope==='both'||(company?scope==='company':scope==='personal'||scope==='owner'&&owner||scope==='client'&&client);
   const status=scope==='disabled'?'Not connected':scope==='owner'&&!owner?'Owner only':
    !available?scope==='company'?'Select company':scope==='client'?'Personal client required':'Personal only':
-   id==='run'&&company.space.role==='viewer'?'Read only':id==='run'&&!company.revenue.missionEnabled?'Configuration required':
+   id==='setup'&&!['owner','admin'].includes(company.space.role)?'Manager required':id==='run'&&company.space.role==='viewer'?'Read only':id==='run'&&!company.revenue.missionEnabled?'Configuration required':
    write?'Review required':id==='hermes'?'Configured':'Available';
-  return {id,description,scope,status,permission:scope==='company'?(write?'workspace writer':'workspace member'):scope==='owner'?'owner':'account',
+  return {id,description,scope,status,permission:scope==='company'?(id==='setup'?'workspace manager':write?'workspace writer':'workspace member'):scope==='owner'?'owner':'account',
    input:write?'explicit selection':'question',output:'summary and text rows',risk:write?'internal action':'read',
-   approval:write,method:scope==='client'?'client':id==='run'?'workspace queue':'service',timeoutMs:write?20000:6000,audit:write?'versioned record':'timing only'};
+   approval:write,method:scope==='client'?'client':id==='setup'?'transaction':id==='run'?'workspace queue':'service',timeoutMs:write?20000:6000,audit:write?'versioned record':'timing only'};
  });
 }
 const result=(id,summary,rows=[],extra={})=>({id,summary,rows:rows.slice(0,30).map(s=>String(s).slice(0,420)),...extra});
@@ -51,9 +52,9 @@ async function abilities(q,options){
 }
 export async function personal({user,question,snapshot,zone='UTC',client=false,owner=false,now=Date.now()}){
  const q=normalize(question);
- if(q.length>230||complex(q))return null;
+ if(q.length>230||complex(q)||/\b(?:tradeoffs?|trade-offs?|prioriti[sz]e|strategy|strategic|weigh|recommend|judgment|evaluate|decide between|pros and cons)\b/.test(q))return null;
  if(capability(q))return abilities(q,{owner,client});
- if(/^(?:what (?:version|release)|which version|show (?:my |your )?version|deployed version)\b/.test(q))return result('version','The deployed capability bridge is RC27.');
+ if(/^(?:what (?:version|release)|which version|show (?:my |your )?version|deployed version)\b/.test(q))return result('version','The deployed capability bridge is RC28.');
  if(/^(what(?:'s| is) the time|what time is it(?: now)?|current time|time|która (?:jest )?godzina)$/.test(q))
   return result('time',local(now,zone)||'Check your time zone.');
  if(!read(q)||/\b(?:tomorrow|yesterday|next week|last week|reschedule|create|add|delete|move|complete|update|change|edit|draft|help me|break down|suggest|recommend|difference between)\b/.test(q))return null;
@@ -120,7 +121,7 @@ export async function companyQuery(uid,id,question,zone='UTC'){
   return result('sales',name+' has '+leads.length+' opportunities and '+due.length+' follow-ups due.'+(follow&&due.length?' Start with '+due[0].title+'.':''),list.map(l=>[l.title,l.stage,l.owner,l.due,l.next,l.eligibility].filter(Boolean).join(' · ')));
  }
  if(/\b(team|members|people|roles|workload)\b/.test(q))return result('people',name+' has '+members.length+' members.',members.map(m=>m.name+' · '+m.role+' · '+open.filter(t=>t.assignee===m.username).length+' open tasks'));
- if(tasks(q)||/assigned|delivery|what is due/.test(q)){
+ if((tasks(q)||/assigned|delivery|what is due/.test(q))&&!/\b(?:impact|neglecting|focus|most important|priority)\b/.test(q)){
   if(/assigned (?:to )?\w+/.test(q)&&!person&&!/assigned (?:tasks|work)/.test(q))return result('tasks','Specify a current member by username.');
   const list=open.filter(t=>(!person||t.assignee===person.username)&&(!/overdue|what is due/.test(q)||t.due&&(/overdue/.test(q)?t.due<today:t.due<=today)));
   return result('tasks',(person?.name||name)+' has '+list.length+' matching open tasks.',list.map(t=>[t.title,t.due,t.assignee].filter(Boolean).join(' · ')));
@@ -129,9 +130,20 @@ export async function companyQuery(uid,id,question,zone='UTC'){
   const list=records.filter(r=>r.kind===(/project/.test(q)?'project':'document'));
   return result('operations',name+' has '+list.length+' matching records.',list.map(r=>r.title));
  }
- if(/\b(overview|brief|briefing|company|priority|priorities|goals|profile|doing|weekly|performance|next action|executive)\b/.test(q)){
+ if(/\b(focus|neglecting|most important|impact|make money|next best|overview|brief|briefing|company|priority|priorities|goals|profile|doing|weekly|performance|next action|executive)\b/.test(q)){
   if(/^how is .+ doing$/.test(q)&&!q.includes(name.toLowerCase())&&!/our company/.test(q))return result('scope','The active company is '+name+'. Switch companies to query another one.');
-  return result('executive',name+' has '+open.length+' open tasks and '+due.length+' follow-ups due.'+(open[0]?' Next task, '+open[0].title+'.':''),[profile?.description,profile?.goals,profile?.offer,...open.slice(0,5).map(t=>t.title)].filter(Boolean));
+  const projects=records.filter(r=>r.kind==='project'&&['active','planned'].includes(r.status));
+  const empty=projects.find(r=>!open.some(t=>t.projectId===r.id));
+  const failed=jobs.filter(j=>j.state==='failed').length;
+  const gaps=[!projects.length&&'No active or planned projects',!open.length&&'No open tasks',empty&&empty.title+' has no open tasks',
+    ...['goals','offer','markets','price','brand'].filter(k=>!profile?.[k]).map(k=>'Missing '+k),
+    !leads.length&&'No prospects recorded',leads.some(l=>!l.due&&!['Won','Lost'].includes(l.stage))&&'Opportunity without a follow-up date',
+    open.some(t=>!t.assignee)&&'Unassigned work',failed&&failed+' failed runs'].filter(Boolean);
+  const next=open[0]?.due&&open[0].due<today?'Recover overdue work first. Review '+open[0].title+'.':
+    due.length?'Review '+due[0].title+' first. Its follow-up is due.':
+    !open.length&&!projects.length?'There are no active projects or open tasks. '+(['owner','admin'].includes(space.role)?'Say “Start setup” to build a project.':'Ask a manager to start setup.'):
+    empty?'Define the next deliverable for '+empty.title+'.':open.length?'Start with '+open[0].title+(open[0].due?' due '+open[0].due:'. No earlier deadline is recorded.'):'Define a qualified prospect list.';
+  return result('executive',name+'. '+next,[...gaps,profile?.description,profile?.goals,profile?.offer,...open.slice(0,5).map(t=>t.title)].filter(Boolean));
  }
  return result('scope','I can check records in '+name+'. Ask about pipeline, finance, team, tasks or research. General Hermes chat is separate.');
 }

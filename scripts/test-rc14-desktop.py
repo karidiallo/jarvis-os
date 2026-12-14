@@ -7,7 +7,7 @@ html=(root/'index.html').read_text(encoding='utf-8').replace("const allowed=loca
 mock=r'''<script>
 window.testState={snapshot:{revision:0,entries:{}},calls:[],applied:0,record:null};
 window.fetch=async (url,options={})=>{const path=new URL(url).pathname,p=options.body?JSON.parse(options.body):{},s=testState;let code=200,out={ok:true};
-if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,bridge27:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
+if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,bridge27:true,executive28:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
 else if(path==='/api/initiative'&&p.action==='agenda')out={day:'2026-12-14',zone:'UTC',open:2,due:1,dueMinutes:15,blocked:1,ready:[{title:'Write <img>',priority:'p1',estimate:15}],focus:null,gap:5,meetings:[{time:'10:00',title:'Review'}]};
 else if(path==='/api/snapshot'){s.snapshot={revision:p.revision+1,entries:p.entries};out={revision:s.snapshot.revision};}
 else if(path==='/api/spaces'||path==='/api/memories')out=[];
@@ -117,6 +117,23 @@ with sync_playwright() as p:
  page.locator('#personalChat184 .pc184-form textarea').fill('Create a task to review the agenda')
  page.locator('#personalChat184 .pc184-form button[type=submit]').click()
  page.locator('.pc-plan23 li').filter(has_text='review the agenda').wait_for()
+ def ask28(question):
+  page.locator('#personalChat184 .pc184-form textarea').fill(question)
+  page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+ ask28('Plan tomorrow')
+ apply=page.get_by_role('button',name='Apply plan',exact=True)
+ apply.wait_for()
+ ask28('Move the first block to 14:30')
+ page.locator('#personalChat184 details[open]').filter(has_text='14:30').last.wait_for()
+ apply.click()
+ page.wait_for_function("""() => JSON.parse(testState.snapshot.entries['human-sargulis-v1']).state.tasks.some(t=>Object.values(t.blocks16||{}).includes('14:30'))""")
+ ask28('Move saved block 1 to 15:30')
+ apply.click()
+ page.wait_for_function("""() => JSON.parse(testState.snapshot.entries['human-sargulis-v1']).state.tasks.some(t=>JSON.stringify(Object.values(t.blocks16||{}))==='["15:30"]')""")
+ ask28('Release saved block 1')
+ apply.click()
+ page.wait_for_function("""() => JSON.parse(testState.snapshot.entries['human-sargulis-v1']).state.tasks.some(t=>t.title==='urgent call today 15 min'&&!Object.keys(t.blocks16||{}).length)""")
+ print('PASS RC28 reviewed block moved and persisted in Today')
  assert not errors,errors
  print('PASS: desktop split workspace and chat draft rendering, zero writes before approval, full preview, hash-bound approval, confirmed result, audit history.')
  b.close()

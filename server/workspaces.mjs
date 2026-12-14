@@ -1,4 +1,5 @@
 /* Canonical server-side business spaces. Private snapshots are never copied. */
+import {executive} from './executive.mjs';
 import {jobViews,jobAction,wake} from './jobs.mjs';
 import {plan} from './mission.mjs';
 import {inspectSource} from './source-check.mjs';
@@ -127,6 +128,30 @@ export async function sharedPOST(uid,path,p){
       await tx.prepare('INSERT INTO members(space_id,user_id,role) VALUES(?,?,?) ON CONFLICT(space_id,user_id) DO UPDATE SET role=excluded.role').run(s.id,target.id,next);return {ok:true};
     }
     if(!writers.includes(role))fail(403,'Read-only workspace');
+    if(path==='/api/spaces/executive'){
+      if(!['owner','admin'].includes(role))fail(403,'Manager required');
+      const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(s.id)).map(r=>({...record(r),size:Array.from(r.data).length}));
+      const {profile}=revenueView(rows),team=await members(tx,s);
+      const actor=(await tx.prepare('SELECT username FROM users WHERE id=?').get(uid)).username;
+      const proposal=executive({uid,s,rows,profile,actor,team,p});
+      if(p.action!=='apply')return proposal;
+      const {project,tasks,values}=proposal;
+      const receipt={proposal:p.draft.token,tasks:[]};
+      if(Object.keys(values).length)receipt.profile=await revenueAction(tx,s,uid,{...profile,...values,version:profile?.version||0,action:'profile'},rows,{date});
+      const usage=await tx.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(length(data)),0) AS size FROM space_records WHERE space_id=?').get(s.id);
+      if(Number(usage.n)+1+tasks.length>500)fail(409,'Workspace record limit reached');
+      let size=Number(usage.size);
+      async function insert(kind,input){
+        const {data,projectId}=await cleanRecord(tx,s,kind,input),id=randomUUID(),now=Date.now();
+        size+=Array.from(data).length;
+        if(size>1500000)fail(413,'Workspace storage limit reached');
+        await tx.prepare('INSERT INTO space_records(space_id,id,kind,project_id,data,version,created,updated) VALUES(?,?,?,?,?,1,?,?)').run(s.id,id,kind,projectId,data,now,now);
+        return id;
+      }
+      receipt.project=await insert('project',project);
+      for(const task of tasks)receipt.tasks.push(await insert('task',{...task,projectId:receipt.project}));
+      return receipt;
+    }
     if(path==='/api/spaces/revenue'){
       const rows=await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(s.id);
       return revenueAction(tx,s,uid,p,rows.map(r=>({...record(r),size:Array.from(r.data).length})),{date,observation,mission});
