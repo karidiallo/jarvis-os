@@ -111,6 +111,12 @@ with sync_playwright() as p:
  assert plan.count()==2 and 'urgent call' in plan.first.inner_text()
  plan.first.locator('button').click()
  page.locator('#taskForm').wait_for(state='visible')
+ page.locator('#taskForm button[type=submit]').click()
+ page.wait_for_function("""() => JSON.parse(testState.snapshot.entries['human-sargulis-v1']||'{}').state?.tasks?.some(t=>t.title==='urgent call today 15 min')""")
+ page.evaluate('JarvisAssistantUI.openChat()')
+ page.locator('#personalChat184 .pc184-form textarea').fill('Create a task to review the agenda')
+ page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+ page.locator('.pc-plan23 li').filter(has_text='review the agenda').wait_for()
  assert not errors,errors
  print('PASS: desktop split workspace and chat draft rendering, zero writes before approval, full preview, hash-bound approval, confirmed result, audit history.')
  b.close()
