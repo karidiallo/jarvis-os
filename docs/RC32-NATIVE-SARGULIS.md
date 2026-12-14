@@ -1,0 +1,3 @@
+# RC32 — native SARGULIS workspace candidate
+
+Reworks actual General and Money module markup, shared business landing shortcuts and CRM composition. Retains original Tesseract/canvas geometry, voice, window management, personal scope, finance ledger, task actions, API and existing palettes. No new dependencies or fake data. Shared workspace uses visible horizontal navigation to avoid sidebar conflict with spatial desktop. Existing other modules retained, not individually redesigned. Engineering/browser CI and human visual review required before merge. PR39 is separate and should not be merged on top of this without reconciliation.
