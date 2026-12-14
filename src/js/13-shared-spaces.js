@@ -202,7 +202,8 @@
   for(const r of leads){
    if(r.eligibility==='Do not contact')continue;
    const check=lastCheck(r);
-   if(dueLead(r))items.push([0,r.due+' · '+r.title+' · '+r.next,r.id]);
+   if(jobFor(r)?.state==='failed')items.push([1,r.title+' · Background check failed',r.id]);
+   else if(dueLead(r))items.push([0,r.due+' · '+r.title+' · '+r.next,r.id]);
    else if(check&&(!check.scanned||!check.notice))items.push([1,r.title+' · Verify source before relying on this draft',r.id]);
    else if(r.review?.expires<=Date.now())items.push([2,r.title+' · Copy review expired',r.id]);
    else if(r.mission&&r.mission.revision!==r.version)items.push([3,r.title+' · Checklist needs refresh',r.id]);
@@ -224,6 +225,40 @@
   if(!rows.length){error(Error('No open, unsuppressed leads in this selection.'));return;}
   const a=document.createElement('a');a.download='campaign-review-'+date()+'.txt';
   a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
+ const jobFor=r=>detail.revenue.jobs?.find(j=>j.lead===r.id);
+ const runningJob=j=>['queued','checking','planning'].includes(j?.state);
+ function runCard(r,form,send){
+  const rev=detail.revenue;
+  if(!rev.jobs||!rev.sources.some(s=>s.url===r.url))return '';
+  const j=jobFor(r),running=runningJob(j);
+  const trail=j?[...j.history,j].reverse().map(t=>`<p>${esc(t.state)} · @${esc(t.actor)} · ${t.ended?new Date(t.ended).toLocaleString():'In progress'}<br>${esc(t.run)}</p>`).join(''):'';
+  const action=running?form('cancelRun','<input type="hidden" name="run" value="'+esc(j.run)+'">'+send('Cancel run'),r):
+   j?.state==='completed'&&j.revision===r.version?'':form('enqueue','<input type="hidden" name="previous" value="'+esc(j?.run)+'">'+send(j?'Start new check':'Start background check'),r);
+  return `<details data-run><summary>Research run · ${esc(j?.state||'Ready')}</summary>
+    <p>One public page check and one offline Hermes checklist. Continues while the browser is closed. No messages or model calls. Allow a minute between runs.</p>
+    ${j?`<progress max="2" value="${j.result?2:j.observation?.scanned?1:0}"></progress>
+     <p>Lead v${j.revision} · ${esc(j.state)} · ${esc(j.error||'')}${j.revision!==r.version?' · Lead has changed':''}</p>
+     ${j.observation?`<p>HTTP ${esc(j.observation.status||'unavailable')} · ${j.observation.ms} ms · ${j.observation.scanned?(j.observation.notice?'Construction phrase present':'No construction phrase detected'):'No scan'}</p>`:''}
+     ${j.result?`<p>${j.result.completed}/4 milestones · Hermes todo · ${j.result.durationMs} ms</p><button data-sp="download-run" data-id="${esc(r.id)}">Download evidence report</button>`:''}
+     ${running?'<button data-sp="refresh-run" data-id="'+esc(r.id)+'">Refresh progress</button><p>Cancellation stops further steps. An in-flight check may already have reached the site.</p>':''}
+     <details><summary>Run receipts</summary>${trail}</details>`:''}
+    ${writable()&&rev.missionEnabled?action:''}</details>`;
+ }
+ function showRun(id){
+  const card=Array.from(page.querySelectorAll('[data-lead]')).find(el=>el.dataset.lead===id);
+  if(!card)return;
+  card.open=true;
+  const panel=card.querySelector('[data-run]');
+  if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'});}
+ }
+ function downloadRun(id){
+  const j=jobFor({id});
+  if(!j?.result)return;
+  const link=document.createElement('a');
+  link.download='evidence-'+j.run+'.json';
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({workspace:detail.space.name,method:'HTTPS GET and Hermes todo',...j},null,2)],{type:'application/json'}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
  }
  function missionCard(r,form,send){
   const m=r.mission;
@@ -293,7 +328,7 @@
     ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
     ${r.eligibility!=='Do not contact'?'<button data-sp="eml" data-id="'+esc(r.id)+'">Download unsent draft</button>':''}
-    ${sourceReport(r)}${missionCard(r,form,send)}${writable()?inboxPanel():''}
+    ${sourceReport(r)}${runCard(r,form,send)}${missionCard(r,form,send)}${writable()?inboxPanel():''}
     ${writable()?'<button data-sp="handoff" data-id="'+esc(r.id)+'">Prepare or open shared task</button>':''}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
@@ -325,6 +360,8 @@
    if(card){card.open=true;card.scrollIntoView({block:'nearest'});}
    return;
   }
+  if(a==='refresh-run'){run(async()=>{await load();showRun(b.dataset.id);});return;}
+  if(a==='download-run'){downloadRun(b.dataset.id);return;}
   if(a==='campaign'){campaignReport();return;}
   if(a==='apply-reply'){analyzeReply(b.closest('[data-inbox]'),true);return;}
   if(a==='catalog'&&session.assistantEnabled){
@@ -364,6 +401,7 @@
     await load();
     const status=page.querySelector('[data-space-status]');
     if(status)status.textContent=result.created?result.created.length+' added · '+result.skipped+' duplicate domains skipped':'Saved · no message sent';
+    if(['enqueue','cancelRun'].includes(f.dataset.revenueOp))showRun(f.dataset.id);
     if(f.dataset.revenueOp==='mission'){
      const card=Array.from(page.querySelectorAll('[data-lead]')).find(el=>el.dataset.lead===f.dataset.id);
      if(card){card.open=true;const mission=card.querySelector('progress')?.closest('details');if(mission){mission.open=true;mission.scrollIntoView({block:'nearest'});}}

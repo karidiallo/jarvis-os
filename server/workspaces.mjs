@@ -1,4 +1,5 @@
 /* Canonical server-side business spaces. Private snapshots are never copied. */
+import {jobViews,jobAction,wake} from './jobs.mjs';
 import {plan} from './mission.mjs';
 import {inspectSource} from './source-check.mjs';
 import {revenueView,revenueAction} from './revenue.mjs';
@@ -53,9 +54,19 @@ export async function sharedGET(uid,path){
     return rows.map(s=>publicSpace({...s,role:s.owner_id===uid?'owner':s.role}));
   }
   const match=path.match(/^\/api\/spaces\/(\d+)$/);if(!match)fail(404,'Not found');
-  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:revenueView(rows),members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
+  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:{...revenueView(rows),jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
+  if(path==='/api/spaces/revenue'&&['enqueue','cancelRun'].includes(p.action)){
+    const result=await transaction(async tx=>{
+      const s=await space(tx,sid(p.id),uid);
+      if(!writers.includes(s.role))fail(403,'Read-only workspace');
+      const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(s.id)).map(r=>({...record(r),size:Array.from(r.data).length}));
+      return jobAction(tx,s,uid,p,rows,revenueView(rows).sources);
+    });
+    wake(result);
+    return result;
+  }
   let observation,mission;
   if(path==='/api/spaces/revenue'&&['check','mission'].includes(p.action)){
     // Release the database lock during I/O. Recheck role and version on commit.

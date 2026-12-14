@@ -60,5 +60,37 @@ assert.equal((await sharedGET('one',url)).revenue.leads.find(l=>l.id===lead.id).
 const {inspectSource,publicAddress}=await import('./source-check.mjs');
 for(const ip of ['127.0.0.1','169.254.169.254','10.1.1.1','::1','192.168.1.1','0.0.0.0'])assert(!publicAddress(ip));
 await assert.rejects(inspectSource('https://example.com/'),{status:400});
+const {jobAction,execute}=await import('./jobs.mjs');
+const {sources}=(await sharedGET('one',url)).revenue;
+const current=(await sharedGET('one',url)).revenue.leads.find(l=>l.id===lead.id);
+const spaceId=team.id;
+const jobKey={recordId:current.id,version:current.version,action:'enqueue'};
+const enqueue=(params,uid='one')=>transaction(async tx=>{
+ const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(spaceId)).map(r=>({
+  ...JSON.parse(r.data),id:r.id,version:r.version,size:r.data.length}));
+ return jobAction(tx,{id:spaceId,role:'editor'},uid,params,rows,sources);
+});
+process.env.JARVIS_MISSION_SOCKET='/disabled-test';
+const job=await enqueue(jobKey);
+assert.equal((await enqueue(jobKey)).run,job.run);
+const jobView=async()=> (await sharedGET('one',url)).revenue.jobs[0];
+assert(!Object.hasOwn(await jobView(),'principal'));
+const target={space_id:spaceId,id:(await jobView()).id,run:job.run};
+await assert.rejects(enqueue({...jobKey,action:'cancelRun',run:job.run},'two'),{status:403});
+await execute(target,async()=>({scanned:true,notice:true}),async()=>({completed:2}));
+assert.equal((await jobView()).state,'completed');
+assert.equal((await enqueue(jobKey)).reused,true);
+await execute(target,async()=>assert.fail('replayed request'));
+assert.equal((await jobView()).state,'completed');
+const another=revenue.leads[1];
+const nextKey={recordId:another.id,version:another.version,action:'enqueue'};
+const second=await enqueue(nextKey);
+const running=(await sharedGET('one',url)).revenue.jobs.find(j=>j.run===second.run);
+await execute({space_id:spaceId,id:running.id,run:second.run},async()=>{
+ await sharedPOST('one','/api/spaces/revenue',{...nextKey,id:spaceId,action:'cancelRun',run:second.run});
+ return {scanned:true};
+},async()=>assert.fail('compiled after cancellation'));
+assert.equal((await sharedGET('one',url)).revenue.jobs.find(j=>j.run===second.run).state,'cancelled');
+delete process.env.JARVIS_MISSION_SOCKET;
 await closeDB();
 console.log('PASS: '+(postgres?'PostgreSQL':'SQLite')+' rollback, memory roundtrip, versions, duplicate, project, authorization and deletion');

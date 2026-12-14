@@ -6,7 +6,7 @@ html=(Path(__file__).resolve().parents[1]/'index.html').read_text(encoding='utf-
 html=html.replace("const allowed=local||location.origin==='https://admin.sitewarrior.eu';","const allowed=true;")
 mock="""<script>
 const space={id:1,name:'Test company',role:'owner'};
-const revenue={missionEnabled:true,leads:[],profileFields:[],sources:[],stages:['Discovered']};
+const revenue={missionEnabled:true,leads:[],profileFields:[],jobs:[],sources:[{url:'https://example.com/'}],stages:['Discovered']};
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  let out=[];
@@ -15,8 +15,12 @@ window.fetch=async (url,options={})=>{
  if(path==='/api/spaces/1')out={space,records:[],notes:[],members:[{username:'kari',role:'owner'}],revenue};
  if(path==='/api/spaces/revenue'){
   const p=JSON.parse(options.body);
+  if(p.action==='enqueue'&&p.id===1&&p.recordId==='demo'&&p.version===1){
+   revenue.jobs=[{lead:'demo',run:'run-test',state:'completed',history:[],revision:1,result:{completed:2,durationMs:3}}];
+   return Response.json({run:'run-test'});
+  }
   if(p.action!=='sprint'||p.id!==1)throw Error('wrong scope');
-  revenue.leads=[{id:'demo',due:'2020-01-01',title:'Test <img>',stage:'Discovered',owner:'kari',history:[],draft:'Draft'}];
+  revenue.leads=[{id:'demo',version:1,url:'https://example.com/',due:'2020-01-01',title:'Test <img>',stage:'Discovered',owner:'kari',history:[],draft:'Draft'}];
   out={created:[{}],skipped:0};
  }
  return Response.json(out);
@@ -45,6 +49,12 @@ with sync_playwright() as pw:
     assert page.locator('[data-lead]').is_hidden()
     page.locator('[data-pipeline] input').fill('test')
     page.locator('[data-lead] summary').first.click()
+    page.locator('[data-run] summary').first.click()
+    page.locator('[data-revenue-op="enqueue"] button').click()
+    with page.expect_download() as report:
+        page.locator('[data-sp="download-run"]').click()
+    import json
+    assert json.loads(report.value.path().read_bytes())['run']=='run-test'
     with page.expect_download() as downloaded:
         page.locator('[data-sp="eml"]').click()
     from email import message_from_bytes

@@ -15,7 +15,7 @@ for(const cidr of ['0.0.0.0/8','10.0.0.0/8','100.64.0.0/10','127.0.0.0/8','169.2
 export const publicAddress=ip=>isIPv4(ip)&&!blocked.check(ip);
 let active=false;
 const cooldown=new Map();
-export async function inspectSource(url){
+export async function inspectSource(url,cancellation){
  if(!['https://community-landscape.com/','https://www.happygreenservices.com/hum'].includes(url))
   throw Object.assign(Error('Only reviewed sources can be checked'),{status:400});
  if(active||Date.now()<(cooldown.get(url)||0))throw Object.assign(Error('Source check busy or cooling down. Retry in a minute.'),{status:429});
@@ -26,7 +26,7 @@ export async function inspectSource(url){
  try{
   const result=await Promise.race([
    new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error());},8000);}),
-   read(url,controller.signal)
+   read(url,cancellation?AbortSignal.any([controller.signal,cancellation]):controller.signal)
   ]);
   return {...result,at:Date.now(),ms:Date.now()-start};
  }catch{
