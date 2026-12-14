@@ -15,6 +15,36 @@ export function localTime(now,zone){
   return {day:`${p.year}-${p.month}-${p.day}`,minute:+p.hour*60 + +p.minute};
 }
 
+// Explicit previews are read-only and never consume notification leases.
+export function agenda(entries,now,zone){
+ const p=parse(entries['jarvis-voice17']);
+ let clock;
+ try{clock=localTime(now,p.zone||zone||'UTC');}
+ catch{throw Object.assign(Error('Check time zone'),{status:400});}
+ const {day,minute}=clock;
+ const s=parse(entries['human-sargulis-v1']).state||{};
+ const tasks=list(s.tasks).filter(personal).filter(t=>!['everyday','weekly'].includes(t.repeat5));
+ const done=new Set(tasks.filter(t=>t.status==='done').map(t=>t.id));
+ const open=tasks.filter(t=>t.status!=='done').map(t=>({
+  title:label(t),due:/^\d{4}-\d\d-\d\d$/.test(t.due)?t.due:'',
+  priority:['p1','p2','p3','p4'].includes(t.priority)?t.priority:'p3',
+  blocked:!!t.after16&&!done.has(t.after16),
+  estimate:clamp(t.estimate||30,1,480)
+ }));
+ const due=open.filter(t=>t.due&&t.due<=day);
+ const ready=open.filter(t=>!t.blocked).sort((a,b)=>
+  String(a.due||'9999').localeCompare(b.due||'9999')||a.priority.localeCompare(b.priority));
+ const meetings=list(s.events).filter(e=>personal(e)&&e.date===day&&minutes(e.time)>=minute)
+  .sort((a,b)=>minutes(a.time)-minutes(b.time)).map(e=>({time:e.time,title:label(e)}));
+ const gap=meetings.length?minutes(meetings[0].time)-minute:null;
+ const focus=ready.find(t=>gap===null||t.estimate+5<=gap);
+ return {day,zone:p.zone||zone||'UTC',open:open.length,due:due.length,
+  dueMinutes:due.reduce((sum,t)=>sum+t.estimate,0),blocked:open.length-ready.length,
+  ready:ready.slice(0,8),meetings:meetings.slice(0,6),gap,focus:focus||null,
+  prepEnabled:p.meetingPrep===true&&+p.initiative>=2&&!p.skipCalendar&&!p.dnd,
+  morning:minutes(p.morning)>=0?p.morning:'',evening:minutes(p.evening)>=0?p.evening:''};
+}
+
 export function evaluate(uid,entries,now){
   const p=parse(entries['jarvis-voice17']);
   const level=clamp(p.initiative,0,4);
@@ -41,6 +71,8 @@ export function evaluate(uid,entries,now){
   const goals=list(s.life?.Goals).filter(personal);
   for(const e of agenda){
     const wait=minutes(e.time)-minute;
+    if(p.meetingPrep===true&&!p.skipCalendar&&wait>30&&wait<=45)
+      add('Preparation',[e.id,e.time],74,2,`Prepare for ${e.time} · ${label(e)}. Check the objective, materials and decision needed.`,wait-30);
     if(wait>=0&&wait<=15)add('Calendar',e.id,wait<=5?95:80,wait<=5?1:2,`${e.time} · ${label(e)}`,wait+1);
   }
   for(const t of open){
@@ -70,6 +102,7 @@ function listIds(x){return Array.isArray(x)?x:[]}
 
 // Compare-and-swap is shared by SQLite and PostgreSQL. Never store audio or notification bodies.
 export async function initiative(db,uid,entries,p,now=Date.now()){
+  if(p.action==='agenda')return agenda(entries,now,typeof p.zone==='string'&&p.zone.length<=70?p.zone:'UTC');
   const key='initiative17',settings=parse(entries['jarvis-voice17']);
   const old=await db.prepare('SELECT value FROM storage WHERE user_id=? AND key=?').get(uid,key);
   const log=parse(old?.value);

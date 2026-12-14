@@ -8,6 +8,7 @@ mock=r'''<script>
 window.testState={snapshot:{revision:0,entries:{}},calls:[],applied:0,record:null};
 window.fetch=async (url,options={})=>{const path=new URL(url).pathname,p=options.body?JSON.parse(options.body):{},s=testState;let code=200,out={ok:true};
 if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
+else if(path==='/api/initiative'&&p.action==='agenda')out={day:'2026-12-14',zone:'UTC',open:2,due:1,dueMinutes:15,blocked:1,ready:[{title:'Write <img>',priority:'p1',estimate:15}],focus:null,gap:5,meetings:[{time:'10:00',title:'Review'}]};
 else if(path==='/api/snapshot'){s.snapshot={revision:p.revision+1,entries:p.entries};out={revision:s.snapshot.revision};}
 else if(path==='/api/spaces'||path==='/api/memories')out=[];
 else if(path==='/api/knowledge')out={revision:0,items:[],mirror:{enabled:true,available:true}};
@@ -91,6 +92,14 @@ with sync_playwright() as p:
  dialog.locator('.ws14-csv table').wait_for(state='visible')
  dialog.locator('.ws14-csv').get_by_role('button',name='Revenue',exact=True).click()
  assert dialog.locator('.ws14-csv tbody tr').first.inner_text().startswith('Alpha')
+ page.locator('#personalChat184 .pc184-form textarea').fill('/today')
+ page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+ briefing=page.locator('#brief26')
+ briefing.get_by_role('button',name='Tasks',exact=True).click()
+ assert 'Write <img>' in briefing.inner_text() and briefing.locator('img').count()==0
+ briefing.get_by_role('button',name='Meetings',exact=True).click()
+ assert '10:00' in briefing.inner_text()
+ briefing.get_by_role('button',name='Close briefing').click()
  page.locator('#personalChat184 .pc184-form textarea').fill('/plan Buy paper; urgent call today 15 min')
  page.locator('#personalChat184 .pc184-form button[type=submit]').click()
  plan=page.locator('.pc-plan23 li')
