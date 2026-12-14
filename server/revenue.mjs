@@ -30,7 +30,7 @@ export function revenueView(rows){
  return {sources,stages,profileFields,profile:items.find(r=>r.type==='profile')||null,
   leads:items.filter(r=>r.type==='lead').map(r=>({...r,digest:digest(r)}))};
 }
-export async function revenueAction(tx,s,uid,p,rows,{date}){
+export async function revenueAction(tx,s,uid,p,rows,{date,observation}){
  const manager=['owner','admin'].includes(s.role),now=Date.now();
  const {profile,leads}=revenueView(rows);
  const actor=(await tx.prepare('SELECT username FROM users WHERE id=?').get(uid)).username;
@@ -71,6 +71,10 @@ export async function revenueAction(tx,s,uid,p,rows,{date}){
  const old=leads.find(l=>l.id===p.recordId);
  if(!old||old.version!==p.version)fail(409,'Refresh opportunity');
  const {id,version,created,updated,kind,projectId,size:bytes,digest:hash,...lead}=old;
+ if(action==='check'&&observation){
+  const checks=[...(lead.checks||[]).slice(-4),{...observation,run}];
+  return save(old,{...lead,checks,review:null});
+ }
  if(action==='review'){
   if(!manager)fail(403,'Manager required');
   if(p.digest!==hash||!['Accepted','Rejected'].includes(p.decision)||lead.review)fail(409,'Review changed or already decided');

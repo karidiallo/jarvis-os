@@ -39,7 +39,7 @@
   const rev=detail.revenue;
   if(!rev)return '<p>Revenue tools unavailable on this server.</p>';
   const {profile,leads,sources,stages,profileFields}=rev;
-  const form=(action,body,r)=>`<form data-space-form="revenue" data-action="${action}" data-id="${esc(r?.id)}" data-version="${r?.version||0}">${body}</form>`;
+  const form=(action,body,r)=>`<form data-space-form="revenue" data-revenue-op="${action}" data-id="${esc(r?.id)}" data-version="${r?.version||0}">${body}</form>`;
   const send=title=>`<button type="submit" class="primary">${title}</button>`;
   const line=(n,t,v='',max=250)=>field(t,input(n,v,'maxlength="'+max+'"'));
   const due=leads.filter(r=>r.due&&r.due<=date()&&!['Lost','Won'].includes(r.stage)).sort((a,b)=>a.due.localeCompare(b.due));
@@ -71,6 +71,8 @@
     <p>${esc(r.offer)} · ${esc(r.price)} · ${esc(r.eligibility)}</p>
     <p>${esc(r.url)}<br>${esc(r.checked)} · ${esc(r.method)} · ${esc(r.confidence)}</p>
     <p>${esc(r.observation)}</p><p>Proposed work · ${esc(r.suggestion)}</p>
+    ${(r.checks||[]).map(c=>`<p>HTTPS GET · ${new Date(c.at).toLocaleString()} · ${c.ms} ms · ${esc(c.error||'HTTP '+c.status)}${c.scanned?'<br>HTML contains “under construction” · '+(c.notice?'Yes':'No')+' · Viewport tag detected · '+(c.viewport?'Yes':'No')+'<br>SHA-256 · '+esc(c.sha256):''}<br>Run · ${esc(c.run)}</p>`).join('')}
+    ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
@@ -108,7 +110,7 @@
   run(async()=>{if(action==='create'){const r=await api('/api/spaces',{name:p.name});tab='overview';await load(r.id,{select:true});enterSelected();return;}
    if(action==='revenue'){
     if(!detail?.revenue||detail.space.id!==current)throw Error('Refresh this workspace');
-    const result=await api('/api/spaces/revenue',{...p,id:current,action:f.dataset.action,recordId:f.dataset.id,version:Number(f.dataset.version)});
+    const result=await api('/api/spaces/revenue',{...p,id:current,action:f.dataset.revenueOp,recordId:f.dataset.id,version:Number(f.dataset.version)});
     await load();
     const status=page.querySelector('[data-space-status]');
     if(status)status.textContent=result.created?result.created.length+' added · '+result.skipped+' duplicate domains skipped':'Saved · no message sent';

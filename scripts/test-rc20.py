@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     page.evaluate("JarvisSharedSpaces.module('overview')")
     page.locator('[data-tab="revenue"]').first.click()
     page.locator('.rev20 summary').filter(has_text='Cash Sprint').click()
-    page.locator('.rev20 [data-action="sprint"] button').click()
+    page.locator('.rev20 [data-revenue-op="sprint"] button').click()
     page.locator('.rev20 summary').filter(has_text='Test <img>').wait_for()
     assert page.locator('.rev20 img').count()==0
     browser.close()

@@ -1,4 +1,5 @@
 /* Canonical server-side business spaces. Private snapshots are never copied. */
+import {inspectSource} from './source-check.mjs';
 import {revenueView,revenueAction} from './revenue.mjs';
 import {randomUUID} from 'node:crypto';
 import {db,transaction,postgres} from './db.mjs';
@@ -54,6 +55,19 @@ export async function sharedGET(uid,path){
   return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:revenueView(rows),members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
+  let observation;
+  if(path==='/api/spaces/revenue'&&p.action==='check'){
+    // Release the database lock during I/O. Recheck role and version on commit.
+    const url=await transaction(async tx=>{
+      const s=await space(tx,sid(p.id),uid);
+      if(!writers.includes(s.role))fail(403,'Read-only workspace');
+      const row=await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND version=?').get(s.id,recordId(p.recordId),version(p.version));
+      const item=row&&JSON.parse(row.data);
+      if(item?.extension!=='revenue20'||item.type!=='lead')fail(409,'Refresh opportunity');
+      return item.url;
+    });
+    observation=await inspectSource(url);
+  }
   if(path==='/api/spaces')return transaction(async tx=>{
     const name=string(p.name,80,true);
     await tx.prepare('SELECT id FROM users WHERE id=?'+(postgres?' FOR UPDATE':'')).get(uid);
@@ -80,7 +94,7 @@ export async function sharedPOST(uid,path,p){
     if(!writers.includes(role))fail(403,'Read-only workspace');
     if(path==='/api/spaces/revenue'){
       const rows=await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(s.id);
-      return revenueAction(tx,s,uid,p,rows.map(r=>({...record(r),size:Array.from(r.data).length})),{date});
+      return revenueAction(tx,s,uid,p,rows.map(r=>({...record(r),size:Array.from(r.data).length})),{date,observation});
     }
     if(path==='/api/spaces/note'){
       await tx.prepare('INSERT INTO notes(space_id,author_id,content,created) VALUES(?,?,?,?)').run(s.id,uid,string(p.content,4000,true),Date.now());return {ok:true};
