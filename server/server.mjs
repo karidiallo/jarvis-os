@@ -1,3 +1,4 @@
+import {catalog} from './catalog.mjs';
 import {initiative} from './initiative.mjs';
 import {voiceRequest} from './voice.mjs';
 import {listMemories,saveMemory} from './memory.mjs';
@@ -82,6 +83,11 @@ const server=http.createServer(async(req,res)=>{try{
   throw error(404,'Not found');
  }
  const p=await body(req);
+ if(path==='/api/owner/catalog'){
+  if(!canChat(user))throw error(403,'Owner only');
+  throttle('catalog:'+uid,30);
+  return reply(res,200,await catalog(process.env.HERMES_API_URL,process.env.HERMES_API_KEY));
+ }
  if(path==='/api/initiative'){
   if(p.action==='poll')throttle('initiative:'+uid,1200);
   return reply(res,200,await initiative(db,uid,(await snapshot(uid)).data.entries,p));

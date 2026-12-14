@@ -1,0 +1,33 @@
+services:
+  jarvis:
+    image: jarvis-candidate:rc22
+    environment:
+      JARVIS_MISSION_SOCKET: /run/mission/tasks.sock
+    volumes:
+      - mission_socket:/run/mission:ro
+  mission:
+    image: jarvis-mission:rc22
+    network_mode: none
+    user: "1000:1000"
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    environment:
+      HOME: /tmp
+      HERMES_HOME: /tmp/hermes
+      PYTHONDONTWRITEBYTECODE: "1"
+    cpus: 0.35
+    mem_limit: 256m
+    pids_limit: 32
+    volumes:
+      - mission_socket:/run/mission
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+volumes:
+  mission_socket:

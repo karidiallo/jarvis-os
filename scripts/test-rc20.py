@@ -6,7 +6,7 @@ html=(Path(__file__).resolve().parents[1]/'index.html').read_text(encoding='utf-
 html=html.replace("const allowed=local||location.origin==='https://admin.sitewarrior.eu';","const allowed=true;")
 mock="""<script>
 const space={id:1,name:'Test company',role:'owner'};
-const revenue={leads:[],profileFields:[],sources:[],stages:['Discovered']};
+const revenue={missionEnabled:true,leads:[],profileFields:[],sources:[],stages:['Discovered']};
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  let out=[];
@@ -45,6 +45,13 @@ with sync_playwright() as pw:
     assert page.locator('[data-lead]').is_hidden()
     page.locator('[data-pipeline] input').fill('test')
     page.locator('[data-lead] summary').first.click()
+    with page.expect_download() as downloaded:
+        page.locator('[data-sp="eml"]').click()
+    from email import message_from_bytes
+    message=message_from_bytes(downloaded.value.path().read_bytes())
+    assert message['X-Unsent']=='1' and message['To'] is None
+    assert message.get_payload(decode=True)==b'Draft'
+    assert page.locator('[data-revenue-op="mission"]').count()==1
     page.locator('[data-sp="handoff"]').click()
     assert page.locator('[data-space-form="record"] input[name="title"]').input_value()=='Review · Test <img>'
     browser.close()
