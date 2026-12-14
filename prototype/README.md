@@ -1,0 +1,3 @@
+# Renaissance experience lab
+
+A standalone, offline-safe interactive prototype. No production API calls, authentication, persistence or external sending. All people, businesses and financial values are fictional examples. Edits live only in memory. Desktop and mobile navigation, command palette, animated canvas, task creation and completion, sales board drag/drop, table search, editable opportunity drawer, relationship filters and illustrative finance period controls. Secondary modules are concept layouts, not implemented business workflows. Do not replace index.html or publish as production. Visual acceptance and real integration are still required.
