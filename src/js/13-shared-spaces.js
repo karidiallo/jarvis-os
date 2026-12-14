@@ -34,6 +34,83 @@
  const hqIcon=(name)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+hqIcons[name]+'</svg>';
  const hqMetric=(name,value,icon)=>`<div class="hq194-metric"><span class="hq194-icon">${hqIcon(icon)}</span><div><small>${name}</small><strong>${value}</strong></div><i aria-hidden="true" class="hq194-wave"></i></div>`;
  const hqCompany=(name,meta,attr,selected,icon)=>`<button type="button" class="sp186-space hq194-company ${selected?'on':''}" ${attr}><span class="hq194-icon hq194-company-icon">${hqIcon(icon)}</span><span class="hq194-company-copy"><strong>${esc(name)}</strong><small>${esc(meta)}</small></span><span class="hq194-open">Open workspace ${hqIcon('arrow')}</span></button>`;
+ const needsReview=r=>!r.review||r.review.expires<=Date.now();
+ const openLead=r=>!['Won','Lost'].includes(r.stage);
+ const dueLead=r=>openLead(r)&&r.due&&r.due<=date();
+ const lastCheck=r=>r.checks?.at(-1);
+ const byDue=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999');
+ function briefing(topic='review'){
+  const {leads,profile,stages}=detail.revenue;
+  const tasks=detail.records.filter(r=>r.kind==='task'&&r.status!=='done').sort(byDue);
+  const due=leads.filter(dueLead).sort(byDue),pending=leads.filter(needsReview);
+  const totals=new Map(),today=date(),since=new Date(today+'T00:00:00Z');
+  since.setUTCDate(since.getUTCDate()-6);
+  const from=since.toISOString().slice(0,10);
+  for(const r of detail.records){
+   if(r.kind!=='finance'||r.date<from||r.date>today)continue;
+   if(!totals.has(r.currency))totals.set(r.currency,{income:0,expense:0});
+   totals.get(r.currency)[r.direction]+=r.amountMinor;
+  }
+  const lines=[detail.space.name+' · '+today];
+  const section=(name,rows)=>lines.push('',name,...(rows.length?rows:['No matching records']));
+  if(topic==='review'&&profile?.goals)lines.push('Goals · '+profile.goals);
+  if(['review','next'].includes(topic)){
+   const t=tasks.find(r=>r.due&&r.due<=today);
+   lines.push('Next action · '+(t?'Review task “'+t.title+'”':due.length?'Review follow-up for '+due[0].title:pending.length?'Review draft for '+pending[0].title:tasks.length?'Plan '+tasks[0].title:'No pending action found'));
+  }
+  if(['review','tasks'].includes(topic))section('Open tasks',tasks.map(t=>[t.due||'No date',t.title,t.assignee||'Unassigned'].join(' · ')));
+  if(['review','follow'].includes(topic))section('Follow-ups due',due.map(r=>[r.due,r.title,r.owner,r.next,r.eligibility].join(' · ')));
+  if(['review','drafts'].includes(topic))section('Pending or expired copy reviews',pending.map(r=>r.title+' · @'+r.owner));
+  if(['review','pipeline'].includes(topic))section('Pipeline · current snapshot',stages.map(s=>s+' · '+leads.filter(r=>r.stage===s).length));
+  if(['review','cash'].includes(topic))section('Finance entries · '+from+' to '+today,[...totals].map(([c,v])=>'Income '+money(v.income,c)+' · expenses '+money(v.expense,c)+' · net '+money(v.income-v.expense,c)));
+  if(['review','research'].includes(topic))section('Source review',leads.map(r=>{
+   const check=lastCheck(r);
+   return [r.title,r.url,r.checked+' · '+r.observation,check?new Date(check.at).toISOString()+' · '+(check.error||'HTTP '+check.status+(check.scanned?' · construction phrase '+(check.notice?'present':'absent'):' · unscanned')):'No HTTP check recorded'].join('\n');
+  }));
+  return lines.join('\n');
+ }
+ const topics={review:'Company review',next:'Next action',tasks:'Open tasks',follow:'Follow-ups',drafts:'Pending drafts',pipeline:'Pipeline',cash:'Cash flow',research:'Source review'};
+ function commandPanel(){
+  return `<details class="sp186-card rev21"><summary>Company briefing · ${esc(detail.space.name)}</summary>
+    <p>Uses this workspace’s loaded records. Refresh for changes. No model or external requests.</p>
+    <div class="sp186-row">${Object.entries(topics).map(([k,v])=>`<button data-sp="brief" data-topic="${k}">${v}</button>`).join('')}</div>
+    <form data-space-form="brief">${field('Ask about this company',input('question','','maxlength="160" placeholder="What is due? · Show cash flow · What next?" required'))}<button>Ask</button></form>
+    <p data-answer role="status" style="white-space:pre-wrap">${esc(briefing('next'))}</p>
+    <button data-sp="report">Download company review</button></details>`;
+ }
+ function answer(question){
+  const q=question.trim().toLowerCase();
+  const topic=[['cash',/cash|expense|finance|income/],['drafts',/draft|approv/],['next',/next|priority/],['tasks',/task/],['follow',/follow|due/],['pipeline',/lead|pipeline|opportunit/],['research',/research|source|evidence/],['review',/review|brief/]].find(([,re])=>re.test(q));
+  return topic?briefing(topic[0]):'Choose a topic above. This assistant only reads the current company records.';
+ }
+ function filters(){
+  return `<div class="sp186-form-grid" data-pipeline>${field('Search',input('search','','type="search" placeholder="Company, owner, offer"'))}
+   ${field('Show',choice('filter',[['all','All leads'],['due','Follow-ups due'],['pending','Needs review'],['checked','HTML checked'],...options(detail.revenue.stages)],'all'))}
+   <small role="status" data-count></small></div>`;
+ }
+ function filterLeads(){
+  const q=page.querySelector('[data-pipeline] input').value.trim().toLowerCase(),v=page.querySelector('[data-pipeline] select').value;
+  const leads=new Map(detail.revenue.leads.map(r=>[r.id,r]));
+  let n=0;
+  for(const card of page.querySelectorAll('[data-lead]')){
+   const r=leads.get(card.dataset.lead);
+   const match=[r.title,r.owner,r.offer,r.url].join(' ').toLowerCase().includes(q);
+   card.hidden=!(match&&(v==='all'||v===r.stage||v==='due'&&dueLead(r)||v==='pending'&&needsReview(r)||v==='checked'&&lastCheck(r)?.scanned));
+   if(!card.hidden)n++;
+  }
+  page.querySelector('[data-count]').textContent=n+' shown';
+ }
+ page.addEventListener('input',e=>{if(e.target.closest('[data-pipeline]'))filterLeads();});
+ function handoff(id){
+  const lead=detail.revenue.leads.find(r=>r.id===id);
+  if(!lead||!writable())return;
+  const marker='Opportunity · '+lead.id;
+  const existing=detail.records.find(r=>r.kind==='task'&&r.details?.split('\n').includes(marker));
+  const owner=detail.members.some(m=>m.username===lead.owner)?lead.owner:'';
+  edit=existing?{...existing}:{kind:'task',title:'Review · '+lead.title,due:lead.due,assignee:owner,status:'todo',
+   details:[marker,lead.url,lead.observation,lead.next,lead.eligibility,'Internal review only. No sending authorization.'].join('\n')};
+  tab='task';render();page.querySelector('form[data-space-form="record"] input')?.focus();
+ }
  const revLabels={description:'About',markets:'Markets',customer:'Ideal customer',offer:'Offer',price:'Indicative price',currency:'Currency',sales:'Sales process',brand:'Brand guidelines',goals:'Goals'};
  function revenuePanel(){
   const rev=detail.revenue;
@@ -43,8 +120,8 @@
   const send=title=>`<button type="submit" class="primary">${title}</button>`;
   const line=(n,t,v='',max=250)=>field(t,input(n,v,'maxlength="'+max+'"'));
   const due=leads.filter(r=>r.due&&r.due<=date()&&!['Lost','Won'].includes(r.stage)).sort((a,b)=>a.due.localeCompare(b.due));
-  const pending=leads.filter(r=>!r.review).length;
-  const overview=`<section class="sp186-card"><div class="sp186-row"><h2>Revenue · ${esc(detail.space.name)}</h2><span class="sp186-grow"></span>${leads.length?'<button data-sp="export-leads">Export CSV</button>':''}</div>
+  const pending=leads.filter(needsReview).length;
+  const overview=`<section class="sp186-card"><div class="sp186-row"><h2>Revenue · ${esc(detail.space.name)}</h2><span class="sp186-grow"></span>${leads.length?'<button data-sp="export-leads">Export all CSV</button>':''}</div>
    <p>${leads.length} opportunities · ${due.length} follow-ups due · ${pending} drafts awaiting review</p>
    ${due.map(r=>`<p>${esc(r.due)} · ${esc(r.title)} · @${esc(r.owner)} — ${esc(r.next)}</p>`).join('')}
    <p>Drafts only. Contact eligibility is unchecked until reviewed separately. Sending is disabled.</p></section>`;
@@ -67,17 +144,18 @@
     ${field('Notes & communication history',area('details',r.details,1500))}
     ${field('Email draft',area('draft',r.draft,2500))}${send('Save changes & reset review')}`,r):`<p>${esc(r.contact)} · ${esc(r.next)} · ${esc(r.due)} · ${esc(r.details)}</p>`;
    const decision=manager()&&!r.review?form('review',`<input type="hidden" name="digest" value="${esc(r.digest)}">${field('Internal review of saved draft only',choice('decision',[['Rejected','Reject'],['Accepted','Accept copy']],''))}${send('Record decision')}`,r):'';
-   return `<details class="sp186-card"><summary>${esc(r.title)} · ${esc(r.stage)} · @${esc(r.owner)} · ${esc(review)}</summary>
+   return `<details class="sp186-card" data-lead="${esc(r.id)}"><summary>${esc(r.title)} · ${esc(r.stage)} · @${esc(r.owner)} · ${esc(review)}</summary>
     <p>${esc(r.offer)} · ${esc(r.price)} · ${esc(r.eligibility)}</p>
     <p>${esc(r.url)}<br>${esc(r.checked)} · ${esc(r.method)} · ${esc(r.confidence)}</p>
     <p>${esc(r.observation)}</p><p>Proposed work · ${esc(r.suggestion)}</p>
     ${(r.checks||[]).map(c=>`<p>HTTPS GET · ${new Date(c.at).toLocaleString()} · ${c.ms} ms · ${esc(c.error||'HTTP '+c.status)}${c.scanned?'<br>HTML contains “under construction” · '+(c.notice?'Yes':'No')+' · Viewport tag detected · '+(c.viewport?'Yes':'No')+'<br>SHA-256 · '+esc(c.sha256):''}<br>Run · ${esc(c.run)}</p>`).join('')}
     ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
+    ${writable()?'<button data-sp="handoff" data-id="'+esc(r.id)+'">Prepare or open shared task</button>':''}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
   }).join('');
-  return `<div class="rev20">${overview}${company}${tools}${cards}</div>`;
+  return `<div class="rev20">${overview}${commandPanel()}${company}${tools}${leads.length?filters():''}${cards}</div>`;
  }
  function exportLeads(){
   const keys=['title','url','checked','method','confidence','observation','suggestion','stage','owner','contact','eligibility','offer','price','next','due','draft'];
@@ -98,6 +176,12 @@
   if(a==='select-private'){const key=b.dataset.key;if(!privateCompanies().some(c=>c.key===key)){render();error(Error('Company no longer available.'));return;}exit();window.JarvisCompanyNavigation?.open(key);return;}
   if(a==='manage-private'){exit();window.JarvisCompanyNavigation?.manage();return;}
   if(a==='refresh'||a==='select'){edit=null;run(async()=>{await load(a==='select'?Number(b.dataset.id):current,{select:a==='select'});if(a==='select'&&detail){enterSelected();}});return;}
+  if(a==='brief'&&Object.hasOwn(topics,b.dataset.topic)){page.querySelector('[data-answer]').textContent=briefing(b.dataset.topic);return;}
+  if(a==='report'){
+   const link=document.createElement('a');link.download='company-review-'+date()+'.txt';
+   link.href=URL.createObjectURL(new Blob([briefing()],{type:'text/plain;charset=utf-8'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);return;
+  }
+  if(a==='handoff'){handoff(b.dataset.id);return;}
   if(a==='export-leads'&&detail?.revenue){exportLeads();return;}
   if(a==='tab'){tab=b.dataset.tab;edit=null;render();return;}
   if(a==='cancel'){edit=null;render();return;}
@@ -108,6 +192,7 @@
  });
  page.addEventListener('submit',e=>{const f=e.target.closest('form[data-space-form]');if(!f)return;e.preventDefault();e.stopPropagation();if(busy)return;const p=Object.fromEntries(new FormData(f)),action=f.dataset.spaceForm;
   run(async()=>{if(action==='create'){const r=await api('/api/spaces',{name:p.name});tab='overview';await load(r.id,{select:true});enterSelected();return;}
+   if(action==='brief'){page.querySelector('[data-answer]').textContent=answer(p.question);return;}
    if(action==='revenue'){
     if(!detail?.revenue||detail.space.id!==current)throw Error('Refresh this workspace');
     const result=await api('/api/spaces/revenue',{...p,id:current,action:f.dataset.revenueOp,recordId:f.dataset.id,version:Number(f.dataset.version)});
