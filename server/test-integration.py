@@ -145,8 +145,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=aid)['id']=='sales'
         req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
         assert req(b,f'/api/spaces/{sid}')['space']['role']=='viewer'
-        def revenue(client,user,action,status=200,**fields):
-            return req(client,'/api/spaces/revenue',dict(id=sid,action=action,**fields),uid=user,status=status)
+        def revenue(client,user,action,http_status=200,**fields):
+            return req(client,'/api/spaces/revenue',dict(id=sid,action=action,**fields),uid=user,status=http_status)
         revenue(b,bid,'sprint',403)
         revenue(b,bid,'mission',403)
         revenue(c,cid,'sprint',403)
