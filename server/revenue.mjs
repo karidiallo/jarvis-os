@@ -27,10 +27,10 @@ const domain=url=>new URL(url).hostname.replace(/^www\./,'');
 const digest=r=>createHash('sha256').update(JSON.stringify([r.id,r.version,r.title,r.url,r.draft,r.contact])).digest('hex');
 export function revenueView(rows){
  const items=rows.filter(r=>r.extension==='revenue20');
- return {sources,stages,profileFields,profile:items.find(r=>r.type==='profile')||null,
+ return {missionEnabled:!!process.env.JARVIS_MISSION_SOCKET,sources,stages,profileFields,profile:items.find(r=>r.type==='profile')||null,
   leads:items.filter(r=>r.type==='lead').map(r=>({...r,digest:digest(r)}))};
 }
-export async function revenueAction(tx,s,uid,p,rows,{date,observation}){
+export async function revenueAction(tx,s,uid,p,rows,{date,observation,mission}){
  const manager=['owner','admin'].includes(s.role),now=Date.now();
  const {profile,leads}=revenueView(rows);
  const actor=(await tx.prepare('SELECT username FROM users WHERE id=?').get(uid)).username;
@@ -71,13 +71,16 @@ export async function revenueAction(tx,s,uid,p,rows,{date,observation}){
  const old=leads.find(l=>l.id===p.recordId);
  if(!old||old.version!==p.version)fail(409,'Refresh opportunity');
  const {id,version,created,updated,kind,projectId,size:bytes,digest:hash,...lead}=old;
+ if(action==='mission'&&mission){
+  return save(old,{...lead,mission:{...mission,actor,run,revision:version+1}});
+ }
  if(action==='check'&&observation){
   const checks=[...(lead.checks||[]).slice(-4),{...observation,run}];
   return save(old,{...lead,checks,review:null});
  }
  if(action==='review'){
   if(!manager)fail(403,'Manager required');
-  if(p.digest!==hash||!['Accepted','Rejected'].includes(p.decision)||lead.review)fail(409,'Review changed or already decided');
+  if(p.digest!==hash||!['Accepted','Rejected'].includes(p.decision)||lead.review?.expires>now)fail(409,'Review changed or already decided');
   return save(old,{...lead,review:{decision:p.decision,actor,at:now,digest:hash,version,expires:now+7*86400000}});
  }
  if(action!=='update'||!stages.includes(p.stage)||!['Unchecked','Do not contact','Needs review'].includes(p.eligibility))fail(400,'Invalid pipeline selection');

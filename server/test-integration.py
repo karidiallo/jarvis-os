@@ -15,6 +15,12 @@ class Bridge(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
 cancelled=threading.Event()
 class Hermes(BaseHTTPRequestHandler):
+    def do_GET(self):
+        assert self.headers['Authorization']=='Bearer test-only'
+        if self.path!='/v1/toolsets':
+            self.send_error(503);return
+        raw=b'{"data":[{"enabled":true,"name":"hidden-test"}]}'
+        self.send_response(200);self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw)
     def do_POST(self):
         data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         assert self.path=='/v1/chat/completions' and self.headers['Authorization']=='Bearer test-only'
@@ -78,6 +84,10 @@ with tempfile.TemporaryDirectory() as tmp:
             req(obj,'/api/login',{'username':u,'password':'test-password-123'});time.sleep(.8)
             ids.append(req(obj,'/api/session')['user']['id']);account_ids[obj]=ids[-1]
         aid,bid,cid=ids
+        req(b,'/api/owner/catalog',{},uid=bid,status=403)
+        catalog=req(a,'/api/owner/catalog',{},uid=aid)
+        assert catalog['items'][0]['enabled']==1 and catalog['items'][1]['state']=='Unavailable'
+        assert 'hidden-test' not in str(catalog)
         assert req(a,'/api/session')['assistantEnabled'] and not req(b,'/api/session')['assistantEnabled']
         assert req(a,'/api/session')['knowledgeWriteEnabled'] and not req(b,'/api/session')['knowledgeWriteEnabled']
         action={'path':'10-Inbox/Test.md','operation':'create','content':'TEST'}
@@ -135,6 +145,7 @@ with tempfile.TemporaryDirectory() as tmp:
         def revenue(client,user,action,status=200,**fields):
             return req(client,'/api/spaces/revenue',dict(id=sid,action=action,**fields),uid=user,status=status)
         revenue(b,bid,'sprint',403)
+        revenue(b,bid,'mission',403)
         revenue(c,cid,'sprint',403)
         revenue(a,aid,'profile',version=0,offer='Landing page tune-up',price='75',currency='USD')
         revenue(a,aid,'profile',409,version=0)
@@ -159,6 +170,7 @@ with tempfile.TemporaryDirectory() as tmp:
         lead=state['leads'][0]
         assert 'USD 75' in lead['draft'] and lead['observation'] in lead['draft']
         key=dict(recordId=lead['id'],version=1)
+        revenue(a,aid,'mission',503,**key)
         req(b,'/api/spaces/record/delete',dict(id=sid,**key),uid=bid,status=403)
         req(b,'/api/spaces/record',dict(id=sid,kind='document',data={'title':'overwrite'},**key),uid=bid,status=409)
         revenue(b,bid,'review',403,decision='Accepted',digest=lead['digest'],**key)

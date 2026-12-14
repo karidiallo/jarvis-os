@@ -3314,6 +3314,34 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
   tab='task';render();page.querySelector('form[data-space-form="record"] input')?.focus();
  }
  const revLabels={description:'About',markets:'Markets',customer:'Ideal customer',offer:'Offer',price:'Indicative price',currency:'Currency',sales:'Sales process',brand:'Brand guidelines',goals:'Goals'};
+ function missionCard(r,form,send){
+  const m=r.mission;
+  if(!detail.revenue.missionEnabled&&!m)return '';
+  return `<details class="sp186-card"><summary>Opportunity mission · ${m?m.completed+'/4 at last check':'Prepare checklist'}</summary>
+   <p>Hermes checks four milestones. Role names describe responsibilities. No agents run in the background.</p>
+   <p>Source requires a catalog check with a construction phrase in the past seven days. Qualification requires a qualified or later active stage.</p>
+   ${m?`<progress max="4" value="${m.completed}"></progress>
+    ${m.todos.map(t=>`<p>${t.status==='completed'?'✓':'○'} ${esc(t.content)}</p>`).join('')}
+    <small>Snapshot · ${esc(m.engine)} · @${esc(m.actor)} · ${new Date(m.at).toLocaleString()} · ${m.durationMs} ms<br>Mission ${esc(m.id)}<br>Run ${esc(m.run)}</small>
+    ${m.revision!==r.version?'<p>Lead changed. Refresh the checklist.</p>':''}`:''}
+   ${writable()&&detail.revenue.missionEnabled?form('mission',send('Run Hermes checklist'),r):''}
+   </details>`;
+ }
+ function connections(){
+  return `<details class="sp186-card"><summary>Connections & communication</summary>
+   <p>Mail delivery and inbox sync are unavailable here. Download recipient-free drafts for review. No sender, recipient or tracking is added.</p>
+   ${session.assistantEnabled?'<button data-sp="catalog">Verify my Hermes catalogs</button><p role="status" data-catalog></p>':''}
+   </details>`;
+ }
+ function draftFile(r){
+  // Fixed headers and base64 ensure pasted text can never become envelope fields.
+  const bytes=new TextEncoder().encode(r.draft.replace(/\r?\n/g,'\r\n'));
+  const body=btoa(String.fromCharCode(...bytes)).match(/.{1,76}/g).join('\r\n');
+  const message=['X-Unsent: 1','Subject: Website improvement suggestion','MIME-Version: 1.0',
+   'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',body,''].join('\r\n');
+  const a=document.createElement('a');a.download='review-'+r.id+'.eml';
+  a.href=URL.createObjectURL(new Blob([message],{type:'message/rfc822'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
  function revenuePanel(){
   const rev=detail.revenue;
   if(!rev)return '<p>Revenue tools unavailable on this server.</p>';
@@ -3345,7 +3373,7 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
     ${line('next','Next action',r.next)}${field('Follow up',input('due',r.due,'type="date"'))}</div>
     ${field('Notes & communication history',area('details',r.details,1500))}
     ${field('Email draft',area('draft',r.draft,2500))}${send('Save changes & reset review')}`,r):`<p>${esc(r.contact)} · ${esc(r.next)} · ${esc(r.due)} · ${esc(r.details)}</p>`;
-   const decision=manager()&&!r.review?form('review',`<input type="hidden" name="digest" value="${esc(r.digest)}">${field('Internal review of saved draft only',choice('decision',[['Rejected','Reject'],['Accepted','Accept copy']],''))}${send('Record decision')}`,r):'';
+   const decision=manager()&&needsReview(r)?form('review',`<input type="hidden" name="digest" value="${esc(r.digest)}">${field('Internal review of saved draft only',choice('decision',[['Rejected','Reject'],['Accepted','Accept copy']],''))}${send('Record decision')}`,r):'';
    return `<details class="sp186-card" data-lead="${esc(r.id)}"><summary>${esc(r.title)} · ${esc(r.stage)} · @${esc(r.owner)} · ${esc(review)}</summary>
     <p>${esc(r.offer)} · ${esc(r.price)} · ${esc(r.eligibility)}</p>
     <p>${esc(r.url)}<br>${esc(r.checked)} · ${esc(r.method)} · ${esc(r.confidence)}</p>
@@ -3353,11 +3381,13 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
     ${(r.checks||[]).map(c=>`<p>HTTPS GET · ${new Date(c.at).toLocaleString()} · ${c.ms} ms · ${esc(c.error||'HTTP '+c.status)}${c.scanned?'<br>HTML contains “under construction” · '+(c.notice?'Yes':'No')+' · Viewport tag detected · '+(c.viewport?'Yes':'No')+'<br>SHA-256 · '+esc(c.sha256):''}<br>Run · ${esc(c.run)}</p>`).join('')}
     ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
+    ${r.eligibility!=='Do not contact'?'<button data-sp="eml" data-id="'+esc(r.id)+'">Download unsent draft</button>':''}
+    ${missionCard(r,form,send)}
     ${writable()?'<button data-sp="handoff" data-id="'+esc(r.id)+'">Prepare or open shared task</button>':''}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
   }).join('');
-  return `<div class="rev20">${overview}${commandPanel()}${company}${tools}${leads.length?filters():''}${cards}</div>`;
+  return `<div class="rev20">${overview}${commandPanel()}${connections()}${company}${tools}${leads.length?filters():''}${cards}</div>`;
  }
  function exportLeads(){
   const keys=['title','url','checked','method','confidence','observation','suggestion','stage','owner','contact','eligibility','offer','price','next','due','draft'];
@@ -3378,6 +3408,19 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
   if(a==='select-private'){const key=b.dataset.key;if(!privateCompanies().some(c=>c.key===key)){render();error(Error('Company no longer available.'));return;}exit();window.JarvisCompanyNavigation?.open(key);return;}
   if(a==='manage-private'){exit();window.JarvisCompanyNavigation?.manage();return;}
   if(a==='refresh'||a==='select'){edit=null;run(async()=>{await load(a==='select'?Number(b.dataset.id):current,{select:a==='select'});if(a==='select'&&detail){enterSelected();}});return;}
+  if(a==='catalog'&&session.assistantEnabled){
+   const target=page.querySelector('[data-catalog]');
+   target.textContent='Checking…';
+   run(async()=>{
+    const result=await api('/api/owner/catalog',{});
+    target.textContent=new Date(result.checked).toLocaleString()+' · '+result.items.map(i=>i.name+' · '+i.state+(i.count!=null?' ('+i.count+')':'')).join(' · ');
+   });return;
+  }
+  if(a==='eml'){
+   const lead=detail.revenue.leads.find(r=>r.id===b.dataset.id);
+   if(lead&&lead.eligibility!=='Do not contact')draftFile(lead);
+   return;
+  }
   if(a==='brief'&&Object.hasOwn(topics,b.dataset.topic)){page.querySelector('[data-answer]').textContent=briefing(b.dataset.topic);return;}
   if(a==='report'){
    const link=document.createElement('a');link.download='company-review-'+date()+'.txt';
@@ -3401,6 +3444,10 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
     await load();
     const status=page.querySelector('[data-space-status]');
     if(status)status.textContent=result.created?result.created.length+' added · '+result.skipped+' duplicate domains skipped':'Saved · no message sent';
+    if(f.dataset.revenueOp==='mission'){
+     const card=Array.from(page.querySelectorAll('[data-lead]')).find(el=>el.dataset.lead===f.dataset.id);
+     if(card){card.open=true;const mission=card.querySelector('progress')?.closest('details');if(mission){mission.open=true;mission.scrollIntoView({block:'nearest'});}}
+    }
     return;
    }
    if(action==='rename'){await api('/api/spaces/rename',{id:current,name:p.name});await load();return;}
