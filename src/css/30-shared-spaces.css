@@ -184,7 +184,7 @@ html body.shared-desktop5 #sharedSpace186.rc5-space-panel:not([hidden]){
 @media(min-width:1500px){#sharedSpace186.rc5-space-panel .crm30-board{grid-auto-columns:minmax(165px,1fr)}}
 @media(max-width:900px){
  html body.shared-desktop5 #sharedSpace186.rc5-space-panel:not([hidden]){padding:12px!important}
- #sharedSpace186.rc5-space-panel .sp186-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:8px;padding-top:8px}
+ #sharedSpace186.rc5-space-panel .sp186-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:8px;padding-top:8px}
  #sharedSpace186.rc5-space-panel .sp186-side{display:none!important}
  #sharedSpace186.rc5-space-panel .sp31-mobile-tabs{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 12px;padding:0 0 8px}
  #sharedSpace186.rc5-space-panel .sp31-mobile-tabs button{flex:0 0 auto;min-height:44px;white-space:nowrap}
@@ -207,3 +207,6 @@ html body.shared-desktop5 #sharedSpace186.rc5-space-panel:not([hidden]){
  #sharedSpace186.rc5-space-panel .sp195-overview>form{flex-direction:column}
 }
 @media(prefers-reduced-motion:reduce){#sharedSpace186.rc5-space-panel *,#sharedSpace186.rc5-space-panel *::before,#sharedSpace186.rc5-space-panel *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* RC31.1: desktop uses one module navigation; mobile retains revenue tabs. */
+@media(min-width:901px){#sharedSpace186.rc5-space-panel .biz262-nav{display:none!important}}
