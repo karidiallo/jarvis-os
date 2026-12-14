@@ -3,7 +3,7 @@
  const page=document.createElement('section');page.id='sharedSpace186';page.hidden=true;page.setAttribute('aria-label','Business workspaces');document.body.append(page);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const label=v=>String(v||'').replace(/^./,s=>s.toUpperCase());
- let desktop=false,choosing=true;let list=[],current=null,detail=null,tab='project',busy=false,edit=null,focusFrom=null,seq=0;
+ let revenueView262='pipeline';const revenueViews262={pipeline:'CRM & Pipeline',research:'Research & Missions',campaigns:'Campaigns & Approvals',profile:'Company Profile',connections:'Connections & Inbox'};let desktop=false,choosing=true;let list=[],current=null,detail=null,tab='project',busy=false,edit=null,focusFrom=null,seq=0;
  const privateCompanies=()=>window.JarvisCompanyNavigation?.list()||[];
  const kinds={overview:'Overview',revenue:'Revenue',project:'Projects',task:'Tasks',document:'Documents',finance:'Finance',members:'Members'};
  const writable=()=>['owner','admin','editor'].includes(detail?.space.role),manager=()=>['owner','admin'].includes(detail?.space.role);
@@ -362,7 +362,10 @@ function linkedPanel(r){
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
   }).join('');
-  return `<div class="rev20">${overview}${commandPanel()}${connections()}${company}${tools}${leads.length?filters():''}${cards}</div>`;
+  const navigation='<div class="biz262-nav" aria-label="Revenue modules">'+Object.entries(revenueViews262).map(([k,n])=>'<button data-sp="revenue-view" data-view="'+k+'" '+(k===revenueView262?'aria-current="page"':'')+'>'+n+'</button>').join('')+'</div>';
+  const metrics='<div class="biz262-metrics">'+[['Opportunities',leads.length],['Follow-ups due',due.length],['Awaiting review',pending]].map(([n,v])=>'<div><small>'+n+'</small><strong>'+v+'</strong></div>').join('')+'</div>';
+  const sections='<div class="biz262-section" '+(revenueView262==='profile'?'':'hidden')+'>'+company+commandPanel()+'</div><div class="biz262-section" '+(['research','pipeline'].includes(revenueView262)?'':'hidden')+'>'+tools+'</div><div class="biz262-section" '+(revenueView262==='connections'?'':'hidden')+'>'+connections()+'</div>';
+  return '<div class="rev20 biz262-revenue">'+navigation+metrics+overview+sections+'<div class="biz262-leads"><h2>'+esc(revenueViews262[revenueView262])+'</h2>'+(leads.length?filters()+cards:'<p class="sp186-empty">No opportunities yet. Open Research & Missions to add a source or import reviewed catalog evidence.</p>')+'</div></div>';
  }
  function exportLeads(){
   const keys=['title','url','checked','method','confidence','observation','suggestion','stage','owner','contact','eligibility','offer','price','next','due','draft'];
@@ -419,7 +422,8 @@ function linkedPanel(r){
   }
   if(a==='handoff'){handoff(b.dataset.id);return;}
   if(a==='export-leads'&&detail?.revenue){exportLeads();return;}
-  if(a==='tab'){tab=b.dataset.tab;edit=null;render();return;}
+  if(a==='revenue-view'){if(Object.hasOwn(revenueViews262,b.dataset.view)){revenueView262=b.dataset.view;render();}return;}
+  if(a==='tab'){tab=b.dataset.tab;edit=null;if(tab==='revenue')revenueView262='pipeline';render();return;}
   if(a==='cancel'){edit=null;render();return;}
   if(a==='new'){edit={kind:tab};render();return;}
   if(a==='edit'){edit={...detail.records.find(r=>r.id===b.dataset.id)};render();return;}
@@ -454,7 +458,7 @@ function linkedPanel(r){
  // Reload on explicit refresh or space switch. Clear when returning to desktop.
  function exit(){if(busy)return;desktop=false;page.classList.remove('rc5-space-panel');close();window.JarvisBusinessDesktop5?.leave();}
  function choose(){if(busy)return;choosing=true;page.classList.remove('rc5-space-panel');page.hidden=false;document.body.classList.add('sp186-open');render();run(()=>load(current));}
- function module(k){if(busy||!desktop)return;if(k==='maps'){page.hidden=true;document.body.classList.remove('sp186-open');window.JarvisMindmaps4?.open(current);return;}if(!Object.hasOwn(kinds,k))return;tab=k;edit=null;choosing=false;page.classList.add('rc5-space-panel');page.hidden=false;document.body.classList.remove('sp186-open');render();run(()=>load(current));}
+ function module(k,view){if(busy||!desktop)return;if(k==='revenue')revenueView262=Object.hasOwn(revenueViews262,view)?view:'pipeline';if(k==='maps'){page.hidden=true;document.body.classList.remove('sp186-open');window.JarvisMindmaps4?.open(current);return;}if(!Object.hasOwn(kinds,k))return;tab=k;edit=null;choosing=false;page.classList.add('rc5-space-panel');page.hidden=false;document.body.classList.remove('sp186-open');render();run(()=>load(current));}
  async function reviewDraft(d){if(busy)throw Error('Wait for the current workspace operation');if(!d||!['shared_task','shared_project'].includes(d.kind)||!Number.isSafeInteger(d.spaceId))throw Error('Invalid shared draft');busy=true;try{const spaces=await api('/api/spaces'),selected=spaces.find(s=>s.id===d.spaceId);if(!selected||!['owner','admin','editor'].includes(selected.role))throw Error('No permission to create records in this workspace');const result=await api('/api/spaces/'+d.spaceId);if(!['owner','admin','editor'].includes(result.space.role))throw Error('No permission to create records in this workspace');if(d.projectId&&!result.records.some(r=>r.kind==='project'&&r.id===d.projectId))throw Error('The proposed project no longer exists in this workspace');if(d.assignee&&!result.members.some(m=>m.username===d.assignee))throw Error('The proposed assignee is not a workspace member');list=spaces;current=d.spaceId;detail=result;choosing=false;tab=d.kind==='shared_task'?'task':'project';edit={kind:tab,title:d.title,details:d.details||'',status:tab==='task'?'todo':'planned',...(tab==='task'?{due:d.due||'',projectId:d.projectId||'',assignee:d.assignee||''}:{})};window.JarvisAssistantUI?.closeChat();enterSelected();page.hidden=false;page.classList.add('rc5-space-panel');render();const status=page.querySelector('[data-space-status]');if(status)status.textContent='AI draft — review all fields and Save to create this record.';page.querySelector('form[data-space-form=record] input[name=title]')?.focus();}finally{busy=false;}}
  window.JarvisSharedSpaces={open,close,exit,choose,module,reviewDraft};
 
