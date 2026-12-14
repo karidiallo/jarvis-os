@@ -1,3 +1,4 @@
+import {drain} from './jobs.mjs';
 import {catalog} from './catalog.mjs';
 import {initiative} from './initiative.mjs';
 import {voiceRequest} from './voice.mjs';
@@ -114,4 +115,5 @@ if(process.env.JARVIS_REALTIME_URL){
  const {attachRealtime}=await import('./realtime.mjs');
  attachRealtime(server,{origins,authenticate:req=>sessionUser(tokenOf(req)),url:process.env.JARVIS_REALTIME_URL});
 }
+if(process.env.JARVIS_MISSION_SOCKET)void drain();
 server.requestTimeout=150000;server.headersTimeout=15000;server.listen(port,host,()=>console.log('JARVIS API listening'));
