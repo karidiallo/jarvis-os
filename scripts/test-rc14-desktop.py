@@ -7,7 +7,7 @@ html=(root/'index.html').read_text(encoding='utf-8').replace("const allowed=loca
 mock=r'''<script>
 window.testState={snapshot:{revision:0,entries:{}},calls:[],applied:0,record:null};
 window.fetch=async (url,options={})=>{const path=new URL(url).pathname,p=options.body?JSON.parse(options.body):{},s=testState;let code=200,out={ok:true};
-if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,bridge27:true,executive28:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
+if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,bridge27:true,executive28:true,team29:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
 else if(path==='/api/initiative'&&p.action==='agenda')out={day:'2026-12-14',zone:'UTC',open:2,due:1,dueMinutes:15,blocked:1,ready:[{title:'Write <img>',priority:'p1',estimate:15}],focus:null,gap:5,meetings:[{time:'10:00',title:'Review'}]};
 else if(path==='/api/snapshot'){s.snapshot={revision:p.revision+1,entries:p.entries};out={revision:s.snapshot.revision};}
 else if(path==='/api/spaces'||path==='/api/memories')out=[];
@@ -120,9 +120,15 @@ with sync_playwright() as p:
  def ask28(question):
   page.locator('#personalChat184 .pc184-form textarea').fill(question)
   page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+ ask28('Working hours 11:00 to 16:00')
+ page.get_by_role('button',name='Apply plan',exact=True).click()
+ page.wait_for_function("""() => JSON.parse(testState.snapshot.entries['human-sargulis-v1']).state.dailyOS4?.planning29?.all?.start===660""")
  ask28('Plan tomorrow')
  apply=page.get_by_role('button',name='Apply plan',exact=True)
  apply.wait_for()
+ page.locator('#personalChat184 details[open]').filter(has_text='11:00–11:15').last.wait_for()
+ ask28('Move the first block to 09:00')
+ page.get_by_text('That slot is unavailable.',exact=False).last.wait_for()
  ask28('Move the first block to 14:30')
  page.locator('#personalChat184 details[open]').filter(has_text='14:30').last.wait_for()
  apply.click()

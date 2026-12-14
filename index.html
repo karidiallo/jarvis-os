@@ -1719,22 +1719,77 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
    return a.getHours()*60+a.getMinutes()===start&&b-a===(end-start)*60000;
  }
  let pending28;
+ const days29=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+ const defaults29={start:540,end:1080,buffer:5,break:5,focus:60,capacity:480,priorities:12,style:'balanced'};
+ const stored29=()=>state.dailyOS4?.planning29||{};
+ function prefs29(date,profile=stored29()){
+   const weekday=days29[new Date(date+'T12:00:00').getDay()];
+   const p={...defaults29,...profile.all,...profile[weekday],...profile[date]};
+   if(!['start','end','buffer','break','focus','capacity','priorities'].every(k=>Number.isSafeInteger(p[k]))||p.start<0||p.end>1439||p.start>=p.end||p.buffer<0||p.break<0||p.focus<1||p.capacity<1||p.priorities<1)throw Error('Check planning hours or reset planning preferences.');
+   return p;
+ }
+ function time29(value){
+   const parts=value?.trim().match(/^(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?$/);
+   if(!parts||Number(parts[1])>(parts[3]?12:23)||parts[3]&&!Number(parts[1]))return NaN;
+   return (parts[3]?Number(parts[1])%12+(parts[3]==='pm'?12:0):Number(parts[1]))*60+Number(parts[2]||0);
+ }
+ function describe29(p){
+   return hhmm(p.start)+'–'+hhmm(p.end)+' · '+p.capacity+' min/day · '+p.priorities+' priorities · '+p.focus+' min focus · '+p.break+' min breaks · '+p.buffer+' min transitions · '+p.style;
+ }
+ function preferences29(q,conversation){
+   const old=stored29(),profile=structuredClone(old);
+   if(/^(?:show |what are )?(?:my )?planning (?:profile|preferences|settings)$/.test(q))return {content:'Your internal planner uses device local time. Date exceptions override weekdays, then general settings.',card:['Defaults · '+describe29(defaults29),...Object.entries(old).map(([k,v])=>k+' · '+Object.entries(v).map(([n,x])=>n+' '+(['start','end'].includes(n)?hhmm(x):x)).join(', ')),'Try “Working hours Monday 10:00 to 16:00” or “Set daily capacity to 240 minutes”.']};
+   let key='all',change={};
+   const range=q.match(/^(?:set |my )?(?:working hours|work hours|i work)(?: (?:on )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{4}-\d\d-\d\d))?(?: are| from)?\s+(.+?)\s*(?:to|until|[-–])\s*(.+)$/);
+   const before=q.match(/^(?:don't|do not|never) schedule (?:anything )?before (.+)$/);
+   const setting=q.match(/^(?:set |i prefer |i work best in |i only want )?(?:(focus|break|buffer|transition|daily capacity|priorities)(?: to)? )?(\d+|one|two|three|four|five)(?:[- ]minutes?)?(?: (blocks|breaks|buffer|major priorities)(?: each day)?)?$/);
+   if(range){key=range[1]||'all';change={start:time29(range[2]),end:time29(range[3])}}
+   else if(before)change.start=time29(before[1]);
+   else if(q==='i prefer working in the afternoon')change.start=780;
+   else if(q==='give me more time between meetings')change.buffer=(profile.all?.buffer??5)+5;
+   else if(setting&&(setting[1]||setting[3])){
+     const field=setting[1]||setting[3];
+     const k=({blocks:'focus',breaks:'break','major priorities':'priorities',transition:'buffer','daily capacity':'capacity'})[field]||field;
+     const n=Number(setting[2])||({one:1,two:2,three:3,four:4,five:5})[setting[2]];
+     if(!Number.isInteger(n)||n<1||n>({focus:240,break:90,capacity:960,buffer:90,priorities:12})[k])return {content:'Choose a smaller positive planning value.'};
+     change[k]=n;
+   }else if(/^set planning style to (balanced|deep|sales|admin|light)$/.test(q))change.style=q.split(' ').pop();
+   else if(q==='reset planning preferences')key='reset';
+   else return null;
+   if(key==='reset')for(const k of Object.keys(profile))delete profile[k];
+   else{
+     if(/^\d/.test(key)&&(!Number.isFinite(Date.parse(key))||!new Date(key).toISOString().startsWith(key)))return {content:'Use a valid YYYY-MM-DD date.'};
+     profile[key]={...profile[key],...change};
+     if(Object.keys(profile).length>64)return {content:'Reset old planning exceptions before adding more.'};
+     for(const k of ['all',...Object.keys(profile)]){
+       const p={...defaults29,...profile.all,...profile[days29[new Date(k+'T12:00:00').getDay()]],...profile[k]};
+       if(!(p.start>=0&&p.start<p.end&&p.end<1440&&p.buffer<=90))return {content:'Choose valid same-day hours and buffers of up to 90 minutes.'};
+     }
+   }
+   pending28={conversation,key:uid(),profile,session:window.JarvisSession,signature:signature28(),expires:Date.now()+900000};
+   return {content:'Review your planning preference change. Existing commitments stay in place.',proposal:pending28.key,card:[key==='reset'?'Restore defaults':key+' · '+Object.entries(change).map(([k,v])=>k+' '+(['start','end'].includes(k)?hhmm(v):v)).join(', '),'Today after approval · '+describe29(prefs29(d(),profile))]};
+ }
+
  const clear28=()=>{pending28=null};
  const personal28=()=>window.JarvisSession?.executive28&&window.JarvisSession.assistantEnabled&&!business103&&!scopeDepthS&&!window.JarvisBusinessDesktop5?.active();
- const signature28=()=>JSON.stringify([d(),Intl.DateTimeFormat().resolvedOptions().timeZone,state.tasks,state.events,state.life.Goals,state.dailyOS4?.plans]);
+ const signature28=()=>JSON.stringify([d(),Intl.DateTimeFormat().resolvedOptions().timeZone,state.tasks,state.events,state.life.Goals,state.dailyOS4?.plans,stored29()]);
  const date28=n=>new Date(Date.parse(d())+86400000*n).toISOString().slice(0,10);
  const available28=date=>{
    const now=new Date();
-   return date===d()?Math.max(540,Math.ceil((now.getHours()*60+now.getMinutes()+1)/5)*5):540;
+   return date===d()?Math.max(prefs29(date).start,Math.ceil((now.getHours()*60+now.getMinutes()+1)/5)*5):prefs29(date).start;
  };
  function slot28(task,date,blocks,from,until,exact,source){
+   const pref=prefs29(date);
+   until=Math.min(until,pref.end);
    if(state.events.some(e=>e.date===date&&!e.time))return null;
    let start=Math.max(from,available28(date));
    const busy=[...timeline(date).filter(s=>!(source===date&&s.task===task)),...blocks.filter(b=>b.date===date)].sort((a,b)=>a.start-b.start);
+   const work=busy.filter(b=>b.task);
+   if(work.length>=pref.priorities||work.reduce((n,b)=>n+b.end-b.start,0)+duration(task)>pref.capacity)return null;
    for(const b of busy){
      if(!Number.isFinite(b.start)||!Number.isFinite(b.end))return null;
-     if(start+duration(task)+5<=b.start)break;
-     start=Math.max(start,b.end+5);
+     if(start+duration(task)+Math.max(pref.buffer,duration(task)>=pref.focus?pref.break:0)<=b.start)break;
+     start=Math.max(start,b.end+Math.max(pref.buffer,b.task&&b.end-b.start>=pref.focus?pref.break:0));
    }
    const end=start+duration(task);
    if(exact&&start!==from||end>until||!validLocalBlock(start,end,date))return null;
@@ -1747,9 +1802,11 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
    return {content:first.remove?'Review removal of this time block. The task will stay in Today.':'I suggest '+nextAction(first.task)+' on '+first.date+' at '+hhmm(first.start)+'. Review '+blocks.length+' internal time block'+(blocks.length===1?'':'s')+' before saving.',
     proposal:pending28.key,card:[...blocks.map((b,i)=>(i+1)+'. '+b.date+' '+hhmm(b.start)+'–'+hhmm(b.end)+' · '+b.task.title+(b.source?' · '+(b.remove?'release':'move from')+' '+b.source+' '+b.task.blocks16[b.source]:'')+(b.task.due&&b.date>b.task.due?' · after deadline':'')),...notes]};
  }
- function propose28(text,conversation){
+ function propose28(text,conversation,intent=null){
    if(!personal28())return null;
    const q=text.trim().toLowerCase().replace(/^(?:hey )?jarvis[, ]+|[.!?]+$/g,'').replace(/^please /,'');
+   const preference=preferences29(q.replace(/’/g,"'"),conversation);
+   if(preference)return preference;
    const p=pending28;
    const saved=q.match(/^(show|list|move|remove|release) (?:my )?saved (?:time )?blocks?(?: (\d+))?(?: to (tomorrow|today|\d\d?:\d\d))?$/);
    if(saved){
@@ -1762,12 +1819,12 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      if(!remove&&(!dest||exact&&!/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(dest)))return {content:'Specify a time or a day.'};
      const date=exact?source:date28(dest==='tomorrow'?1:0);
      if(!remove&&(blocker(task)||complete(task)||task.startDate&&task.startDate>date||source!==date&&task.blocks16[date]))return {content:'This move conflicts with a dependency, date or existing block.'};
-     const b=remove?{task,date:source,start:minutes(time),end:minutes(time)+duration(task)}:slot28(task,date,[],exact?minutes(dest):540,1080,exact,source);
+     const b=remove?{task,date:source,start:minutes(time),end:minutes(time)+duration(task)}:slot28(task,date,[],exact?minutes(dest):0,1440,exact,source);
      if(!b)return {content:'No safe slot. The existing block is unchanged.'};
      return review28({blocks:[{...b,source,remove}],notes:['Internal Today planner · local time'],signature:signature28(),session:window.JarvisSession,conversation,expires:Date.now()+900000});
    }
    const edit=q.match(/^(move|remove|drop) (?:the )?(first|second|third|\d+) (?:task|block)(?: to (tomorrow|today|\d\d?:\d\d))?$/);
-   if(edit&&p&&p.conversation===conversation&&!p.blocks.some(b=>b.source)){
+   if(edit&&p?.blocks&&p.conversation===conversation&&!p.blocks.some(b=>b.source)){
      if(p.expires<Date.now()||p.signature!==signature28()){clear28();return {content:'Your schedule changed or the draft expired. Ask for a new plan.'}}
      const i=({first:1,second:2,third:3}[edit[2]]||Number(edit[2]))-1;
      const blocks=p.blocks.slice(),b=blocks[i];
@@ -1776,7 +1833,7 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      if(edit[1]==='move'){
        const dest=edit[3],exact=dest?.includes(':');
        if(!dest||exact&&!/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(dest))return {content:'Specify today, tomorrow or a time like 14:30.'};
-       const next=slot28(b.task,exact?b.date:date28(dest==='tomorrow'?1:0),blocks,exact?minutes(dest):540,1080,exact);
+       const next=slot28(b.task,exact?b.date:date28(dest==='tomorrow'?1:0),blocks,exact?minutes(dest):0,1440,exact);
        if(!next)return {content:'That slot is unavailable. The proposal is unchanged.'};
        blocks.splice(i,0,next);
      }
@@ -1784,20 +1841,26 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      return review28({...p,blocks});
    }
    const focus=/^(?:what should i focus on(?: right now)?|what(?:'s| is) the most important thing i can do today|i'm overwhelmed.*|what am i neglecting|what should i do (?:now|today))$/.test(q);
-   const hours=q.match(/\b(\d+|one|two|three|four) hours? available/);
-   if(!focus&&!hours&&!/^(?:plan|organize|schedule|time block|create time blocks for|help me (?:organize|plan)) (?:my |the |today's |my entire )?(?:day|afternoon|tasks|week|tomorrow|today|time blocks)(?: for (?:today|tomorrow)| this week| with low energy)?$/.test(q))return null;
+   const hours=q.match(/\b(\d+|one|two|three|four|five|six|seven|eight) hours?(?: available| today| left| tomorrow)/);
+   const stop=q.match(/(?:stop working|finish|stop) at ([\d:]+(?:\s*[ap]m)?)$/);
+   const reserve=q.match(/leave (?:me )?(\d+) minutes? free$/);
+   const temporary=/^(?:i (?:feel overwhelmed|didn't sleep well|can only do administrative work today|have enough energy for deep work|need to focus exclusively on sales)|give me a shorter afternoon)$/i.test(q);
+   if(stop&&!Number.isFinite(time29(stop[1])))return {content:'When do you need to finish?'};
+   const style=intent?.style&&intent.style!=='balanced'?intent.style:/exclusively on sales/.test(q)?'sales':/administrative/.test(q)?'admin':/deep work/.test(q)?'deep':prefs29(date28(Number(q.includes('tomorrow')))).style;
+   if(!focus&&!hours&&!temporary&&!stop&&!reserve&&!/^(?:plan|organize|schedule|time block|create time blocks for|help me (?:organize|plan)) (?:my |the |today's |my entire )?(?:day|afternoon|tasks|week|tomorrow|today|time blocks)(?: for (?:today|tomorrow)| this week| with low energy)?$/.test(q))return null;
    if(!Array.isArray(state.events)||!Array.isArray(state.tasks))return {content:'I cannot verify your internal calendar.'};
-   const week=/week/.test(q),low=/overwhelmed|low energy/.test(q),today=d();
-   const limit=hours?60*({one:1,two:2,three:3,four:4}[hours[1]]||Number(hours[1])):Infinity;
+   const week=/week/.test(q),low=style==='light'||/overwhelmed|low energy|sleep well/.test(q),today=d();
+   const limit=intent?.minutes|| (hours?60*({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8}[hours[1]]||Number(hours[1])):/shorter afternoon/.test(q)?120:Infinity);
    const open=personalTasks().filter(t=>!complete(t));
    const unlocked=t=>open.some(x=>x.after16===t.id);
    const goal=t=>state.life.Goals?.find(g=>g.id===t.goalId&&personal105(g));
    const reason=t=>t.due&&t.due<=today?'due '+t.due:unlocked(t)?'unlocks dependent work':goal(t)?'supports '+goal(t).title:t.priority==='p1'?'has the highest priority':low?'fits a low-energy session':'fits your available time';
-   const rank=t=>[t.due&&t.due<=today?0:1,unlocked(t)?0:1,t.priority==='p1'?0:1,goal(t)?0:1,low?duration(t):0,t.due||'9999',t.priority||'p3',duration(t)];
+   const aligned=t=>style==='sales'?/sales|lead|prospect|revenue|customer|follow.up|crm/i.test(t.title):style==='admin'?/admin|invoice|email|inbox|paperwork|expense|receipt/i.test(t.title):style==='deep'?duration(t)>=40:false;
+   const rank=t=>[t.due&&t.due<=today?0:1,aligned(t)?0:1,unlocked(t)?0:1,t.priority==='p1'?0:1,goal(t)?0:1,low?duration(t):0,t.due||'9999',t.priority||'p3',duration(t)];
    const tasks=open.filter(t=>!blocker(t)).sort((a,b)=>{
      const x=rank(a),y=rank(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i]?-1:1;return 0;
    });
-   const notes=['Today planner · device local time · 09:00–18:00 assumed · 5 min transitions. Untimed events reserve the day. Missing end or estimate assumes 30 min. External calendars not checked.'];
+   const notes=['Today planner · device local time. Defaults apply unless overridden. Untimed events reserve the day. Missing duration assumes 30 min. External calendars not checked.'];
    const blocks=[];
    const dates=Array.from({length:week?7:1},(_,i)=>date28(i+Number(q.includes('tomorrow'))));
    const scheduled=t=>Object.keys(t.blocks16||{}).some(date=>date>=today&&t.blocks16[date]);
@@ -1806,15 +1869,20 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      if(active)return {content:'Continue '+nextAction(active.task)+'. It is already scheduled until '+hhmm(active.end)+'.'};
    }
    for(const date of dates){
-     const from=Math.max(available28(date),q.includes('afternoon')?780:540);
-     const until=Math.min(1080,from+limit);
+     const from=Math.max(intent?.start||0,available28(date),q.includes('afternoon')?780:540);
+     const pref=prefs29(date);
+     const until=Math.min(intent?.end||1440,stop?time29(stop[1]):pref.end,pref.end,from+limit)-Number(reserve?.[1]||0);
+     notes.push(date+' · '+describe29({...pref,style,start:from,end:until}));
+     if(until<=from)continue;
      for(const task of tasks){
+       if((/exclusively on sales|only do administrative/.test(q)&&!aligned(task))||low&&duration(task)>45)continue;
        if(blocks.length>=(focus||low?1:12)||scheduled(task)||blocks.some(b=>b.task===task)||task.startDate&&task.startDate>date)continue;
        const block=slot28(task,date,blocks,from,until,false);
        if(block)blocks.push(block);
      }
    }
    const waiting=open.filter(t=>!scheduled(t)&&!blocks.some(b=>b.task===t));
+   if(open.some(t=>/^research |^investigate /i.test(t.title)))notes.push('Ask “What can I delegate?” to review a public source search. Reserve personal time to check the results.');
    notes.push(...waiting.slice(0,5).map(t=>'Deferred · '+t.title+' · '+(blocker(t)||'outside this plan')));
    if(!blocks.length)return {content:open.length?'No new task fits this window. Check existing blocks and dependencies or try another day.':'No open one-off tasks. What outcome do you want to work toward?',card:notes};
    const t=blocks[0].task;
@@ -1829,8 +1897,14 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
    if(!apply){clear28();return 'Discarded.'}
    await window.JarvisPreviewStorage.flush();
    if(p!==pending28||!personal28()||window.JarvisSession!==p.session||Date.now()>p.expires||signature28()!==p.signature||
-      p.blocks.some(b=>!personalTasks().includes(b.task)||!b.remove&&!slot28(b.task,b.date,p.blocks.filter(x=>x!==b),b.start,1080,true,b.source)))return 'Schedule changed or draft expired. Request a new plan.';
+      p.blocks?.some(b=>!personalTasks().includes(b.task)||!b.remove&&!slot28(b.task,b.date,p.blocks.filter(x=>x!==b),b.start,1440,true,b.source)))return 'Schedule changed or draft expired. Request a new plan.';
    clear28();
+   if(p.profile){
+     data().planning29=p.profile;persist();
+     if(!storageOK)return 'Storage error. Check planning preferences.';
+     try{await window.JarvisPreviewStorage.flush()}catch{return 'Local settings only. Account sync failed.'}
+     return 'Planning preferences saved.';
+   }
    for(const b of p.blocks){
      if(b.source)delete b.task.blocks16[b.source];
      if(b.remove)continue;
@@ -3270,6 +3344,52 @@ const chatKey='jarvis-assistant-history-v1';let projects=[];try{const v=JSON.par
 function selectChat(s){projectFilter=projects.some(p=>p.id===s.projectId)?s.projectId:"all";if(projectFilter!=="all")expanded.add(projectFilter);if(current){current.draft=editing?.session===current?editing.draft:input.value;}current=s;input.value=s.draft||'';editing=null;if(isCompact()){history.hidden=true;root.querySelector('[data-pc=history]').setAttribute('aria-expanded','false')}render();}
 function newChat(){if(sessions.length>=20){const index=sessions.findLastIndex(s=>s!==activeSession&&s!==current&&!s.messages.length&&!s.draft);if(index>=0)sessions.splice(index,1);else{note.textContent='Conversation limit reached. Delete an old conversation first.';return;}}const s={id:globalThis.crypto?.randomUUID?.()||String(Date.now()),messages:[],lastActiveAt:Date.now(),projectId:projects.some(p=>p.id===projectFilter)?projectFilter:null};sessions.unshift(s);selectChat(s);}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;}
+const teamReceipts29=new WeakMap();
+function teamIntent29(text){
+ if(!window.JarvisSession?.team29)return null;
+ const q=text.trim().replace(/^(?:hey )?jarvis[, ]+/i,'');
+ if(/^(?:which (?:of my )?tasks can (?:your|the) (?:ai )?team handle|what can i delegate|suggest delegation)[?.!]*$/i.test(q))return {action:'delegate'};
+ if(/^(?:(?:show|check|review|stop|cancel|open) )?(?:(?:my|our|the) )?(?:ai team|workforce|team status|specialist missions?|team missions?|latest team run|scout's latest results)|^show me what the ai team/i.test(q))return {action:'status'};
+ if(/^(?:(?:ask|have|tell|give|assign|delegate to) )?(?:marlon|leo|scout|jackie|omega(?: prime)?)\b|^(?:delegate|launch mission|research topic)\b/i.test(q))return {action:'preview',question:q};
+ return null;
+}
+async function teamRequest29(space,p){
+ const session=window.JarvisSession;
+ if(!session?.team29||(window.JarvisBusinessDesktop5?.space()||0)!==space)throw Error('Select the original workspace.');
+ if(!space)await window.JarvisPreviewStorage.flush();
+ const response=await session.fetch('/api/team',{method:'POST',body:JSON.stringify({...p,space}),signal:AbortSignal.timeout(12000)});
+ const result=await response.json();
+ if(session!==window.JarvisSession||(window.JarvisBusinessDesktop5?.space()||0)!==space)throw Error('Workspace changed.');
+ if(!response.ok)throw Error(result.error||'Team unavailable');
+ return result;
+}
+function teamPanel29(out,result,space,valid){
+ const area=document.createElement('div');out.append(area);
+ const draw=r=>{
+  area.replaceChildren();
+  const report=document.createElement('p');report.style.whiteSpace='pre-wrap';
+  report.textContent=[r.summary,...r.rows].join('\n');area.append(report);
+  const control=(name,payload)=>area.append(button(name,async()=>{
+   if(!valid()||!area.isConnected)return;
+   try{
+    const next=await teamRequest29(space,payload);
+    if(valid()&&area.isConnected)draw(next);
+   }catch(e){if(valid())report.textContent=e.message}
+  }));
+  if(r.proposal)control('Approve and queue',{action:'start',proposal:r.proposal});
+  if(r.control)control(r.control==='cancel'?'Cancel run':'Mark reviewed',{action:r.control,run:r.artifact.run});
+  control('Refresh team status',{action:'status'});
+  for(const run of r.runs||[])if(run!==r.artifact?.run)control('Open '+run.slice(0,8),{action:'status',run});
+  if(r.artifact)area.append(button('Download receipt',()=>{
+    if(!valid())return;
+    const a=document.createElement('a');a.download='mission-'+r.artifact.run+'.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(r.artifact,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }));
+ };
+ draw(result);
+}
+window.JarvisTeam29={intent:teamIntent29,request:teamRequest29,panel:teamPanel29};
+
 // Restricted Markdown renderer: no raw HTML, scripts or unsafe URLs from model output.
 function inline(parent,source){for(const chunk of source.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|\*[^*\n]+\*)/g)){let el;const link=/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(chunk);if(link){try{const u=new URL(link[2]);if(!['http:','https:'].includes(u.protocol))throw Error();el=document.createElement('a');el.href=u.href;el.target='_blank';el.rel='noopener noreferrer';el.textContent=link[1]}catch{el=document.createTextNode(chunk)}}else if(chunk.startsWith('**')&&chunk.endsWith('**')&&chunk.length>4){el=document.createElement('strong');el.textContent=chunk.slice(2,-2)}else if(chunk.startsWith('`')&&chunk.endsWith('`')&&chunk.length>2){el=document.createElement('code');el.textContent=chunk.slice(1,-1)}else if(chunk.startsWith('*')&&chunk.endsWith('*')&&chunk.length>2){el=document.createElement('em');el.textContent=chunk.slice(1,-1)}else el=document.createTextNode(chunk);parent.append(el)}}
 function format(el,text){const lines=text.replace(/\r\n/g,'\n').split('\n');const add=(tag,content,parent=el)=>{const n=document.createElement(tag);inline(n,content);parent.append(n);return n};const checkItem=(list,value)=>{const match=/^\[([ xX])\]\s+(.*)$/.exec(value);const li=add('li',match?match[2]:value,list);if(match){li.className='pc184-check';const c=document.createElement('input');c.type='checkbox';c.checked=match[1]!==' ';c.disabled=true;li.prepend(c);}};const cells=line=>line.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());for(let i=0;i<lines.length;i++){const line=lines[i];if(/^\s*```/.test(line)){const code=[];while(++i<lines.length&&!/^\s*```/.test(lines[i]))code.push(lines[i]);const pre=document.createElement('pre'),n=document.createElement('code');n.textContent=code.join('\n');pre.append(n);const wrap=document.createElement('div');wrap.className='pc184-codewrap';const copy=button('Copy code',()=>navigator.clipboard?.writeText(n.textContent).catch(()=>{}));copy.className='pc184-codecopy';wrap.append(copy,pre);el.append(wrap);continue;}if(line.includes('|')&&i+1<lines.length&&/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1])){const wrap=document.createElement('div'),table=document.createElement('table'),head=document.createElement('thead'),row=document.createElement('tr');wrap.className='pc184-table';for(const c of cells(line))add('th',c,row);head.append(row);table.append(head);const tbody=document.createElement('tbody');i+=2;while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')){const tr=document.createElement('tr');for(const c of cells(lines[i]))add('td',c,tr);tbody.append(tr);i++;}i--;table.append(tbody);wrap.append(table);el.append(wrap);continue;}const h=/^(#{1,6}) (.*)$/.exec(line);if(h){add(h[1].length<=2?'h2':'h3',h[2]).className='pc184-heading';continue}const item=/^\s*([-*+] |\d+\. )(.*)$/.exec(line);if(item){const ordered=/^\d/.test(item[1]),list=document.createElement(ordered?'ol':'ul');checkItem(list,item[2]);while(i+1<lines.length){const next=/^\s*([-*+] |\d+\. )(.*)$/.exec(lines[i+1]);if(!next||/^\d/.test(next[1])!==ordered)break;i++;checkItem(list,next[2]);}el.append(list);continue;}if(/^> ?/.test(line)){add('blockquote',line.replace(/^> ?/,''));continue;}if(line.trim()==='---'){el.append(document.createElement('hr'));continue;}if(line.trim())add('p',line);}}
@@ -3379,6 +3499,10 @@ function planActions(el,plan){
  el.append(list);
 }
 function render(){root.querySelector(".ws14-current").textContent=projects.find(p=>p.id===current.projectId)?.name||"Personal workspace";const near=log.scrollHeight-log.scrollTop-log.clientHeight<100;log.replaceChildren();empty.hidden=current.messages.length>0;for(const [i,m] of current.messages.entries()){const el=document.createElement('div');el.className='pc184-message '+m.role;const content=document.createElement('div');content.className='pc184-content';const proposal=m.role==='assistant'&&!m.state?window.JarvisContextUI?.parseDraft(m.content):null;if(m.role==='assistant'&&m.state!=='streaming')format(content,proposal?proposal.text:m.content||'');else content.textContent=m.content||'Thinking…';el.append(content);
+if(!m.state&&teamReceipts29.has(m)){
+ const conversation=current.id;
+ teamPanel29(el,teamReceipts29.get(m),0,()=>current.id===conversation&&!window.JarvisBusinessDesktop5?.active());
+}
 if(!m.state&&window.JarvisPlan28?.active(m.proposal28)){
  const group=document.createElement('div'),conversation=current.id;
  for(const [label,apply] of [['Apply plan',true],['Discard plan',false]])group.append(button(label,async()=>{
@@ -3466,7 +3590,22 @@ const voiceManager=window.createVoice17(voice,{
 function openVoice(){if(!document.body.classList.contains('entry-locked001')){if(!root.hidden)closeChat();voiceManager.open()}}
 function closeVoice(){voiceManager.close()}
 async function send(raw,spoken=false,target=current,fromQueue=false,retry=false,onVoiceDelta){const text=raw.trim();if(!text||!adapter)return;if(busy){if(!queued){queued={session:target,text,spoken};if(current===target){input.value='';target.draft='';}root.querySelector('.pc184-state').textContent='Message queued';render();}return;}if(editing?.session===target){if(!confirm('Replace this message and later replies?'))return;target.messages.splice(editing.index);editing=null;}busy=true;const runStarted=Date.now();activeSession=target;root.querySelector('.pc184-state').textContent='Preparing request…';const session=target;session.lastActiveAt=Date.now();session.messages.push({role:'user',content:text});if(current===session&&!fromQueue){input.value='';session.draft='';}const reply={role:'assistant',content:'',state:'streaming'};let lastSave=Date.now();session.messages.push(reply);persist();render();controller=new AbortController();const signal=controller.signal;let progressLabel='Preparing request…';const progressTimer=setInterval(()=>{if(busy)root.querySelector('.pc184-state').textContent=(queued?'Message queued · ':'')+progressLabel+' · '+Math.floor((Date.now()-runStarted)/1000)+'s'},1000);const timer=!session.id.startsWith('academy-')&&!retry&&window.JarvisSession?.bridge27&&window.JarvisTimer27&&/^(?:(?:hey )?jarvis[, ]+)?(?:please )?(?:(start|stop) (?:my |the )?(?:timer|time tracker)|how long have i been working|(?:what's |what is )?(?:my )?timer status)[.!?]*$/i.exec(text);
-const plan=!session.id.startsWith('academy-')&&taskPlan(text);try{const suggestion=!plan&&!timer&&!session.id.startsWith('academy-')&&window.JarvisPlan28?.propose(text,session.id);const result=suggestion?suggestion:timer?{content:await window.JarvisTimer27(timer[1]?.toLowerCase()||'status')}:plan?{content:taskPlanText(plan)}:await adapter.send({question:text,trace:onVoiceDelta?.trace||window.JarvisSession.trace27(),onTiming:onVoiceDelta?.timing,conversationId:session.id,mode:root.querySelector('.pc184-mode').value,messages:session.messages.slice(0,-1).filter(m=>m.content&&m.state!=='error'&&!/^(?:\/plan(?:\s|$)|plan my day:)/i.test(m.content)&&!m.content.startsWith('Personal plan · ')).slice(-40).reduceRight((out,m)=>{const count=out.reduce((n,x)=>n+x.content.length,0);if(count+m.content.length<=79000)out.unshift({role:m.role,content:spoken&&m===session.messages.at(-2)?spoken+'\n'+m.content:m.content});return out},[]),signal,onDelta(delta){reply.content+=delta;onVoiceDelta?.(delta);if(Date.now()-lastSave>2000){lastSave=Date.now();persist()}if(current===session){const el=log.lastElementChild?.querySelector('.pc184-content');const near=log.scrollHeight-log.scrollTop-log.clientHeight<100;if(el)el.textContent=reply.content;if(near)log.scrollTop=log.scrollHeight;}},onStatus(message){progressLabel=message;root.querySelector('.pc184-state').textContent=queued?'Message queued · '+message:message}});if(typeof result?.content!=='string'||!result.content.trim())throw Error('Empty response');reply.content=result.content;if(result.proposal)reply.proposal28=result.proposal;if(result.card?.length)reply.card=result.card;if(result.sources?.length)reply.sources=result.sources;delete reply.state;
+const plan=!session.id.startsWith('academy-')&&taskPlan(text);try{const command=!session.id.startsWith('academy-')&&teamIntent29(text);const teamResult=command&&await teamRequest29(0,command);
+if(teamResult)teamReceipts29.set(reply,teamResult);
+let suggestion=teamResult?{content:teamResult.summary}:!plan&&!timer&&!session.id.startsWith('academy-')&&window.JarvisPlan28?.propose(text,session.id);
+if(!suggestion&&!timer&&!plan&&window.JarvisSession?.team29&&!session.id.startsWith('academy-')&&text.length<=600&&
+ /\b(?:plan|schedule|replan|organize|fit|arrange|block out|make time|carve out)\b/i.test(text)&&
+ /\b(?:my day|my week|my tasks|tomorrow|afternoon|morning|today|hours?|minutes?)\b/i.test(text)&&
+ !/\b(?:explain|why|strategy|business|company|campaign|project|launch|analy[sz]e|compare|website)\b/i.test(text)){
+ const account=window.JarvisSession;
+ const r=await account.fetch('/api/plan-intent',{method:'POST',body:JSON.stringify({question:text}),signal});
+ if(!r.ok||account!==window.JarvisSession||window.JarvisBusinessDesktop5?.active())throw Error('Scheduling interpretation unavailable.');
+ const hint=await r.json();
+ if(signal?.aborted)throw signal.reason;
+ suggestion=hint.period==='clarify'?{content:'Which day and working hours should I use?'}:window.JarvisPlan28.propose('plan '+hint.period,session.id,hint);
+ if(!suggestion)throw Error('Return to Personal View to plan.');
+}
+const result=suggestion?suggestion:timer?{content:await window.JarvisTimer27(timer[1]?.toLowerCase()||'status')}:plan?{content:taskPlanText(plan)}:await adapter.send({question:text,trace:onVoiceDelta?.trace||window.JarvisSession.trace27(),onTiming:onVoiceDelta?.timing,conversationId:session.id,mode:root.querySelector('.pc184-mode').value,messages:session.messages.slice(0,-1).filter(m=>m.content&&m.state!=='error'&&!/^(?:\/plan(?:\s|$)|plan my day:)/i.test(m.content)&&!m.content.startsWith('Personal plan · ')).slice(-40).reduceRight((out,m)=>{const count=out.reduce((n,x)=>n+x.content.length,0);if(count+m.content.length<=79000)out.unshift({role:m.role,content:spoken&&m===session.messages.at(-2)?spoken+'\n'+m.content:m.content});return out},[]),signal,onDelta(delta){reply.content+=delta;onVoiceDelta?.(delta);if(Date.now()-lastSave>2000){lastSave=Date.now();persist()}if(current===session){const el=log.lastElementChild?.querySelector('.pc184-content');const near=log.scrollHeight-log.scrollTop-log.clientHeight<100;if(el)el.textContent=reply.content;if(near)log.scrollTop=log.scrollHeight;}},onStatus(message){progressLabel=message;root.querySelector('.pc184-state').textContent=queued?'Message queued · '+message:message}});if(typeof result?.content!=='string'||!result.content.trim())throw Error('Empty response');reply.content=result.content;if(result.proposal)reply.proposal28=result.proposal;if(result.card?.length)reply.card=result.card;if(result.sources?.length)reply.sources=result.sources;delete reply.state;
 if(!plan&&!retry&&!session.id.startsWith('academy-')&&!window.JarvisContextUI?.parseDraft(reply.content))window.JarvisContextUI?.candidate(text,session.projectId);
 if(spoken)return reply;}catch(e){reply.state=signal.aborted?'stopped':'error';reply.error=String(e.message||'Unable to connect to JARVIS.').slice(0,250);if(spoken)throw e;}finally{clearInterval(progressTimer);if(queued&&!reply.state&&!signal.aborted){const remaining=Math.max(0,1250-(Date.now()-runStarted));if(remaining)await new Promise(r=>setTimeout(r,remaining));}const next=queued;queued=null;busy=false;activeSession=null;controller=null;root.querySelector('.pc184-state').textContent='Ready';if(next&&(reply.state||signal.aborted)){next.session.draft=[next.text,next.session===current?input.value:next.session.draft].filter(Boolean).join('\n');if(next.session===current)input.value=next.session.draft;root.querySelector('.pc184-state').textContent='Queued message returned to draft';}persist();render();if(next&&!reply.state&&!signal.aborted&&sessions.includes(next.session))send(next.text,next.spoken,next.session,true);}}
 
@@ -3859,7 +3998,7 @@ function linkedPanel(r){
   const csv=[keys,...detail.revenue.leads.map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='opportunities.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  }
- function overview195(){const rows=detail.records, tasks=rows.filter(r=>r.kind==='task'&&r.status!=='done'),projects=rows.filter(r=>r.kind==='project'&&r.status==='active'),docs=rows.filter(r=>r.kind==='document'&&!r.details?.startsWith('JARVIS_MINDMAP_V1\n')),today=date(),overdue=tasks.filter(r=>r.due&&r.due<today),ordered=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));const metrics=[['Open tasks',tasks.length,'task','tasks'],['Active projects',projects.length,'project','layers'],['Overdue',overdue.length,'task','tasks'],['Members',detail.members.length,'members','leads']];return `<div class="sp195-overview"><div class="sp195-kicker">BUSINESS / COMMAND</div>${session.bridge27?'<form data-space-form="brief"><input name="question" aria-label="Ask this company" placeholder="Start setup · Ask about sales, tasks or finance" required maxlength="600"><button>Ask JARVIS</button></form><div data-answer role="status" style="white-space:pre-wrap"></div>':''}${radar()}<div class="sp195-metrics">${metrics.map(([n,v,k,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><small>${n}</small><strong>${v}</strong></button>`).join('')}</div><div class="sp195-block"><div class="sp186-row"><h2>Next actions</h2>${detail.revenue?'<button data-sp="tab" data-tab="revenue">Revenue · '+detail.revenue.leads.length+'</button>':''}<span class="sp186-grow"></span><button data-sp="tab" data-tab="task">All tasks ↗</button></div>${ordered.slice(0,5).map(t=>`<div class="sp195-task"><div><strong>${esc(t.title)}</strong><small>${esc([t.due?'Due '+t.due:'No due date',t.assignee?'@'+t.assignee:'Unassigned'].join(' · '))}</small></div>${t.due&&t.due<today?'<span class="sp195-overdue">Overdue</span>':''}</div>`).join('')||'<p class="sp186-empty">No open tasks. Start by adding a task.</p>'}</div><div class="sp195-block"><h2>Workspace modules</h2><div class="sp195-links">${[['project','Projects',projects.length+' active','layers'],['task','Tasks',tasks.length+' open','tasks'],['document','Documents',docs.length+' records','building'],['finance','Finance','Ledger','building'],['members','Team',detail.members.length+' members','leads']].map(([k,n,m,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><div><strong>${n}</strong><small>${m}</small></div>↗</button>`).join('')}<button data-sp="maps"><span>${hqIcon('layers')}</span><div><strong>Mindmaps</strong><small>Workspace knowledge</small></div>↗</button></div></div></div>`;}
+ function overview195(){const rows=detail.records, tasks=rows.filter(r=>r.kind==='task'&&r.status!=='done'),projects=rows.filter(r=>r.kind==='project'&&r.status==='active'),docs=rows.filter(r=>r.kind==='document'&&!r.details?.startsWith('JARVIS_MINDMAP_V1\n')),today=date(),overdue=tasks.filter(r=>r.due&&r.due<today),ordered=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));const metrics=[['Open tasks',tasks.length,'task','tasks'],['Active projects',projects.length,'project','layers'],['Overdue',overdue.length,'task','tasks'],['Members',detail.members.length,'members','leads']];return `<div class="sp195-overview"><div class="sp195-kicker">BUSINESS / COMMAND</div>${session.bridge27?'<form data-space-form="brief"><input name="question" aria-label="Ask this company" placeholder="Start setup · Resume setup · AI team · Ask LEO" required maxlength="600"><button>Ask JARVIS</button></form><div data-answer role="status" style="white-space:pre-wrap"></div>':''}${radar()}<div class="sp195-metrics">${metrics.map(([n,v,k,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><small>${n}</small><strong>${v}</strong></button>`).join('')}</div><div class="sp195-block"><div class="sp186-row"><h2>Next actions</h2>${detail.revenue?'<button data-sp="tab" data-tab="revenue">Revenue · '+detail.revenue.leads.length+'</button>':''}<span class="sp186-grow"></span><button data-sp="tab" data-tab="task">All tasks ↗</button></div>${ordered.slice(0,5).map(t=>`<div class="sp195-task"><div><strong>${esc(t.title)}</strong><small>${esc([t.due?'Due '+t.due:'No due date',t.assignee?'@'+t.assignee:'Unassigned'].join(' · '))}</small></div>${t.due&&t.due<today?'<span class="sp195-overdue">Overdue</span>':''}</div>`).join('')||'<p class="sp186-empty">No open tasks. Start by adding a task.</p>'}</div><div class="sp195-block"><h2>Workspace modules</h2><div class="sp195-links">${[['project','Projects',projects.length+' active','layers'],['task','Tasks',tasks.length+' open','tasks'],['document','Documents',docs.length+' records','building'],['finance','Finance','Ledger','building'],['members','Team',detail.members.length+' members','leads']].map(([k,n,m,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><div><strong>${n}</strong><small>${m}</small></div>↗</button>`).join('')}<button data-sp="maps"><span>${hqIcon('layers')}</span><div><strong>Mindmaps</strong><small>Workspace knowledge</small></div>↗</button></div></div></div>`;}
  function render(){page.classList.toggle('rc6-picker',choosing);if(choosing){const companies=privateCompanies();page.innerHTML=`<div class="sp186-head hq194-nav"><button data-sp="close" aria-label="Return to desktop">${hqIcon('back')}</button><strong>JARVIS <span>/</span> BUSINESS COMMAND</strong><span class="sp186-grow"></span><button data-sp="refresh">${hqIcon('refresh')} Refresh</button></div><div class="rc6-picker-body rc193-hq hq194"><div class="hq194-hero"><span class="hq194-emblem">${hqIcon('mark')}</span><h1>Business Headquarters</h1><p>Your business and workspace command center. Manage companies, track priorities and collaborate with your team.</p><i aria-hidden="true"></i></div><div data-space-status role="status" aria-live="polite"></div><div class="rc193-metrics hq194-metrics" aria-label="Private portfolio summary">${hqMetric('Private companies',companies.length,'building')}${hqMetric('Open private tasks',companies.reduce((n,c)=>n+c.tasks,0),'tasks')}${hqMetric('Active private leads',companies.reduce((n,c)=>n+c.leads,0),'leads')}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('building')}</span><div class="hq194-panel-copy"><h2>Private companies</h2><p>Your private companies are only visible to you.</p></div><button data-sp="manage-private">${hqIcon('settings')} Manage companies</button></div>${companies.length?`<div class="hq194-grid">${companies.map(c=>hqCompany(c.name,'Private · '+c.tasks+' open tasks · '+c.leads+' active leads','data-sp="select-private" data-key="'+esc(c.key)+'"',c.selected,'building')).join('')}</div><button data-sp="manage-private" class="hq194-add">${hqIcon('plus')} Add private company</button>`:`<div class="hq194-empty"><div class="hq194-art" aria-hidden="true"><i></i><i></i><span>${hqIcon('building')}</span></div><div><h3>No private companies yet</h3><p>Create a private company to organize tasks, leads and projects in a dedicated space.</p><button class="hq194-cta" data-sp="manage-private">${hqIcon('plus')} Add private company</button></div></div>`}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('leads')}</span><div class="hq194-panel-copy"><h2>Shared workspaces</h2><p>Collaborate with your team across shared workspaces.</p></div><span class="hq194-count">${list.length} AVAILABLE</span></div><div class="hq194-grid">${list.map(s=>hqCompany(s.name,'Shared workspace · '+label(s.role),'data-sp="select" data-id="'+esc(s.id)+'"',current===s.id,'layers')).join('')||'<p class="hq194-muted">No shared workspaces available.</p>'}</div><form class="hq194-create" data-space-form="create"><span class="hq194-icon">${hqIcon('layers')}</span><div class="hq194-panel-copy"><h3>Create shared workspace</h3><p>A dedicated space for your team.</p></div><label class="hq194-input"><span class="hq194-sr">Workspace name</span>${input('name','','required maxlength="80" placeholder="Workspace name"')}</label><button class="primary hq194-cta" type="submit">${hqIcon('plus')} Create workspace</button></form></div></div>`;return;}page.innerHTML=`<div class="sp186-head"><button data-sp="close" aria-label="Return to desktop">←</button><strong>Business spaces</strong><span class="sp186-grow"></span>${detail?'<button data-sp="enter">Open business desktop</button><button data-sp="maps">Mindmaps</button>':''}<button data-sp="refresh">Refresh</button></div><div class="sp186-layout"><aside class="sp186-side"><small>WORKSPACES</small>${list.map(s=>`<button class="sp186-space ${current===s.id?'on':''}" data-sp="select" data-id="${s.id}"><span>${esc(s.name)}</span><small>${label(s.role)}</small></button>`).join('')||'<p>No business spaces yet.</p>'}<form data-space-form="create">${field('New workspace',input('name','','required maxlength="80" placeholder="Business name"'))}<button class="primary" type="submit">Create private space</button></form><button data-sp="private">Private business desktop ↗</button></aside><main class="sp186-main"><div data-space-status role="status" aria-live="polite"></div>${detail?`<div class="sp186-row"><h1>${esc(detail.space.name)}</h1><span class="sp186-grow"></span><small>${label(detail.space.role)} · ${detail.members.length===1?'Private':'Shared'}</small></div><nav class="sp186-tabs">${Object.entries(kinds).map(([k,v])=>`<button data-sp="tab" data-tab="${k}" ${k===tab?'aria-current="page"':''}>${v}</button>`).join('')}</nav>${tab==='revenue'?revenuePanel():tab==='members'?memberPanel():tab==='overview'?`${overview195()}`:records()}`:'<h1>Business spaces</h1><p>Select a workspace or create a new one. Existing private businesses remain in the private business desktop.</p>'}</main></div>`;}
  async function load(id=current,{select=false,auto=false}={}){const t=++seq;const spaces=await api('/api/spaces');if(t!==seq||page.hidden)return;list=spaces;const present=spaces.some(s=>s.id===id);if(!choosing&&!present){desktop=false;window.JarvisBusinessDesktop5?.leave();choosing=true;page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');current=null;detail=null;edit=null;render();throw Error('Workspace no longer available. Choose another space.');}if(choosing){render();if(!select&&!(auto&&spaces.length===1))return;id=select?id:spaces[0].id;if(!spaces.some(s=>s.id===id))throw Error('Workspace no longer available.');}current=id;const result=await api('/api/spaces/'+current);if(t!==seq||page.hidden)return;detail=result;if(!choosing&&desktop)window.JarvisBusinessDesktop5?.enter(detail.space);render();}
  async function run(fn){if(busy)return;busy=true;page.setAttribute('aria-busy','true');try{await fn();}catch(e){if(e.status===401||e.message.startsWith('Account changed')){list=[];detail=null;current=null;edit=null;choosing=true;desktop=false;window.JarvisBusinessDesktop5?.leave();page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');render();}else if(e.status===403){detail=null;edit=null;choosing=true;desktop=false;window.JarvisBusinessDesktop5?.leave();page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');try{await load();}catch{render();}}error(e);}finally{busy=false;page.removeAttribute('aria-busy');}}
@@ -3953,10 +4092,13 @@ function linkedPanel(r){
    const turn28=++epoch28;
    const valid=()=>turn28===epoch28&&desktop&&!choosing&&current===space&&space===window.JarvisBusinessDesktop5.space()&&session===window.JarvisSession;
    if(!session.bridge27||!valid())throw Error('Select a company first.');
-   const setup=session.executive28&&(setup28||/^(?:(?:start|begin) (?:company )?setup|(?:i want to|we need to|our goal is|help me (?:finish|launch|acquire)) .+)[.!]?$/i.test(question.trim()));
+   const team=window.JarvisTeam29?.intent(question);
+   const resume=session.team29&&/^(?:let's )?(?:resume|continue) (?:company |project )?(?:setup|setting up)(?: .+)?[.!]?$/i.test(question.trim());
+   const setup=resume||session.executive28&&(setup28||/^(?:(?:start|begin) (?:company )?setup|(?:i want to|we need to|our goal is|help me (?:finish|launch|acquire)) .+)[.!]?$/i.test(question.trim()));
    let result;
-   if(setup){
-    try{result=await api('/api/spaces/executive',{id:space,question,zone,draft:setup28});result.trace=trace}
+   if(team){result=await window.JarvisTeam29.request(space,team);result.trace=trace}
+   else if(setup){
+    try{result=await api('/api/spaces/executive',{id:space,question,zone,draft:setup28,action:resume?'resume':undefined});result.trace=trace}
     catch(e){if(valid())reset28();throw e}
     if(valid())setup28=result.draft||null;
    }else result=await api('/api/bridge',{question,space,zone,trace});
@@ -3965,12 +4107,13 @@ function linkedPanel(r){
    if(delta&&!busy){tab='overview';edit=null;page.hidden=false;page.classList.add('rc5-space-panel');render()}
    const out=page.querySelector('[data-answer]');
    if(out){
+    if(team){out.replaceChildren();window.JarvisTeam29.panel(out,result,space,valid);return {content:result.summary}}
     out.textContent=[result.summary,...result.rows].join('\n');
     if(setup28){
      const draft=setup28;
      const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>run(async()=>{
       if(!valid()||setup28!==draft||!b.isConnected)return;
-      if(!action){reset28();out.textContent='Discarded.';return}
+      if(!action){if(session.team29)await api('/api/spaces/executive',{id:space,draft,question:'discard'});reset28();out.textContent='Discarded.';return}
       b.disabled=true;
       const r=await api('/api/spaces/executive',{id:space,action,draft});
       if(!valid())return;
@@ -4718,7 +4861,7 @@ html body #personalVoice184 #cube{display:block!important;position:absolute!impo
  function say(t){status.textContent=t;}
  async function request(path,options={}){if(!allowed)throw Error('Unsupported frontend origin');const headers=new Headers(options.headers);if(options.method==='POST'){headers.set('Content-Type','application/json');if(identity)headers.set('X-Jarvis-Account',identity.id);}return fetch(api+path,{...options,headers,credentials:'include',cache:'no-store',signal:options.signal||AbortSignal.timeout(150000)});}
  async function logout(){if(loggingOut)return;if(window.JarvisAssistantUI?.isBusy()){alert('Finish the current conversation before logging out.');return;}loggingOut=true;try{await window.JarvisPreviewStorage.flush();const r=await request('/api/logout',{method:'POST',body:'{}'});if(!r.ok&&r.status!==401)throw Error('Logout failed');window.JarvisAssistantUI?.reset();location.reload();}catch(e){alert('Unable to log out safely. Retry or export unsaved changes.');}finally{loggingOut=false;}}
- async function launch(session,animate=false){if(started)return;started=true;await window.JarvisGateway6.exit(animate);identity=session.user;window.JarvisSession={api,user:identity,snapshot:session.snapshot,trace27:()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join(''),bridge27:session.bridge27===true,executive28:session.executive28===true,assistantEnabled:session.assistantEnabled,knowledgeWriteEnabled:session.knowledgeWriteEnabled===true,fetch:request,logout};
+ async function launch(session,animate=false){if(started)return;started=true;await window.JarvisGateway6.exit(animate);identity=session.user;window.JarvisSession={api,user:identity,snapshot:session.snapshot,trace27:()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join(''),bridge27:session.bridge27===true,executive28:session.executive28===true,team29:session.team29===true,assistantEnabled:session.assistantEnabled,knowledgeWriteEnabled:session.knowledgeWriteEnabled===true,fetch:request,logout};
   document.body.classList.add('startup143');document.body.classList.remove('entry-locked001');
   // Run original inline scripts only after authenticated state is available.
   let bootError=false;const onError=()=>{bootError=true};window.addEventListener('error',onError);

@@ -10,13 +10,21 @@ const revenue={linksEnabled:true,missionEnabled:true,leads:[],profileFields:[],j
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  let out=[];
- if(path==='/api/session')out={bridge27:true,executive28:true,user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
+ if(path==='/api/session')out={team29:true,bridge27:true,executive28:true,user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
  if(path==='/api/spaces/executive'){
   const p=JSON.parse(options.body);
   if(p.id!==1)throw Error('wrong company');
   if(p.action==='apply'&&p.draft.token==='review')out={project:'p1',tasks:['1','2','3']};
   else if(p.draft?.token==='setup'&&p.question==='Websites')out={summary:'Ready',rows:['Review <img>'],draft:{token:'review',plan:{}}};
   else out={summary:'What offer?',rows:[],draft:{token:'setup'}};
+ }
+ if(path==='/api/team'){
+  const p=JSON.parse(options.body);
+  if(p.space!==1)throw Error('wrong team scope');
+  if(p.action==='preview')out={summary:'Review mission',rows:['SCOUT'],proposal:{signature:'demo'}};
+  else if(p.action==='start'&&p.proposal.signature==='demo')out={summary:'Queued demo.',rows:[],run:'demo'};
+  else if(p.action==='status')out={summary:'Completed',rows:['Title <img>'],artifact:{run:'demo',state:'completed'},runs:['demo']};
+  else throw Error('unexpected team request');
  }
  if(path==='/api/bridge'){
   const p=JSON.parse(options.body);
@@ -56,6 +64,13 @@ with sync_playwright() as pw:
     assert not page.locator('[data-answer] img').count()
     page.get_by_role('button',name='Approve and save plan').click()
     page.get_by_text('Saved project p1',exact=False).wait_for()
+    page.locator('[data-space-form=brief] input').fill('Ask SCOUT to research: solar energy')
+    page.locator('[data-space-form=brief] button').click()
+    page.get_by_role('button',name='Approve and queue').click()
+    page.get_by_text('Queued demo.',exact=False).wait_for()
+    page.get_by_role('button',name='Refresh team status').click()
+    page.get_by_text('Title <img>',exact=False).wait_for()
+    assert not page.locator('[data-answer] img').count()
     page.locator('[data-tab="revenue"]').first.click()
     page.locator('.rev20 summary').filter(has_text='Cash Sprint').click()
     page.locator('.rev20 [data-revenue-op="sprint"] button').click()

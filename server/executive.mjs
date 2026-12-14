@@ -1,18 +1,24 @@
-import {createHmac,randomBytes} from 'node:crypto';
+import {createHmac,createHash,randomUUID,randomBytes} from 'node:crypto';
 const key=randomBytes(32);
 const sign=x=>createHmac('sha256',key).update(JSON.stringify(x)).digest('hex');
 const fail=message=>{throw Object.assign(Error(message),{status:409})};
 const fields=['goals','offer','markets'];
 const questions={goals:'What outcome would make this project a success?',offer:'What product or service are you offering?',markets:'Who should benefit, and where?'};
 const response=(summary,rows=[],draft=null)=>({id:'setup',summary,rows,draft});
-export function executive({uid,s,rows,profile,actor,team,p}){
+export function executive({uid,s,rows,profile,actor,team,p,saved}){
  const versions=rows.map(r=>[r.id,r.version]).sort((a,b)=>a[0].localeCompare(b[0]));
  const scope=[uid,s.id,s.role,s.name,versions,team.map(m=>[m.username,m.role])];
  const q=typeof p.question==='string'?p.question.trim():'';
- let d={expires:Date.now()+900000,owner:actor,values:{}};
+ const revision=createHash('sha256').update(JSON.stringify(scope)).digest('hex');
+ if(p.action==='resume'){
+  if(!saved||saved.updated<Date.now()-604800000||saved.revision!==revision)fail('No current setup draft. Start setup again.');
+  const d={...saved,expires:Date.now()+900000};
+  return response(d.next?questions[d.next]:'Review the resumed plan before approval.',d.lines||Object.entries(d.values).map(([k,v])=>k+' · '+v),{...d,token:sign([scope,d])});
+ }
+ let d={id:randomUUID(),revision,updated:Date.now(),expires:Date.now()+900000,owner:actor,values:{}};
  if(p.draft){
   const {token,...data}=p.draft;
-  if(data.expires<Date.now()||sign([scope,data])!==token)fail('Plan expired or workspace changed. Start again.');
+  if(!saved||JSON.stringify(data)!==JSON.stringify(saved)||data.expires<Date.now()||sign([scope,data])!==token)fail('Plan expired or workspace changed. Start again.');
   d=data;
   if(p.action==='apply'){
    if(!d.plan)fail('Complete the plan first.');
@@ -32,7 +38,7 @@ export function executive({uid,s,rows,profile,actor,team,p}){
   if(p.action==='apply')fail('No proposal');
   if(/^(?:i want to|we need to|our goal is|help me (?:finish|launch|acquire)) /i.test(q)&&q.length<=140)d.objective=q;
  }
- const signed=()=>({...d,token:sign([scope,d])});
+ const signed=()=>{d.updated=Date.now();return {...d,token:sign([scope,d])}};
  if(d.objective&&!profile?.goals)d.values.goals=d.objective;
  d.next=fields.find(k=>!profile?.[k]&&!d.values[k])||null;
  if(d.next)return response(questions[d.next],Object.entries(d.values).map(([k,v])=>k+' · '+v),signed());

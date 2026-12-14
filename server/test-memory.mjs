@@ -130,6 +130,12 @@ assert.match((await companyQuery('one',sandbox28.id,'How is Launch doing?')).sum
 let draft;
 for(const question of ['I want to acquire our first three customers','Website fixes','Local service companies']){
  ({draft}=await setup28({question,draft}));
+ if(draft.next==='offer'){
+   const resume=await setup28({action:'resume'});
+   assert.equal(resume.draft.id,draft.id);
+   assert.equal(resume.draft.next,'offer');
+   draft=resume.draft;
+ }
 }
 assert.equal(draft.plan.tasks.length,3);
 const commit28={action:'apply',draft};
@@ -142,5 +148,40 @@ const check28=await sharedGET('one','/api/spaces/'+sandbox28.id);
 assert.equal(check28.records.filter(t=>t.projectId===saved28.project&&t.assignee==='one').length,3);
 assert.equal(check28.revenue.profile.offer,'Website fixes');
 console.log('PASS RC28 profile, project, three linked tasks, isolation, tampering and replay');
+await assert.rejects(setup28({action:'resume'}),{status:409});
+const {workforce,nextTeam}=await import('./workforce.mjs');
+const team29=(p,user='one')=>workforce(user,{space:team.id,...p});
+await assert.rejects(team29({action:'status'},'outsider'),{status:403});
+const {proposal:proposal29}=await team29({action:'preview',question:'Ask LEO and MARLON to review sales'});
+const start29={action:'start',proposal:proposal29};
+await assert.rejects(team29({...start29,space:sandbox28.id}),{status:409});
+await assert.rejects(team29({...start29,proposal:{...proposal29,steps:['scout']}}),{status:409});
+const launched29=await team29(start29);
+assert.equal((await team29(start29)).run,launched29.run);
+await nextTeam();
+const report29=(await team29({action:'status'})).artifact;
+assert.equal(report29.state,'completed');
+assert.equal(report29.results.length,2);
+assert.ok(report29.results[1].lines.some(x=>x.startsWith('Sales review')));
+await team29({action:'review',run:launched29.run});
+const private29=await team29({space:0,action:'preview',question:'Ask MARLON to review tasks'});
+const stop29=await team29({space:0,action:'start',proposal:private29.proposal});
+await team29({space:0,action:'cancel',run:stop29.run});
+assert.equal((await team29({space:0,action:'status'})).artifact.state,'cancelled');
+const research29=await team29({space:sandbox28.id,action:'preview',question:'Ask SCOUT and JACKIE: solid state batteries'});
+const queued29=await team29({space:sandbox28.id,action:'start',proposal:research29.proposal});
+await nextTeam(async(topic,signal)=>{
+ assert.equal(topic,'solid state batteries');
+ assert.equal(signal.aborted,false);
+ return {sources:[{url:'https://example.com/fixture',title:'Synthetic',at:10,method:'Fixture',status:'metadata'}],failed:[]};
+});
+const artifact29=(await team29({space:sandbox28.id,action:'status'})).artifact;
+assert.equal(artifact29.run,queued29.run);
+assert.ok(artifact29.results[1].lines[0].includes('https://example.com/fixture'));
+const interrupted29={active:true,runs:[{...artifact29,state:'running',results:[]}]};
+await db.prepare('UPDATE storage SET value=? WHERE user_id=? AND key=?').run(JSON.stringify(interrupted29),'one','work29-'+sandbox28.id);
+await nextTeam(()=>assert.fail('Must not replay an interrupted step'));
+assert.equal((await team29({space:sandbox28.id,action:'status'})).artifact.error,'Interrupted');
+console.log('PASS RC29 scoped handoff, replay, review, cancellation and draft resume');
 await closeDB();
 console.log('PASS: '+(postgres?'PostgreSQL':'SQLite')+' rollback, memory roundtrip, versions, duplicate, project, authorization and deletion');

@@ -10,6 +10,52 @@ const chatKey='jarvis-assistant-history-v1';let projects=[];try{const v=JSON.par
 function selectChat(s){projectFilter=projects.some(p=>p.id===s.projectId)?s.projectId:"all";if(projectFilter!=="all")expanded.add(projectFilter);if(current){current.draft=editing?.session===current?editing.draft:input.value;}current=s;input.value=s.draft||'';editing=null;if(isCompact()){history.hidden=true;root.querySelector('[data-pc=history]').setAttribute('aria-expanded','false')}render();}
 function newChat(){if(sessions.length>=20){const index=sessions.findLastIndex(s=>s!==activeSession&&s!==current&&!s.messages.length&&!s.draft);if(index>=0)sessions.splice(index,1);else{note.textContent='Conversation limit reached. Delete an old conversation first.';return;}}const s={id:globalThis.crypto?.randomUUID?.()||String(Date.now()),messages:[],lastActiveAt:Date.now(),projectId:projects.some(p=>p.id===projectFilter)?projectFilter:null};sessions.unshift(s);selectChat(s);}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;}
+const teamReceipts29=new WeakMap();
+function teamIntent29(text){
+ if(!window.JarvisSession?.team29)return null;
+ const q=text.trim().replace(/^(?:hey )?jarvis[, ]+/i,'');
+ if(/^(?:which (?:of my )?tasks can (?:your|the) (?:ai )?team handle|what can i delegate|suggest delegation)[?.!]*$/i.test(q))return {action:'delegate'};
+ if(/^(?:(?:show|check|review|stop|cancel|open) )?(?:(?:my|our|the) )?(?:ai team|workforce|team status|specialist missions?|team missions?|latest team run|scout's latest results)|^show me what the ai team/i.test(q))return {action:'status'};
+ if(/^(?:(?:ask|have|tell|give|assign|delegate to) )?(?:marlon|leo|scout|jackie|omega(?: prime)?)\b|^(?:delegate|launch mission|research topic)\b/i.test(q))return {action:'preview',question:q};
+ return null;
+}
+async function teamRequest29(space,p){
+ const session=window.JarvisSession;
+ if(!session?.team29||(window.JarvisBusinessDesktop5?.space()||0)!==space)throw Error('Select the original workspace.');
+ if(!space)await window.JarvisPreviewStorage.flush();
+ const response=await session.fetch('/api/team',{method:'POST',body:JSON.stringify({...p,space}),signal:AbortSignal.timeout(12000)});
+ const result=await response.json();
+ if(session!==window.JarvisSession||(window.JarvisBusinessDesktop5?.space()||0)!==space)throw Error('Workspace changed.');
+ if(!response.ok)throw Error(result.error||'Team unavailable');
+ return result;
+}
+function teamPanel29(out,result,space,valid){
+ const area=document.createElement('div');out.append(area);
+ const draw=r=>{
+  area.replaceChildren();
+  const report=document.createElement('p');report.style.whiteSpace='pre-wrap';
+  report.textContent=[r.summary,...r.rows].join('\n');area.append(report);
+  const control=(name,payload)=>area.append(button(name,async()=>{
+   if(!valid()||!area.isConnected)return;
+   try{
+    const next=await teamRequest29(space,payload);
+    if(valid()&&area.isConnected)draw(next);
+   }catch(e){if(valid())report.textContent=e.message}
+  }));
+  if(r.proposal)control('Approve and queue',{action:'start',proposal:r.proposal});
+  if(r.control)control(r.control==='cancel'?'Cancel run':'Mark reviewed',{action:r.control,run:r.artifact.run});
+  control('Refresh team status',{action:'status'});
+  for(const run of r.runs||[])if(run!==r.artifact?.run)control('Open '+run.slice(0,8),{action:'status',run});
+  if(r.artifact)area.append(button('Download receipt',()=>{
+    if(!valid())return;
+    const a=document.createElement('a');a.download='mission-'+r.artifact.run+'.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(r.artifact,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }));
+ };
+ draw(result);
+}
+window.JarvisTeam29={intent:teamIntent29,request:teamRequest29,panel:teamPanel29};
+
 // Restricted Markdown renderer: no raw HTML, scripts or unsafe URLs from model output.
 function inline(parent,source){for(const chunk of source.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|\*[^*\n]+\*)/g)){let el;const link=/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(chunk);if(link){try{const u=new URL(link[2]);if(!['http:','https:'].includes(u.protocol))throw Error();el=document.createElement('a');el.href=u.href;el.target='_blank';el.rel='noopener noreferrer';el.textContent=link[1]}catch{el=document.createTextNode(chunk)}}else if(chunk.startsWith('**')&&chunk.endsWith('**')&&chunk.length>4){el=document.createElement('strong');el.textContent=chunk.slice(2,-2)}else if(chunk.startsWith('`')&&chunk.endsWith('`')&&chunk.length>2){el=document.createElement('code');el.textContent=chunk.slice(1,-1)}else if(chunk.startsWith('*')&&chunk.endsWith('*')&&chunk.length>2){el=document.createElement('em');el.textContent=chunk.slice(1,-1)}else el=document.createTextNode(chunk);parent.append(el)}}
 function format(el,text){const lines=text.replace(/\r\n/g,'\n').split('\n');const add=(tag,content,parent=el)=>{const n=document.createElement(tag);inline(n,content);parent.append(n);return n};const checkItem=(list,value)=>{const match=/^\[([ xX])\]\s+(.*)$/.exec(value);const li=add('li',match?match[2]:value,list);if(match){li.className='pc184-check';const c=document.createElement('input');c.type='checkbox';c.checked=match[1]!==' ';c.disabled=true;li.prepend(c);}};const cells=line=>line.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());for(let i=0;i<lines.length;i++){const line=lines[i];if(/^\s*```/.test(line)){const code=[];while(++i<lines.length&&!/^\s*```/.test(lines[i]))code.push(lines[i]);const pre=document.createElement('pre'),n=document.createElement('code');n.textContent=code.join('\n');pre.append(n);const wrap=document.createElement('div');wrap.className='pc184-codewrap';const copy=button('Copy code',()=>navigator.clipboard?.writeText(n.textContent).catch(()=>{}));copy.className='pc184-codecopy';wrap.append(copy,pre);el.append(wrap);continue;}if(line.includes('|')&&i+1<lines.length&&/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1])){const wrap=document.createElement('div'),table=document.createElement('table'),head=document.createElement('thead'),row=document.createElement('tr');wrap.className='pc184-table';for(const c of cells(line))add('th',c,row);head.append(row);table.append(head);const tbody=document.createElement('tbody');i+=2;while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')){const tr=document.createElement('tr');for(const c of cells(lines[i]))add('td',c,tr);tbody.append(tr);i++;}i--;table.append(tbody);wrap.append(table);el.append(wrap);continue;}const h=/^(#{1,6}) (.*)$/.exec(line);if(h){add(h[1].length<=2?'h2':'h3',h[2]).className='pc184-heading';continue}const item=/^\s*([-*+] |\d+\. )(.*)$/.exec(line);if(item){const ordered=/^\d/.test(item[1]),list=document.createElement(ordered?'ol':'ul');checkItem(list,item[2]);while(i+1<lines.length){const next=/^\s*([-*+] |\d+\. )(.*)$/.exec(lines[i+1]);if(!next||/^\d/.test(next[1])!==ordered)break;i++;checkItem(list,next[2]);}el.append(list);continue;}if(/^> ?/.test(line)){add('blockquote',line.replace(/^> ?/,''));continue;}if(line.trim()==='---'){el.append(document.createElement('hr'));continue;}if(line.trim())add('p',line);}}
@@ -119,6 +165,10 @@ function planActions(el,plan){
  el.append(list);
 }
 function render(){root.querySelector(".ws14-current").textContent=projects.find(p=>p.id===current.projectId)?.name||"Personal workspace";const near=log.scrollHeight-log.scrollTop-log.clientHeight<100;log.replaceChildren();empty.hidden=current.messages.length>0;for(const [i,m] of current.messages.entries()){const el=document.createElement('div');el.className='pc184-message '+m.role;const content=document.createElement('div');content.className='pc184-content';const proposal=m.role==='assistant'&&!m.state?window.JarvisContextUI?.parseDraft(m.content):null;if(m.role==='assistant'&&m.state!=='streaming')format(content,proposal?proposal.text:m.content||'');else content.textContent=m.content||'Thinking…';el.append(content);
+if(!m.state&&teamReceipts29.has(m)){
+ const conversation=current.id;
+ teamPanel29(el,teamReceipts29.get(m),0,()=>current.id===conversation&&!window.JarvisBusinessDesktop5?.active());
+}
 if(!m.state&&window.JarvisPlan28?.active(m.proposal28)){
  const group=document.createElement('div'),conversation=current.id;
  for(const [label,apply] of [['Apply plan',true],['Discard plan',false]])group.append(button(label,async()=>{
@@ -206,7 +256,22 @@ const voiceManager=window.createVoice17(voice,{
 function openVoice(){if(!document.body.classList.contains('entry-locked001')){if(!root.hidden)closeChat();voiceManager.open()}}
 function closeVoice(){voiceManager.close()}
 async function send(raw,spoken=false,target=current,fromQueue=false,retry=false,onVoiceDelta){const text=raw.trim();if(!text||!adapter)return;if(busy){if(!queued){queued={session:target,text,spoken};if(current===target){input.value='';target.draft='';}root.querySelector('.pc184-state').textContent='Message queued';render();}return;}if(editing?.session===target){if(!confirm('Replace this message and later replies?'))return;target.messages.splice(editing.index);editing=null;}busy=true;const runStarted=Date.now();activeSession=target;root.querySelector('.pc184-state').textContent='Preparing request…';const session=target;session.lastActiveAt=Date.now();session.messages.push({role:'user',content:text});if(current===session&&!fromQueue){input.value='';session.draft='';}const reply={role:'assistant',content:'',state:'streaming'};let lastSave=Date.now();session.messages.push(reply);persist();render();controller=new AbortController();const signal=controller.signal;let progressLabel='Preparing request…';const progressTimer=setInterval(()=>{if(busy)root.querySelector('.pc184-state').textContent=(queued?'Message queued · ':'')+progressLabel+' · '+Math.floor((Date.now()-runStarted)/1000)+'s'},1000);const timer=!session.id.startsWith('academy-')&&!retry&&window.JarvisSession?.bridge27&&window.JarvisTimer27&&/^(?:(?:hey )?jarvis[, ]+)?(?:please )?(?:(start|stop) (?:my |the )?(?:timer|time tracker)|how long have i been working|(?:what's |what is )?(?:my )?timer status)[.!?]*$/i.exec(text);
-const plan=!session.id.startsWith('academy-')&&taskPlan(text);try{const suggestion=!plan&&!timer&&!session.id.startsWith('academy-')&&window.JarvisPlan28?.propose(text,session.id);const result=suggestion?suggestion:timer?{content:await window.JarvisTimer27(timer[1]?.toLowerCase()||'status')}:plan?{content:taskPlanText(plan)}:await adapter.send({question:text,trace:onVoiceDelta?.trace||window.JarvisSession.trace27(),onTiming:onVoiceDelta?.timing,conversationId:session.id,mode:root.querySelector('.pc184-mode').value,messages:session.messages.slice(0,-1).filter(m=>m.content&&m.state!=='error'&&!/^(?:\/plan(?:\s|$)|plan my day:)/i.test(m.content)&&!m.content.startsWith('Personal plan · ')).slice(-40).reduceRight((out,m)=>{const count=out.reduce((n,x)=>n+x.content.length,0);if(count+m.content.length<=79000)out.unshift({role:m.role,content:spoken&&m===session.messages.at(-2)?spoken+'\n'+m.content:m.content});return out},[]),signal,onDelta(delta){reply.content+=delta;onVoiceDelta?.(delta);if(Date.now()-lastSave>2000){lastSave=Date.now();persist()}if(current===session){const el=log.lastElementChild?.querySelector('.pc184-content');const near=log.scrollHeight-log.scrollTop-log.clientHeight<100;if(el)el.textContent=reply.content;if(near)log.scrollTop=log.scrollHeight;}},onStatus(message){progressLabel=message;root.querySelector('.pc184-state').textContent=queued?'Message queued · '+message:message}});if(typeof result?.content!=='string'||!result.content.trim())throw Error('Empty response');reply.content=result.content;if(result.proposal)reply.proposal28=result.proposal;if(result.card?.length)reply.card=result.card;if(result.sources?.length)reply.sources=result.sources;delete reply.state;
+const plan=!session.id.startsWith('academy-')&&taskPlan(text);try{const command=!session.id.startsWith('academy-')&&teamIntent29(text);const teamResult=command&&await teamRequest29(0,command);
+if(teamResult)teamReceipts29.set(reply,teamResult);
+let suggestion=teamResult?{content:teamResult.summary}:!plan&&!timer&&!session.id.startsWith('academy-')&&window.JarvisPlan28?.propose(text,session.id);
+if(!suggestion&&!timer&&!plan&&window.JarvisSession?.team29&&!session.id.startsWith('academy-')&&text.length<=600&&
+ /\b(?:plan|schedule|replan|organize|fit|arrange|block out|make time|carve out)\b/i.test(text)&&
+ /\b(?:my day|my week|my tasks|tomorrow|afternoon|morning|today|hours?|minutes?)\b/i.test(text)&&
+ !/\b(?:explain|why|strategy|business|company|campaign|project|launch|analy[sz]e|compare|website)\b/i.test(text)){
+ const account=window.JarvisSession;
+ const r=await account.fetch('/api/plan-intent',{method:'POST',body:JSON.stringify({question:text}),signal});
+ if(!r.ok||account!==window.JarvisSession||window.JarvisBusinessDesktop5?.active())throw Error('Scheduling interpretation unavailable.');
+ const hint=await r.json();
+ if(signal?.aborted)throw signal.reason;
+ suggestion=hint.period==='clarify'?{content:'Which day and working hours should I use?'}:window.JarvisPlan28.propose('plan '+hint.period,session.id,hint);
+ if(!suggestion)throw Error('Return to Personal View to plan.');
+}
+const result=suggestion?suggestion:timer?{content:await window.JarvisTimer27(timer[1]?.toLowerCase()||'status')}:plan?{content:taskPlanText(plan)}:await adapter.send({question:text,trace:onVoiceDelta?.trace||window.JarvisSession.trace27(),onTiming:onVoiceDelta?.timing,conversationId:session.id,mode:root.querySelector('.pc184-mode').value,messages:session.messages.slice(0,-1).filter(m=>m.content&&m.state!=='error'&&!/^(?:\/plan(?:\s|$)|plan my day:)/i.test(m.content)&&!m.content.startsWith('Personal plan · ')).slice(-40).reduceRight((out,m)=>{const count=out.reduce((n,x)=>n+x.content.length,0);if(count+m.content.length<=79000)out.unshift({role:m.role,content:spoken&&m===session.messages.at(-2)?spoken+'\n'+m.content:m.content});return out},[]),signal,onDelta(delta){reply.content+=delta;onVoiceDelta?.(delta);if(Date.now()-lastSave>2000){lastSave=Date.now();persist()}if(current===session){const el=log.lastElementChild?.querySelector('.pc184-content');const near=log.scrollHeight-log.scrollTop-log.clientHeight<100;if(el)el.textContent=reply.content;if(near)log.scrollTop=log.scrollHeight;}},onStatus(message){progressLabel=message;root.querySelector('.pc184-state').textContent=queued?'Message queued · '+message:message}});if(typeof result?.content!=='string'||!result.content.trim())throw Error('Empty response');reply.content=result.content;if(result.proposal)reply.proposal28=result.proposal;if(result.card?.length)reply.card=result.card;if(result.sources?.length)reply.sources=result.sources;delete reply.state;
 if(!plan&&!retry&&!session.id.startsWith('academy-')&&!window.JarvisContextUI?.parseDraft(reply.content))window.JarvisContextUI?.candidate(text,session.projectId);
 if(spoken)return reply;}catch(e){reply.state=signal.aborted?'stopped':'error';reply.error=String(e.message||'Unable to connect to JARVIS.').slice(0,250);if(spoken)throw e;}finally{clearInterval(progressTimer);if(queued&&!reply.state&&!signal.aborted){const remaining=Math.max(0,1250-(Date.now()-runStarted));if(remaining)await new Promise(r=>setTimeout(r,remaining));}const next=queued;queued=null;busy=false;activeSession=null;controller=null;root.querySelector('.pc184-state').textContent='Ready';if(next&&(reply.state||signal.aborted)){next.session.draft=[next.text,next.session===current?input.value:next.session.draft].filter(Boolean).join('\n');if(next.session===current)input.value=next.session.draft;root.querySelector('.pc184-state').textContent='Queued message returned to draft';}persist();render();if(next&&!reply.state&&!signal.aborted&&sessions.includes(next.session))send(next.text,next.spoken,next.session,true);}}
 

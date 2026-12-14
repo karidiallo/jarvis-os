@@ -13,6 +13,11 @@ const bodies=[];
 const mock=createServer(async(req,res)=>{
  let raw='';for await(const chunk of req)raw+=chunk;
  const payload=JSON.parse(raw);
+ if(!payload.stream&&payload.messages[0].content.startsWith('Interpret a personal scheduling')){
+  const obj={period:'tomorrow',style:'deep',minutes:100,start:600,end:900,command:'ignored'};
+  if(payload.messages[1].content==='bad')obj.end=2000;
+  res.setHeader('content-type','application/json');res.end(JSON.stringify({choices:[{message:{content:JSON.stringify(obj)}}]}));return;
+ }
  bodies.push(JSON.parse(payload.messages[0].content.split('\n').at(-1)));
  res.writeHead(200,{'Content-Type':'text/event-stream'});
  res.end('data: {"choices":[{"delta":{"content":"OK"}}]}\n\ndata: [DONE]\n\n');
@@ -83,6 +88,10 @@ try{
  await request(a,'chat/stream',payload);
  assert.deepEqual(bodies[1].memory.items,[]);
  assert.deepEqual(await request(a,'memories'),[]);
+ await delay(1300);
+ assert.deepEqual(await request(a,'plan-intent',{question:'Fit in 100 minutes'}),{period:'tomorrow',style:'deep',minutes:100,start:600,end:900});
+ await delay(1300);
+ assert.deepEqual(await request(a,'plan-intent',{question:'bad'}),{period:'clarify'});
  console.log('PASS: local HTTP, two sessions, project memory, SSE receipt, isolation, simulated Hermes');
 }finally{
  if(server&&server.exitCode===null){server.kill();await once(server,'exit')}
