@@ -3,7 +3,7 @@
  const page=document.createElement('section');page.id='sharedSpace186';page.hidden=true;page.setAttribute('aria-label','Business workspaces');document.body.append(page);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const label=v=>String(v||'').replace(/^./,s=>s.toUpperCase());
- let revenueView262='pipeline';const revenueViews262={pipeline:'CRM & Pipeline',research:'Research & Missions',campaigns:'Campaigns & Approvals',profile:'Company Profile',connections:'Connections & Inbox'};let desktop=false,choosing=true;let list=[],current=null,detail=null,tab='project',busy=false,edit=null,focusFrom=null,seq=0;
+ let revenueView262='pipeline';const revenueViews262={pipeline:'CRM & Pipeline',companies:'Companies',contacts:'Contacts',research:'Research & Missions',campaigns:'Campaigns & Approvals',profile:'Company Profile',connections:'Connections & Inbox'};let desktop=false,choosing=true;let list=[],current=null,detail=null,tab='project',busy=false,edit=null,focusFrom=null,seq=0;
  const privateCompanies=()=>window.JarvisCompanyNavigation?.list()||[];
  const kinds={overview:'Overview',revenue:'Revenue',project:'Projects',task:'Tasks',document:'Documents',finance:'Finance',members:'Members'};
  const writable=()=>['owner','admin','editor'].includes(detail?.space.role),manager=()=>['owner','admin'].includes(detail?.space.role);
@@ -20,7 +20,7 @@
  function form(){if(!edit)return '';const r=edit,kind=r.kind;let fields=field('Title',input('title',r.title,'required maxlength="150"'));
   if(kind!=='project')fields+=field('Project',choice('projectId',projectChoices(),r.projectId||''));
   if(kind==='project')fields+=field('Status',choice('status',options(['planned','active','done','archived']),r.status||'planned'));
-  if(kind==='task'){fields+=field('Status',choice('status',options(['todo','doing','done']),r.status||'todo'))+field('Due date',input('due',r.due,'type="date"'))+field('Assignee',choice('assignee',[['','Unassigned'],...detail.members.map(m=>[m.username,m.name+' (@'+m.username+')'])],r.assignee||''));}
+  if(kind==='task'){fields+=field('Status',choice('status',options(['todo','doing','done']),r.status||'todo'))+field('Due date',input('due',r.due,'type="date"'))+field('Assignee',choice('assignee',[['','Unassigned'],...detail.members.map(m=>[m.username,m.name+' (@'+m.username+')'])],r.assignee||''))+field('Priority',choice('priority',options(['low','normal','high','urgent']),r.priority||'normal'))+field('Start date',input('startDate',r.startDate,'type="date"'))+field('Estimate (minutes)',input('estimate',r.estimate??'','type="number" min="1" max="10080" step="1"'));}
   if(kind==='document')fields+=field('HTTPS link',input('url',r.url,'type="url" maxlength="2048" placeholder="https://…"'));
   if(kind==='finance')fields+=field('Type',choice('direction',options(['income','expense']),r.direction||'expense'))+field('Amount',input('amount',r.amountMinor===undefined?'':(r.amountMinor/100).toFixed(2),'required inputmode="decimal" maxlength="16" placeholder="0.00"'))+field('Currency',choice('currency',['PLN','EUR','USD','GBP'].map(x=>[x,x]),r.currency||'PLN'))+field('Date',input('date',r.date||date(),'type="date" required'))+field('Category',input('category',r.category,'maxlength="100"'));
   if(kind==='finance'&&detail.revenue?.linksEnabled){
@@ -32,14 +32,14 @@
   return `<section class="sp186-card"><h2>${r.id?'Edit':'New'} ${kind}</h2><form data-space-form="record"><div class="sp186-form-grid">${fields}</div><div class="sp186-row"><button class="primary" type="submit">Save</button><button type="button" data-sp="cancel">Cancel</button></div></form></section>`;
  }
  function records(){let rows=detail.records.filter(r=>r.kind===tab&&!(r.kind==='document'&&r.details?.startsWith('JARVIS_MINDMAP_V1\n')));let summary='';if(tab==='finance'){const totals={};for(const r of rows){const t=totals[r.currency]||={income:0,expense:0};t[r.direction]+=r.amountMinor;}summary=Object.entries(totals).map(([c,t])=>`<div class="sp186-card sp186-total"><small>${esc(c)} · BALANCE</small><h2>${money(t.income-t.expense,c)}</h2><p>Income ${money(t.income,c)} · Expenses ${money(t.expense,c)}</p></div>`).join('');}
-  return `${summary}<div class="sp186-row"><h2>${kinds[tab]}</h2><span class="sp186-grow"></span>${writable()?'<button class="primary" data-sp="new">＋ New '+tab+'</button>':''}</div>${form()}<div class="sp186-list">${rows.map(r=>{let project=detail.records.find(p=>p.id===r.projectId);let meta=[r.status?label(r.status):'',project?.title||'',r.due?'Due '+r.due:'',r.assignee?'@'+r.assignee:'',r.date||'',r.category||''].filter(Boolean).join(' · ');return `<article class="sp186-card"><div class="sp186-row"><strong>${esc(r.title)}</strong><span class="sp186-grow"></span>${r.kind==='finance'?`<strong>${r.direction==='expense'?'−':'+'}${money(r.amountMinor,r.currency)}</strong>`:''}${writable()?`<button data-sp="edit" data-id="${esc(r.id)}">Edit</button><button data-sp="delete" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.title)}">×</button>`:''}</div>${meta?`<small>${esc(meta)}</small>`:''}${r.details?`<p class="sp186-pre">${esc(r.details)}</p>`:''}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open document ↗</a>`:''}</article>`;}).join('')||'<p class="sp186-empty">No '+kinds[tab].toLowerCase()+' yet.</p>'}</div>${tab==='document'&&detail.notes?.length?`<section class="sp186-card"><h2>Previous shared notes</h2>${detail.notes.map(n=>`<p class="sp186-pre">${esc(n.author)} · ${esc(n.content)}</p>`).join('')}</section>`:''}`;
+  return `${summary}<div class="sp186-row"><h2>${kinds[tab]}</h2><span class="sp186-grow"></span>${writable()?'<button class="primary" data-sp="new">＋ New '+tab+'</button>':''}</div>${form()}${tab==='task'?`<div class="sp186-form-grid" data-task-filter30>${field('Search tasks',input('search','','type="search"'))}${field('Status',choice('filter',[['all','All'],...options(['todo','doing','done'])],'all'))}</div>`:''}<div class="sp186-list">${rows.map(r=>{let project=detail.records.find(p=>p.id===r.projectId);let meta=[r.status?label(r.status):'',project?.title||'',r.due?'Due '+r.due:'',r.assignee?'@'+r.assignee:'',r.date||'',r.category||'',r.priority?label(r.priority)+' priority':'',r.startDate?'Start '+r.startDate:'',r.estimate?r.estimate+' min':''].filter(Boolean).join(' · ');return `<article class="sp186-card" ${r.kind==='task'?'data-task-row30="'+esc(r.id)+'"':''}><div class="sp186-row"><strong>${esc(r.title)}</strong><span class="sp186-grow"></span>${r.kind==='finance'?`<strong>${r.direction==='expense'?'−':'+'}${money(r.amountMinor,r.currency)}</strong>`:''}${writable()?`${r.kind==='task'?`<button data-sp="task-status30" data-id="${esc(r.id)}">${r.status==='done'?'Reopen':'Complete'}</button>`:''}<button data-sp="edit" data-id="${esc(r.id)}">Edit</button><button data-sp="delete" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.title)}">×</button>`:''}</div>${meta?`<small>${esc(meta)}</small>`:''}${r.details?`<p class="sp186-pre">${esc(r.details)}</p>`:''}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open document ↗</a>`:''}</article>`;}).join('')||'<p class="sp186-empty">No '+kinds[tab].toLowerCase()+' yet.</p>'}</div>${tab==='document'&&detail.notes?.length?`<section class="sp186-card"><h2>Previous shared notes</h2>${detail.notes.map(n=>`<p class="sp186-pre">${esc(n.author)} · ${esc(n.content)}</p>`).join('')}</section>`:''}`;
  }
  function memberPanel(){const role=detail.space.role,allowed=role==='owner'?['admin','editor','viewer']:['editor','viewer'];return `<div class="sp186-row"><h2>Members</h2></div><p>All members can view all records in this workspace, including finances. Personal workspaces and JARVIS conversations are not shared.</p>${manager()?`<section class="sp186-card"><form data-space-form="rename">${field('Workspace name',input('name',detail.space.name,'required maxlength="80"'))}<button type="submit">Rename</button></form></section><section class="sp186-card"><form data-space-form="member"><div class="sp186-form-grid">${field('Existing JARVIS username',input('username','','required maxlength="40" autocomplete="off"'))}${field('Role',choice('role',options(allowed),'viewer'))}</div><button class="primary" type="submit">Add member</button></form></section>`:''}<div class="sp186-list">${detail.members.map(m=>{const can=manager()&&m.role!=='owner'&&m.username!==session.user.username&&(role==='owner'||m.role!=='admin');return `<article class="sp186-card sp186-row"><div><strong>${esc(m.name)}</strong><small>@${esc(m.username)}</small></div><span class="sp186-grow"></span>${can?`<form data-space-form="role" class="sp186-row"><input type="hidden" name="username" value="${esc(m.username)}">${choice('role',options(allowed),m.role)}<button type="submit">Save</button></form><button data-sp="remove" data-user="${esc(m.username)}">Remove</button>`:`<small>${label(m.role)}</small>`}</article>`;}).join('')}</div>`;}
  const hqIcons={building:'<path d="M4 21V5l10-2v18M14 9h6v12M2 21h20M8 8h2m-2 4h2m-2 4h2m8-3h1m-1 4h1"/>',tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',leads:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-12a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',back:'<path d="m12 5-7 7 7 7M5 12h14"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/>',mark:'<path d="m3 20 9-16 9 16h-5l-4-8-4 8H3Z"/>'};
  const hqIcon=(name)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+hqIcons[name]+'</svg>';
  const hqMetric=(name,value,icon)=>`<div class="hq194-metric"><span class="hq194-icon">${hqIcon(icon)}</span><div><small>${name}</small><strong>${value}</strong></div><i aria-hidden="true" class="hq194-wave"></i></div>`;
  const hqCompany=(name,meta,attr,selected,icon)=>`<button type="button" class="sp186-space hq194-company ${selected?'on':''}" ${attr}><span class="hq194-icon hq194-company-icon">${hqIcon(icon)}</span><span class="hq194-company-copy"><strong>${esc(name)}</strong><small>${esc(meta)}</small></span><span class="hq194-open">Open workspace ${hqIcon('arrow')}</span></button>`;
- const needsReview=r=>!r.review||r.review.expires<=Date.now();
+ const needsReview=r=>Boolean(r.draft?.trim())&&(!r.review||r.review.expires<=Date.now());
  const openLead=r=>!['Won','Lost'].includes(r.stage);
  const dueLead=r=>openLead(r)&&r.due&&r.due<=date();
  const lastCheck=r=>r.checks?.at(-1);
@@ -222,12 +222,12 @@
  }
  function campaignReport(){
   const ids=new Set(Array.from(page.querySelectorAll('[data-lead]:not([hidden])'),el=>el.dataset.lead));
-  const rows=detail.revenue.leads.filter(r=>ids.has(r.id)&&openLead(r)&&r.eligibility!=='Do not contact');
+  const rows=detail.revenue.leads.filter(r=>ids.has(r.id)&&openLead(r)&&r.draft?.trim()&&r.eligibility!=='Do not contact');
   const lines=[detail.space.name+' · Internal campaign review · '+date(),'Drafts only. Contact authorization must be verified separately.'];
   for(const r of rows){
    lines.push('',r.title+' · '+r.stage+' · @'+r.owner,r.offer+' '+r.price,r.url,r.checked+' · '+r.observation,
     'Contact · '+r.eligibility,'Saved copy · '+(needsReview(r)?'Needs review':r.review.decision),
-    'Next · '+r.next,r.draft,'Follow-up idea · Would a short outline of the proposed change to '+r.url+' be useful?',
+    'Next · '+r.next,r.draft,r.url?'Follow-up idea · Review the proposed work for '+r.url:'Follow-up idea · Review the next action before contacting',
     'Record '+r.id+' · version '+r.version);
   }
   if(!rows.length){error(Error('No open, unsuppressed leads in this selection.'));return;}
@@ -288,7 +288,7 @@ function linkedPanel(r){
  }
  function missionCard(r,form,send){
   const m=r.mission;
-  if(!detail.revenue.missionEnabled&&!m)return '';
+  if(r.manual||!detail.revenue.missionEnabled&&!m)return '';
   return `<details class="sp186-card"><summary>Opportunity mission · ${m?m.completed+'/4 at last check':'Prepare checklist'}</summary>
    <p>Hermes checks four milestones. Role names describe responsibilities. No agents run in the background.</p>
    <p>Source requires a catalog check with a construction phrase in the past seven days. Qualification requires a qualified or later active stage.</p>
@@ -309,10 +309,52 @@ function linkedPanel(r){
   // Fixed headers and base64 ensure pasted text can never become envelope fields.
   const bytes=new TextEncoder().encode(r.draft.replace(/\r?\n/g,'\r\n'));
   const body=btoa(String.fromCharCode(...bytes)).match(/.{1,76}/g).join('\r\n');
-  const message=['X-Unsent: 1','Subject: Website improvement suggestion','MIME-Version: 1.0',
+  const message=['X-Unsent: 1',r.manual?'Subject: Opportunity follow-up':'Subject: Website improvement suggestion','MIME-Version: 1.0',
    'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',body,''].join('\r\n');
   const a=document.createElement('a');a.download='review-'+r.id+'.eml';
   a.href=URL.createObjectURL(new Blob([message],{type:'message/rfc822'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
+ function crmDirectory30(kind,form,send,line){
+  const rev=detail.revenue,items=kind==='company'?(rev.companies||[]):(rev.contacts||[]);
+  const companies=rev.companies||[];
+  const edit=r=>form(kind,`<div class="sp186-form-grid">
+   ${field(kind==='company'?'Company name':'Full name',input('title',r?.title,'required maxlength="120"'))}
+   ${field('Owner',choice('owner',detail.members.map(m=>[m.username,'@'+m.username]),r?.owner||session.user.username))}
+   ${field('Status',choice('status',options(['active','archived']),r?.status||'active'))}
+   ${kind==='company'?line('website','Website (HTTPS)',r?.website,500)+line('industry','Industry',r?.industry,120):
+    field('Company',choice('companyId',[['','No company'],...companies.map(c=>[c.id,c.title+(c.status==='archived'?' (archived)':'')])],r?.companyId||''))+line('email','Email',r?.email,254)+line('phone','Phone',r?.phone,80)+line('position','Role / position',r?.position,120)}
+   </div>${field('Notes',area('details',r?.details,1500))}${send(r?'Save changes':'Create '+kind)}`,r);
+  return `<section class="sp186-card"><h2>${kind==='company'?'Companies':'Contacts'} · ${items.length}</h2><p>Shared within this workspace only. Archive preserves opportunity links. No contact permission or sending is implied.</p>
+   ${writable()?`<details><summary>＋ New ${kind}</summary>${edit()}</details>`:''}</section>
+   <div class="sp186-list">${items.map(r=>`<details class="sp186-card"><summary>${esc(r.title)} · ${esc(r.status)} · @${esc(r.owner)}</summary>
+    <p>${esc(kind==='company'?[r.industry,r.website].filter(Boolean).join(' · '):[r.position,companies.find(c=>c.id===r.companyId)?.title,r.email,r.phone].filter(Boolean).join(' · '))}</p>
+    <p class="sp186-pre">${esc(r.details)}</p>${writable()?edit(r):''}</details>`).join('')||'<p class="sp186-empty">No records yet.</p>'}</div>`;
+ }
+ function crmMeta30(r,field,line){
+  const rev=detail.revenue;
+  const choices=items=>[['','Not linked'],...(items||[]).map(x=>[x.id,x.title+(x.status==='archived'?' (archived)':'')])];
+  return field('Company',choice('companyId',choices(rev.companies),r?.companyId||''))+
+   field('Contact',choice('contactId',choices(rev.contacts),r?.contactId||''))+
+   field('Estimated value',input('amount',r?.amountMinor==null?'':(r.amountMinor/100).toFixed(2),'inputmode="decimal" maxlength="12" placeholder="Unknown"'))+
+   field('Currency',choice('currency',options(['USD','EUR','PLN','GBP']),r?.currency||rev.profile?.currency&&['USD','EUR','PLN','GBP'].includes(rev.profile.currency)&&rev.profile.currency||'USD'))+
+   field('Probability %',input('probability',r?.probability??'','type="number" min="0" max="100" step="1" placeholder="Unknown"'))+
+   field('Expected close',input('closing',r?.closing,'type="date"'))+line('source','Lead source',r?.source,120);
+ }
+ function crmBoard30(leads,stages,form,send){
+  return `<section class="sp186-card"><h2>Pipeline board</h2><p>All opportunities · drag on desktop or choose a stage and Move. Open details for editing. A won deal is not a recorded payment.</p>
+   <div class="crm30-board" aria-label="Opportunity stages">${stages.map(stage=>{const rows=leads.filter(r=>r.stage===stage);return `<section class="crm30-column" data-crm-stage="${esc(stage)}"><h3>${esc(stage)} <small>${rows.length}</small></h3>
+    ${rows.map(r=>`<article class="crm30-card" data-crm-card="${esc(r.id)}" draggable="${writable()?'true':'false'}"><button type="button" data-sp="focus-lead" data-id="${esc(r.id)}">${esc(r.title)}</button><small>@${esc(r.owner)}${r.due?' · '+esc(r.due):''}</small><p>${r.amountMinor==null?'Value not set':money(r.amountMinor,r.currency)}</p>
+    ${writable()?form('stage',field('Stage',choice('stage',options(stages),r.stage))+send('Move'),r):''}</article>`).join('')||'<p class="sp186-empty">Empty</p>'}</section>`;}).join('')}</div></section>`;
+ }
+ function crmMetrics30(leads){
+  const totals=new Map();let unknown=0;
+  for(const r of leads.filter(openLead)){
+   if(!Number.isSafeInteger(r.amountMinor)||!['USD','EUR','PLN','GBP'].includes(r.currency)){unknown++;continue;}
+   const total=totals.get(r.currency)||{value:0,weighted:0,unknown:0,known:0};total.value+=r.amountMinor;
+   if(Number.isInteger(r.probability)){total.weighted+=r.amountMinor*r.probability/100;total.known++;}else total.unknown++;
+   totals.set(r.currency,total);
+  }
+  return `<section class="sp186-card"><h2>Open pipeline value</h2>${[...totals].map(([c,t])=>`<p>${money(t.value,c)} estimated · ${t.known?money(Math.round(t.weighted),c)+' weighted on known probabilities':'weighted value unknown'}${t.unknown?' · '+t.unknown+' missing probability':''}</p>`).join('')||'<p>No estimated values recorded.</p>'}<small>${unknown} open opportunities without a value. Estimates only; actual receipts stay in Finance.</small></section>`;
  }
  function revenuePanel(){
   const rev=detail.revenue;
@@ -339,9 +381,16 @@ function linkedPanel(r){
     ${form('catalog',input('url',r.url,'type="hidden"')+send('Import & draft'))}</details>`).join('')}
    <details class="sp186-card"><summary>Add opportunity from a source</summary>
    ${form('capture',field('Company',input('title','','required maxlength="120"'))+field('Source page',input('url','','type="url" required maxlength="500" placeholder="https://…"'))+field('Observation in a complete sentence',area('observation','',700))+field('Proposed fix starting with a verb',area('suggestion','',300))+send('Save evidence & draft'))}</details>`:'';
+  const manual=writable()?`<details class="sp186-card"><summary>＋ New opportunity</summary>${form('manual',`<div class="sp186-form-grid">
+   ${field('Opportunity name',input('title','','required maxlength="120"'))}${line('offer','Offer / service')}${line('url','Source page (optional HTTPS)','',500)}
+   ${field('Stage',choice('stage',options(stages),stages[0]))}${field('Owner',choice('owner',detail.members.map(m=>[m.username,'@'+m.username]),session.user.username))}
+   ${line('contact','Contact details (optional)')}${line('next','Next action')}${field('Follow up',input('due','','type="date"'))}
+   ${crmMeta30(null,field,line)}</div>${field('Notes',area('details','',1500))}${send('Create opportunity')}`)}</details>`:'';
   const cards=leads.map(r=>{
-   const review=r.review?(r.review.expires<Date.now()?'Expired':r.review.decision)+' by @'+r.review.actor:'Pending';
+   const review=r.review?(r.review.expires<Date.now()?'Expired':r.review.decision)+' by @'+r.review.actor:r.draft?.trim()?'Pending':'No draft';
    const edit=writable()?form('update',`<div class="sp186-form-grid">
+    ${r.manual?field('Opportunity name',input('title',r.title,'required maxlength="120"'))+line('offer','Offer / service',r.offer)+line('url','Source page (optional HTTPS)',r.url,500):''}
+    ${crmMeta30(r,field,line)}
     ${field('Stage',choice('stage',options(stages),r.stage))}
     ${field('Owner',choice('owner',detail.members.map(m=>[m.username,'@'+m.username]),r.owner))}
     ${line('contact','Contact',r.contact)}${field('Contact eligibility',choice('eligibility',options(['Unchecked','Needs review','Do not contact']),r.eligibility))}
@@ -350,25 +399,27 @@ function linkedPanel(r){
     ${field('Email draft',area('draft',r.draft,2500))}${send('Save changes & reset review')}`,r):`<p>${esc(r.contact)} · ${esc(r.next)} · ${esc(r.due)} · ${esc(r.details)}</p>`;
    const decision=manager()&&needsReview(r)?form('review',`<input type="hidden" name="digest" value="${esc(r.digest)}">${field('Internal review of saved draft only',choice('decision',[['Rejected','Reject'],['Accepted','Accept copy']],''))}${send('Record decision')}`,r):'';
    return `<details class="sp186-card" data-lead="${esc(r.id)}"><summary>${esc(r.title)} · ${esc(r.stage)} · @${esc(r.owner)} · ${esc(review)}</summary>
-    <p>${esc(r.offer)} · ${esc(r.price)} · ${esc(r.eligibility)}</p>
+    <p>${esc(r.offer)} · ${esc(r.price)} · ${esc(r.eligibility)}${r.amountMinor==null?'':' · Estimated '+money(r.amountMinor,r.currency)}</p>
+    <p>${esc((rev.companies||[]).find(c=>c.id===r.companyId)?.title)} · ${esc((rev.contacts||[]).find(c=>c.id===r.contactId)?.title)}</p>
     <p>${esc(r.url)}<br>${esc(r.checked)} · ${esc(r.method)} · ${esc(r.confidence)}</p>
     <p>${esc(r.observation)}</p><p>Proposed work · ${esc(r.suggestion)}</p>
     ${(r.checks||[]).map(c=>`<p>HTTPS GET · ${new Date(c.at).toLocaleString()} · ${c.ms} ms · ${esc(c.error||'HTTP '+c.status)}${c.scanned?'<br>HTML contains “under construction” · '+(c.notice?'Yes':'No')+' · Viewport tag detected · '+(c.viewport?'Yes':'No')+'<br>SHA-256 · '+esc(c.sha256):''}<br>Run · ${esc(c.run)}</p>`).join('')}
     ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
-    ${r.eligibility!=='Do not contact'?'<button data-sp="eml" data-id="'+esc(r.id)+'">Download unsent draft</button>':''}
+    ${r.draft?.trim()&&r.eligibility!=='Do not contact'?'<button data-sp="eml" data-id="'+esc(r.id)+'">Download unsent draft</button>':''}
     ${linkedPanel(r)}${sourceReport(r)}${runCard(r,form,send)}${missionCard(r,form,send)}${writable()?inboxPanel():''}
     ${writable()?'<button data-sp="handoff" data-id="'+esc(r.id)+'">Prepare or open shared task</button>':''}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
   }).join('');
   const navigation='<div class="biz262-nav" aria-label="Revenue modules">'+Object.entries(revenueViews262).map(([k,n])=>'<button data-sp="revenue-view" data-view="'+k+'" '+(k===revenueView262?'aria-current="page"':'')+'>'+n+'</button>').join('')+'</div>';
+  if(['companies','contacts'].includes(revenueView262))return '<div class="rev20 biz262-revenue">'+navigation+crmDirectory30(revenueView262==='companies'?'company':'contact',form,send,line)+'</div>';
   const metrics='<div class="biz262-metrics">'+[['Opportunities',leads.length],['Follow-ups due',due.length],['Awaiting review',pending]].map(([n,v])=>'<div><small>'+n+'</small><strong>'+v+'</strong></div>').join('')+'</div>';
   const sections='<div class="biz262-section" '+(revenueView262==='profile'?'':'hidden')+'>'+company+commandPanel()+'</div><div class="biz262-section" '+(['research','pipeline'].includes(revenueView262)?'':'hidden')+'>'+tools+'</div><div class="biz262-section" '+(revenueView262==='connections'?'':'hidden')+'>'+connections()+'</div>';
-  return '<div class="rev20 biz262-revenue">'+navigation+metrics+overview+sections+'<div class="biz262-leads"><h2>'+esc(revenueViews262[revenueView262])+'</h2>'+(leads.length?filters()+cards:'<p class="sp186-empty">No opportunities yet. Open Research & Missions to add a source or import reviewed catalog evidence.</p>')+'</div></div>';
+  return '<div class="rev20 biz262-revenue">'+navigation+metrics+overview+(revenueView262==='pipeline'?manual+crmMetrics30(leads)+crmBoard30(leads,stages,form,send):'')+sections+'<div class="biz262-leads"><h2>'+esc(revenueViews262[revenueView262])+'</h2>'+(leads.length?filters()+cards:'<p class="sp186-empty">No opportunities yet. Use New opportunity or open Research & Missions.</p>')+'</div></div>';
  }
  function exportLeads(){
-  const keys=['title','url','checked','method','confidence','observation','suggestion','stage','owner','contact','eligibility','offer','price','next','due','draft'];
+  const keys=['title','url','checked','method','confidence','observation','suggestion','stage','owner','contact','eligibility','offer','price','next','due','draft','companyId','contactId','currency','amountMinor','probability','closing','source'];
   const quote=v=>'"'+String(v??'').replace(/^[\s\u0000-\u001f]*[=+@-]/,"'$&").replaceAll('"','""')+'"';
   const csv=[keys,...detail.revenue.leads.map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='opportunities.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -387,7 +438,7 @@ function linkedPanel(r){
   if(a==='manage-private'){exit();window.JarvisCompanyNavigation?.manage();return;}
   if(a==='refresh'||a==='select'){edit=null;run(async()=>{await load(a==='select'?Number(b.dataset.id):current,{select:a==='select'});if(a==='select'&&detail){enterSelected();}});return;}
   if(a==='focus-lead'){
-   tab='revenue';edit=null;render();
+   tab='revenue';revenueView262='pipeline';edit=null;render();
    const card=Array.from(page.querySelectorAll('[data-lead]')).find(el=>el.dataset.lead===b.dataset.id);
    if(card){card.open=true;card.scrollIntoView({block:'nearest'});}
    return;
@@ -412,7 +463,7 @@ function linkedPanel(r){
   }
   if(a==='eml'){
    const lead=detail.revenue.leads.find(r=>r.id===b.dataset.id);
-   if(lead&&lead.eligibility!=='Do not contact')draftFile(lead);
+   if(lead?.draft?.trim()&&lead.eligibility!=='Do not contact')draftFile(lead);
    return;
   }
   if(a==='brief'&&Object.hasOwn(topics,b.dataset.topic)){page.querySelector('[data-answer]').textContent=briefing(b.dataset.topic);return;}
@@ -427,8 +478,33 @@ function linkedPanel(r){
   if(a==='cancel'){edit=null;render();return;}
   if(a==='new'){edit={kind:tab};render();return;}
   if(a==='edit'){edit={...detail.records.find(r=>r.id===b.dataset.id)};render();return;}
+  if(a==='task-status30'&&writable()){const r=detail.records.find(r=>r.kind==='task'&&r.id===b.dataset.id);if(r)run(async()=>{await api('/api/spaces/record',{id:current,kind:'task',recordId:r.id,version:r.version,data:{...r,status:r.status==='done'?'todo':'done'}});edit=null;await load();const status=page.querySelector('[data-space-status]');if(status)status.textContent='Task saved';});return;}
   if(a==='delete'){const r=detail.records.find(r=>r.id===b.dataset.id);if(r&&confirm('Delete '+r.title+'?'))run(async()=>{await api('/api/spaces/record/delete',{id:current,recordId:r.id,version:r.version});edit=null;await load();});}
   if(a==='remove'&&confirm('Remove access for @'+b.dataset.user+'?'))run(async()=>{await api('/api/spaces/member/remove',{id:current,username:b.dataset.user});await load();});
+ });
+ page.addEventListener('input',e=>{
+  const f=e.target.closest('[data-task-filter30]');if(!f)return;
+  const q=f.querySelector('[name=search]').value.trim().toLowerCase(),status=f.querySelector('[name=filter]').value;
+  for(const el of page.querySelectorAll('[data-task-row30]')){
+   const r=detail.records.find(r=>r.id===el.dataset.taskRow30);
+   el.hidden=!r||!(status==='all'||r.status===status)||![r.title,r.details,r.assignee].join(' ').toLowerCase().includes(q);
+  }
+ });
+ page.addEventListener('dragstart',e=>{
+  const card=e.target.closest('[data-crm-card]');if(!card||busy||!writable())return;
+  const r=detail.revenue.leads.find(r=>r.id===card.dataset.crmCard);if(!r)return;
+  e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('application/x-jarvis-crm30',JSON.stringify({space:current,id:r.id,version:r.version}));
+ });
+ page.addEventListener('dragover',e=>{
+  if(!busy&&e.target.closest('[data-crm-stage]')&&e.dataTransfer.types.includes('application/x-jarvis-crm30')){e.preventDefault();e.dataTransfer.dropEffect='move';}
+ });
+ page.addEventListener('drop',e=>{
+  const column=e.target.closest('[data-crm-stage]');if(!column||busy||!writable())return;
+  const raw=e.dataTransfer.getData('application/x-jarvis-crm30');if(!raw)return;e.preventDefault();
+  let d;try{d=JSON.parse(raw);}catch{return;}
+  if(d?.space!==current)return;
+  const r=detail.revenue.leads.find(r=>r.id===d.id&&r.version===d.version);if(!r||r.stage===column.dataset.crmStage)return;
+  run(async()=>{await api('/api/spaces/revenue',{id:current,action:'stage',recordId:r.id,version:r.version,stage:column.dataset.crmStage});await load();const status=page.querySelector('[data-space-status]');if(status)status.textContent='Opportunity moved · no message sent';});
  });
  page.addEventListener('submit',e=>{const f=e.target.closest('form[data-space-form]');if(!f)return;e.preventDefault();e.stopPropagation();if(busy)return;const p=Object.fromEntries(new FormData(f)),action=f.dataset.spaceForm;
   run(async()=>{if(action==='create'){const r=await api('/api/spaces',{name:p.name});tab='overview';await load(r.id,{select:true});enterSelected();return;}

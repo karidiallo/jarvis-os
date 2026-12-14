@@ -183,5 +183,26 @@ await db.prepare('UPDATE storage SET value=? WHERE user_id=? AND key=?').run(JSO
 await nextTeam(()=>assert.fail('Must not replay an interrupted step'));
 assert.equal((await team29({space:sandbox28.id,action:'status'})).artifact.error,'Interrupted');
 console.log('PASS RC29 scoped handoff, replay, review, cancellation and draft resume');
+// RC30: both SQLite and PostgreSQL use the same production workspace functions.
+const ws30=await sharedPOST('one','/api/spaces',{name:'RC30 fixture'});
+const crm30=(action,fields={},uid='one')=>sharedPOST(uid,'/api/spaces/revenue',{id:ws30.id,action,...fields});
+const read30=()=>sharedGET('one','/api/spaces/'+ws30.id);
+const co30=await crm30('company',{title:'Example company',version:0});
+const ct30=await crm30('contact',{title:'Example contact',companyId:co30.id,email:'fixture@example.com',version:0});
+const op30=await crm30('manual',{title:'Example opportunity',companyId:co30.id,contactId:ct30.id,amount:'125.50',currency:'USD',probability:'60'});
+const row30=(await read30()).revenue.leads.find(r=>r.id===op30.id);
+assert.equal(row30.url,'');assert.equal(row30.draft,'');assert.equal(row30.amountMinor,12550);assert.equal(row30.contactId,ct30.id);
+await assert.rejects(crm30('review',{recordId:op30.id,version:1,digest:row30.digest,decision:'Accepted'}),{status:400});
+await crm30('stage',{recordId:op30.id,version:1,stage:'Qualified'});
+await assert.rejects(crm30('stage',{recordId:op30.id,version:1,stage:'Won'}),{status:409});
+await assert.rejects(crm30('stage',{recordId:op30.id,version:2,stage:'Won'},'two'),{status:403});
+await assert.rejects(crm30('manual',{title:'Cross space',companyId:lead.id}),{status:400});
+const task30=await sharedPOST('one','/api/spaces/record',{id:ws30.id,kind:'task',data:{title:'Fixture task',status:'todo',priority:'high',estimate:45,startDate:'2026-12-09',due:'2026-12-10'}});
+await sharedPOST('one','/api/spaces/record',{id:ws30.id,kind:'task',recordId:task30.id,version:1,data:{title:'Fixture task',status:'done'}});
+const done30=(await read30()).records.find(r=>r.id===task30.id);
+assert.equal(done30.status,'done');assert.equal(done30.priority,'high');assert.equal(done30.estimate,45);assert.equal(done30.startDate,'2026-12-09');
+await assert.rejects(sharedPOST('one','/api/spaces/record',{id:ws30.id,kind:'task',data:{title:'Bad estimate',status:'todo',estimate:'-1'}}),{status:400});
+assert.equal((await crm30('sprint')).created.length,2);
+console.log('PASS RC30 CRM links, pipeline versions, task fields, and workspace authorization');
 await closeDB();
 console.log('PASS: '+(postgres?'PostgreSQL':'SQLite')+' rollback, memory roundtrip, versions, duplicate, project, authorization and deletion');

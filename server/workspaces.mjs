@@ -50,6 +50,17 @@ async function cleanRecord(tx,s,kind,p,editing){
   if(kind==='finance'||kind==='task'){
     const old=editing?await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND kind=?').get(s.id,recordId(editing),kind):null;
     const previous=old?JSON.parse(old.data):{};
+    if(kind==='task'){
+      data.priority=choice(p.priority??previous.priority??'normal',['low','normal','high','urgent']);
+      data.startDate=date(p.startDate??previous.startDate);
+      if(data.startDate&&data.due&&data.startDate>data.due)fail(400,'Start date must not follow deadline');
+      const estimate=Object.hasOwn(p,'estimate')?p.estimate:previous.estimate;
+      if(estimate==null||estimate==='')data.estimate=null;
+      else{
+        if(!['number','string'].includes(typeof estimate)||!/^\d+$/.test(String(estimate))||!Number.isSafeInteger(Number(estimate))||Number(estimate)<1||Number(estimate)>10080)fail(400,'Estimate must be 1–10080 minutes');
+        data.estimate=Number(estimate);
+      }
+    }
     const target=p.opportunityId===undefined?previous.opportunityId:p.opportunityId;
     if(target){
       const id=recordId(target);
