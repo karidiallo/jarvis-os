@@ -1,0 +1,41 @@
+"""Business desktop to Revenue with an offline API."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+html=(Path(__file__).resolve().parents[1]/'index.html').read_text(encoding='utf-8')
+html=html.replace("const allowed=local||location.origin==='https://admin.sitewarrior.eu';","const allowed=true;")
+mock="""<script>
+const space={id:1,name:'Test company',role:'owner'};
+const revenue={leads:[],profileFields:[],sources:[],stages:['Discovered']};
+window.fetch=async (url,options={})=>{
+ const path=new URL(url).pathname;
+ let out=[];
+ if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
+ if(path==='/api/spaces')out=[space];
+ if(path==='/api/spaces/1')out={space,records:[],notes:[],members:[{username:'kari',role:'owner'}],revenue};
+ if(path==='/api/spaces/revenue'){
+  const p=JSON.parse(options.body);
+  if(p.action!=='sprint'||p.id!==1)throw Error('wrong scope');
+  revenue.leads=[{title:'Test <img>',stage:'Discovered',owner:'kari',history:[],draft:'Draft'}];
+  out={created:[{}],skipped:0};
+ }
+ return Response.json(out);
+};
+</script>"""
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(headless=True)
+    page=browser.new_page(bypass_csp=True,viewport={'width':1280,'height':800})
+    page.set_default_timeout(12000)
+    page.set_content(html.replace('<head>','<head>'+mock,1),wait_until='domcontentloaded')
+    page.locator('#boot113').wait_for(state='detached',timeout=20000)
+    page.evaluate('JarvisSharedSpaces.open()')
+    page.locator('[data-sp="select"][data-id="1"]').first.click()
+    page.locator('#sharedSpace186').wait_for(state='hidden')
+    page.evaluate("JarvisSharedSpaces.module('overview')")
+    page.locator('[data-tab="revenue"]').first.click()
+    page.locator('.rev20 summary').filter(has_text='Cash Sprint').click()
+    page.locator('.rev20 [data-action="sprint"] button').click()
+    page.locator('.rev20 summary').filter(has_text='Test <img>').wait_for()
+    assert page.locator('.rev20 img').count()==0
+    browser.close()
+    print('PASS: shared workspace navigation, scoped sprint and escaped result')
