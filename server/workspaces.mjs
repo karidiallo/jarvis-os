@@ -28,7 +28,7 @@ async function space(tx,id,uid){
 function publicSpace(s){return {id:Number(s.id),name:s.name,role:s.role};}
 function record(r){return {id:r.id,kind:r.kind,projectId:r.project_id||'',version:Number(r.version),created:Number(r.created),updated:Number(r.updated),...JSON.parse(r.data)};}
 async function members(tx,s){return (await tx.prepare('SELECT users.username,users.name,users.id,members.role FROM users JOIN members ON users.id=members.user_id WHERE members.space_id=? ORDER BY users.username').all(s.id)).map(u=>({username:u.username,name:u.name,role:u.id===s.owner_id?'owner':u.role}));}
-async function cleanRecord(tx,s,kind,p){
+async function cleanRecord(tx,s,kind,p,editing){
   if(!p||typeof p!=='object'||Array.isArray(p))fail(400,'Invalid record');
   const title=string(p.title,150,true),details=string(p.details,kind==='document'?12000:4000);
   let projectId=p.projectId?recordId(p.projectId):null;
@@ -46,6 +46,28 @@ async function cleanRecord(tx,s,kind,p){
     if(!Number.isSafeInteger(p.amountMinor)||p.amountMinor<=0||p.amountMinor>100000000000)fail(400,'Invalid amount');
     data.amountMinor=p.amountMinor;data.date=date(p.date,true);data.category=string(p.category,100);
   }
+  if(kind==='finance'||kind==='task'){
+    const old=editing?await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND kind=?').get(s.id,recordId(editing),kind):null;
+    const previous=old?JSON.parse(old.data):{};
+    const target=p.opportunityId===undefined?previous.opportunityId:p.opportunityId;
+    if(target){
+      const id=recordId(target);
+      const row=await tx.prepare("SELECT data FROM space_records WHERE space_id=? AND id=? AND kind='document'").get(s.id,id);
+      const lead=row&&JSON.parse(row.data);
+      if(lead?.extension!=='revenue20'||lead.type!=='lead')fail(400,'Opportunity unavailable in this workspace');
+      data.opportunityId=id;
+      const others=(await tx.prepare('SELECT id,data FROM space_records WHERE space_id=? AND kind=?').all(s.id,kind))
+        .filter(r=>r.id!==editing).map(r=>JSON.parse(r.data));
+      if(kind==='task'){
+        if(others.some(t=>t.opportunityId===id||(!t.opportunityId&&t.details?.split('\n').includes('Opportunity · '+id))))
+          fail(409,'This lead already has a handoff. Refresh and open the linked task.');
+      }else{
+        data.receipt=string(p.receipt??previous.receipt,80,true);
+        if(others.some(f=>f.receipt?.toLowerCase()===data.receipt.toLowerCase()))
+          fail(409,'Reference already recorded in this company');
+      }
+    }
+  }
   return {data:JSON.stringify(data),projectId};
 }
 export async function sharedGET(uid,path){
@@ -54,7 +76,7 @@ export async function sharedGET(uid,path){
     return rows.map(s=>publicSpace({...s,role:s.owner_id===uid?'owner':s.role}));
   }
   const match=path.match(/^\/api\/spaces\/(\d+)$/);if(!match)fail(404,'Not found');
-  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:{...revenueView(rows),jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
+  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:{...revenueView(rows),linksEnabled:true,jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
   if(path==='/api/spaces/revenue'&&['enqueue','cancelRun'].includes(p.action)){
@@ -113,7 +135,7 @@ export async function sharedPOST(uid,path,p){
       await tx.prepare('INSERT INTO notes(space_id,author_id,content,created) VALUES(?,?,?,?)').run(s.id,uid,string(p.content,4000,true),Date.now());return {ok:true};
     }
     if(path==='/api/spaces/record'){
-      const kind=choice(p.kind,kinds),{data,projectId}=await cleanRecord(tx,s,kind,p.data),now=Date.now();
+      const kind=choice(p.kind,kinds),{data,projectId}=await cleanRecord(tx,s,kind,p.data,p.recordId),now=Date.now();
       const usage=await tx.prepare('SELECT COALESCE(SUM(length(data)),0) AS size FROM space_records WHERE space_id=?').get(s.id);
       if(p.recordId){const id=recordId(p.recordId),v=version(p.version);
         const existing=await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND kind=? AND version=?').get(s.id,id,kind,v);if(!existing||JSON.parse(existing.data).extension)fail(409,'Record changed or no longer exists. Refresh and retry.');

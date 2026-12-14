@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {publicAddress} from '../server/source-check.mjs';
 const {chromium}=createRequire(import.meta.url)('../.private/browser/node_modules/playwright-core');
-const pages=['https://community-landscape.com/','https://www.happygreenservices.com/hum'];
+const pages=['https://community-landscape.com/','https://www.happygreenservices.com/hum','https://www.e-lectricians.com/'];
 const dir=new URL('../.private/research/',import.meta.url);
 await mkdir(dir,{recursive:true});
 async function fetchPage(url){
@@ -34,7 +34,7 @@ const hash=data=>createHash('sha256').update(data).digest('hex');
 const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true,headless:true,
  args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
 try{
- for(const url of pages){
+ for(const url of pages.filter(u=>!process.argv[2]||new URL(u).hostname===process.argv[2])){
   const host=new URL(url).hostname,body=await fetchPage(url);
   const context=await browser.newContext({javaScriptEnabled:false,offline:true,serviceWorkers:'block',
    acceptDownloads:false,viewport:{width:390,height:844},isMobile:true});

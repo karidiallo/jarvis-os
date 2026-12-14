@@ -16,7 +16,7 @@ export const publicAddress=ip=>isIPv4(ip)&&!blocked.check(ip);
 let active=false;
 const cooldown=new Map();
 export async function inspectSource(url,cancellation){
- if(!['https://community-landscape.com/','https://www.happygreenservices.com/hum'].includes(url))
+ if(!['https://community-landscape.com/','https://www.happygreenservices.com/hum','https://www.e-lectricians.com/'].includes(url))
   throw Object.assign(Error('Only reviewed sources can be checked'),{status:400});
  if(active||Date.now()<(cooldown.get(url)||0))throw Object.assign(Error('Source check busy or cooling down. Retry in a minute.'),{status:429});
  active=true;

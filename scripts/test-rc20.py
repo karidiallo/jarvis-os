@@ -6,7 +6,7 @@ html=(Path(__file__).resolve().parents[1]/'index.html').read_text(encoding='utf-
 html=html.replace("const allowed=local||location.origin==='https://admin.sitewarrior.eu';","const allowed=true;")
 mock="""<script>
 const space={id:1,name:'Test company',role:'owner'};
-const revenue={missionEnabled:true,leads:[],profileFields:[],jobs:[],sources:[{url:'https://example.com/'}],stages:['Discovered']};
+const revenue={linksEnabled:true,missionEnabled:true,leads:[],profileFields:[],jobs:[],sources:[{url:'https://example.com/'}],stages:['Discovered']};
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  let out=[];
@@ -71,5 +71,11 @@ with sync_playwright() as pw:
     assert page.locator('[data-revenue-op="update"] [name="eligibility"]').input_value()=='Do not contact'
     page.locator('[data-sp="handoff"]').click()
     assert page.locator('[data-space-form="record"] input[name="title"]').input_value()=='Review · Test <img>'
+    page.locator('[data-tab="revenue"]').first.click()
+    page.locator('[data-lead] summary').first.click()
+    page.locator('[data-linked] summary').click()
+    page.locator('[data-sp="payment"]').click()
+    assert page.locator('[data-space-form="record"] [name="opportunityId"]').input_value()=='demo'
+    assert page.locator('[data-space-form="record"] [name="amount"]').input_value()==''
     browser.close()
     print('PASS: shared workspace navigation, scoped sprint and escaped result')
