@@ -23,6 +23,11 @@
   if(kind==='task'){fields+=field('Status',choice('status',options(['todo','doing','done']),r.status||'todo'))+field('Due date',input('due',r.due,'type="date"'))+field('Assignee',choice('assignee',[['','Unassigned'],...detail.members.map(m=>[m.username,m.name+' (@'+m.username+')'])],r.assignee||''));}
   if(kind==='document')fields+=field('HTTPS link',input('url',r.url,'type="url" maxlength="2048" placeholder="https://…"'));
   if(kind==='finance')fields+=field('Type',choice('direction',options(['income','expense']),r.direction||'expense'))+field('Amount',input('amount',r.amountMinor===undefined?'':(r.amountMinor/100).toFixed(2),'required inputmode="decimal" maxlength="16" placeholder="0.00"'))+field('Currency',choice('currency',['PLN','EUR','USD','GBP'].map(x=>[x,x]),r.currency||'PLN'))+field('Date',input('date',r.date||date(),'type="date" required'))+field('Category',input('category',r.category,'maxlength="100"'));
+  if(kind==='finance'&&detail.revenue?.linksEnabled){
+   fields+=field('Opportunity',choice('opportunityId',[['','No linked opportunity'],...detail.revenue.leads.map(l=>[l.id,l.title])],r.opportunityId||''));
+   fields+=field('Unique receipt reference · required for linked entries',input('receipt',r.receipt,'maxlength="80"'));
+   fields+='<p>Enter money received or paid only. Keep estimates and unpaid invoices out of this ledger.</p>';
+  }
   fields+=field(kind==='document'?'Document content':'Notes',area('details',r.details,kind==='document'?12000:4000));
   return `<section class="sp186-card"><h2>${r.id?'Edit':'New'} ${kind}</h2><form data-space-form="record"><div class="sp186-form-grid">${fields}</div><div class="sp186-row"><button class="primary" type="submit">Save</button><button type="button" data-sp="cancel">Cancel</button></div></form></section>`;
  }
@@ -105,15 +110,18 @@
   const lead=detail.revenue.leads.find(r=>r.id===id);
   if(!lead||!writable())return;
   const marker='Opportunity · '+lead.id;
-  const existing=detail.records.find(r=>r.kind==='task'&&r.details?.split('\n').includes(marker));
+  const existing=detail.records.find(r=>r.kind==='task'&&r.opportunityId===id)||
+   detail.records.find(r=>r.kind==='task'&&!r.opportunityId&&r.details?.split('\n').includes(marker));
   const owner=detail.members.some(m=>m.username===lead.owner)?lead.owner:'';
   edit=existing?{...existing}:{kind:'task',title:'Review · '+lead.title,due:lead.due,assignee:owner,status:'todo',
    details:[marker,lead.url,lead.observation,lead.next,lead.eligibility,'Internal review only. No sending authorization.'].join('\n')};
+  if(detail.revenue.linksEnabled)edit.opportunityId=id;
   tab='task';render();page.querySelector('form[data-space-form="record"] input')?.focus();
  }
  const revLabels={description:'About',markets:'Markets',customer:'Ideal customer',offer:'Offer',price:'Indicative price',currency:'Currency',sales:'Sales process',brand:'Brand guidelines',goals:'Goals'};
  function sourceReport(r){
   const report=new Map([
+   ['https://www.e-lectricians.com/',[14,0,0,'065b663a2cc77f070f82c26d3e7478be6ddea40e5334feeb718634d9d4035fe1']],
    ['https://community-landscape.com/',[1,0,0,'7c4e9356e1d7ecf8315e8bf89b919f71f36a65264ee6443fc2cb385081c1ef88']],
    ['https://www.happygreenservices.com/hum',[33,4,1,'4e1ed0773fdf98ade61100abfaf255fa3b53d517c032636ee35eb469a24557da']]
   ]).get(r.url);
@@ -260,6 +268,24 @@
   link.href=URL.createObjectURL(new Blob([JSON.stringify({workspace:detail.space.name,method:'HTTPS GET and Hermes todo',...j},null,2)],{type:'application/json'}));
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
  }
+function linkedPanel(r){
+  if(!detail.revenue.linksEnabled)return '';
+  const rows=detail.records.filter(row=>row.opportunityId===r.id);
+  const task=rows.find(row=>row.kind==='task');
+  const ledger=rows.filter(row=>row.kind==='finance');
+  const sums=new Map();
+  for(const entry of ledger){
+   const sum=sums.get(entry.currency)||{income:0,expense:0};
+   sum[entry.direction]+=entry.amountMinor;
+   sums.set(entry.currency,sum);
+  }
+  const numbers=Array.from(sums,([c,v])=>`<p>Received ${money(v.income,c)} · paid out ${money(v.expense,c)} · net ${money(v.income-v.expense,c)}</p>`).join('');
+  return `<details data-linked><summary>Delivery & receipts · ${ledger.length} entries</summary>
+   <p>${task?'Task · '+esc(task.title)+' · '+esc(task.status):'No linked task'}</p>
+   ${numbers||'<p>No payments recorded. A won opportunity alone does not count as income.</p>'}
+   ${ledger.map(e=>`<p>${esc(e.date)} · ${esc(e.receipt)} · ${esc(e.direction)} · ${money(e.amountMinor,e.currency)}</p>`).join('')}
+   ${writable()?'<button data-sp="payment" data-id="'+esc(r.id)+'">Prepare finance entry</button>':''}</details>`;
+ }
  function missionCard(r,form,send){
   const m=r.mission;
   if(!detail.revenue.missionEnabled&&!m)return '';
@@ -306,8 +332,11 @@
     profileFields.map(k=>profile?.[k]?`<p>${revLabels[k]||label(k)} · ${esc(profile[k])}</p>`:'').join('')||'<p>No profile yet</p>'}</details>`;
   const tools=writable()?`<details class="sp186-card"><summary>Cash Sprint · US landscaping</summary>
    <p>Import dated observations and prepare one draft per new domain. Recheck each source before use. No live search.</p>
-   ${sources.map(r=>`<p><strong>${esc(r.title)}</strong> · ${esc(r.checked)}<br>${esc(r.url)}<br>${esc(r.observation)}</p>`).join('')}
+   ${sources.filter(r=>!r.segment).map(r=>`<p><strong>${esc(r.title)}</strong> · ${esc(r.checked)}<br>${esc(r.url)}<br>${esc(r.observation)}</p>`).join('')}
    ${form('sprint',send('Import & draft'))}</details>
+   ${sources.filter(r=>r.segment).map(r=>`<details class="sp186-card"><summary>Cash Sprint · ${esc(r.segment)}</summary>
+    <p>${esc(r.title)} · ${esc(r.checked)}<br>${esc(r.url)}<br>${esc(r.observation)}</p>
+    ${form('catalog',input('url',r.url,'type="hidden"')+send('Import & draft'))}</details>`).join('')}
    <details class="sp186-card"><summary>Add opportunity from a source</summary>
    ${form('capture',field('Company',input('title','','required maxlength="120"'))+field('Source page',input('url','','type="url" required maxlength="500" placeholder="https://…"'))+field('Observation in a complete sentence',area('observation','',700))+field('Proposed fix starting with a verb',area('suggestion','',300))+send('Save evidence & draft'))}</details>`:'';
   const cards=leads.map(r=>{
@@ -328,7 +357,7 @@
     ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
     ${r.eligibility!=='Do not contact'?'<button data-sp="eml" data-id="'+esc(r.id)+'">Download unsent draft</button>':''}
-    ${sourceReport(r)}${runCard(r,form,send)}${missionCard(r,form,send)}${writable()?inboxPanel():''}
+    ${linkedPanel(r)}${sourceReport(r)}${runCard(r,form,send)}${missionCard(r,form,send)}${writable()?inboxPanel():''}
     ${writable()?'<button data-sp="handoff" data-id="'+esc(r.id)+'">Prepare or open shared task</button>':''}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
@@ -362,6 +391,12 @@
   }
   if(a==='refresh-run'){run(async()=>{await load();showRun(b.dataset.id);});return;}
   if(a==='download-run'){downloadRun(b.dataset.id);return;}
+  if(a==='payment'&&writable()){
+   const lead=detail.revenue.leads.find(r=>r.id===b.dataset.id);
+   if(!lead||!detail.revenue.linksEnabled)return;
+   tab='finance';edit={kind:tab,opportunityId:lead.id,title:lead.title,direction:'income',date:date(),currency:['PLN','EUR','USD','GBP'].includes(detail.revenue.profile?.currency)?detail.revenue.profile.currency:'USD'};
+   render();page.querySelector('[data-space-form="record"] [name="amount"]')?.focus();return;
+  }
   if(a==='campaign'){campaignReport();return;}
   if(a==='apply-reply'){analyzeReply(b.closest('[data-inbox]'),true);return;}
   if(a==='catalog'&&session.assistantEnabled){
@@ -410,7 +445,7 @@
    }
    if(action==='rename'){await api('/api/spaces/rename',{id:current,name:p.name});await load();return;}
    if(action==='member'||action==='role'){await api('/api/spaces/member',{id:current,username:p.username,role:p.role,mode:action==='member'?'add':'change'});await load();return;}
-   if(action==='record'&&edit){if(edit.kind==='finance'){const amount=String(p.amount).trim().replace(',','.');if(!/^\d{1,10}(\.\d{1,2})?$/.test(amount))throw Error('Use an amount with up to two decimal places.');const [whole,fraction='']=amount.split('.');p.amountMinor=Number(whole)*100+Number(fraction.padEnd(2,'0'));delete p.amount;}
+   if(action==='record'&&edit){if(edit.kind==='task'&&edit.opportunityId)p.opportunityId=edit.opportunityId;if(edit.kind==='finance'){const amount=String(p.amount).trim().replace(',','.');if(!/^\d{1,10}(\.\d{1,2})?$/.test(amount))throw Error('Use an amount with up to two decimal places.');const [whole,fraction='']=amount.split('.');p.amountMinor=Number(whole)*100+Number(fraction.padEnd(2,'0'));delete p.amount;}
     await api('/api/spaces/record',{id:current,kind:edit.kind,recordId:edit.id,version:edit.version,data:p});edit=null;await load();}
   });
  });

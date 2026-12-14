@@ -7,7 +7,10 @@ const sources=[
   suggestion:'replace the notice with a short service introduction and a prominent tap-to-call link'},
  {title:'Happy Green Services',url:'https://www.happygreenservices.com/hum',
   observation:'The page displays a construction notice above a contact form.',
-  suggestion:'replace the temporary message with a short invitation to request a landscaping quote'}
+  suggestion:'replace the temporary message with a short invitation to request a landscaping quote'},
+ {title:'e-LectricianS.com',url:'https://www.e-lectricians.com/',segment:'Electrical',
+  observation:'Your homepage asks visitors to call during construction. The captured HTML contained no telephone link.',
+  suggestion:'add a tap-to-call link beside the existing service information'}
 ].map(v=>({...v,checked:'2026-12-14',method:'Public page text review · indexed snapshot, recheck before use',confidence:'Page text only'}));
 const stages=['Discovered','Qualified','Contacted','Replied','Negotiation','Won','Lost'];
 const profileFields=['description','industry','markets','customer','offer','price','currency','language','sales','brand','goals'];
@@ -54,10 +57,11 @@ export async function revenueAction(tx,s,uid,p,rows,{date,observation,mission}){
   const fields=Object.fromEntries(profileFields.map(k=>[k,text(p[k],300)]));
   return save(profile,{type:'profile',title:'Company profile',details:'',...fields});
  }
- if(action==='sprint'||action==='capture'){
-  const batch=action==='sprint'?sources:[{title:text(p.title,120,true),url:sourceURL(p.url),
+ if(['sprint','capture','catalog'].includes(action)){
+  const batch=action==='catalog'?sources.filter(s=>s.url===p.url):action==='sprint'?sources.filter(s=>!s.segment):[{title:text(p.title,120,true),url:sourceURL(p.url),
    observation:text(p.observation,700,true),suggestion:text(p.suggestion,300,true),checked:new Date(now).toISOString(),
    method:'Recorded by @'+actor,confidence:'User supplied · unverified'}];
+  if(!batch.length)fail(400,'Unknown catalog source');
   const created=[];
   for(const item of batch){
    if(leads.some(l=>domain(l.url)===domain(item.url)))continue;
