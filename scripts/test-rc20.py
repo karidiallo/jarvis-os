@@ -16,7 +16,7 @@ window.fetch=async (url,options={})=>{
  if(path==='/api/spaces/revenue'){
   const p=JSON.parse(options.body);
   if(p.action!=='sprint'||p.id!==1)throw Error('wrong scope');
-  revenue.leads=[{title:'Test <img>',stage:'Discovered',owner:'kari',history:[],draft:'Draft'}];
+  revenue.leads=[{id:'demo',due:'2020-01-01',title:'Test <img>',stage:'Discovered',owner:'kari',history:[],draft:'Draft'}];
   out={created:[{}],skipped:0};
  }
  return Response.json(out);
@@ -37,5 +37,15 @@ with sync_playwright() as pw:
     page.locator('.rev20 [data-revenue-op="sprint"] button').click()
     page.locator('.rev20 summary').filter(has_text='Test <img>').wait_for()
     assert page.locator('.rev20 img').count()==0
+    page.locator('.rev21 summary').click()
+    page.locator('.rev21 input').fill('What is due?')
+    page.locator('.rev21 form button').click()
+    assert 'Test <img>' in page.locator('.rev21 [data-answer]').inner_text()
+    page.locator('[data-pipeline] input').fill('other')
+    assert page.locator('[data-lead]').is_hidden()
+    page.locator('[data-pipeline] input').fill('test')
+    page.locator('[data-lead] summary').first.click()
+    page.locator('[data-sp="handoff"]').click()
+    assert page.locator('[data-space-form="record"] input[name="title"]').input_value()=='Review · Test <img>'
     browser.close()
     print('PASS: shared workspace navigation, scoped sprint and escaped result')
