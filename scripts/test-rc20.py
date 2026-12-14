@@ -52,6 +52,13 @@ with sync_playwright() as pw:
     assert message['X-Unsent']=='1' and message['To'] is None
     assert message.get_payload(decode=True)==b'Draft'
     assert page.locator('[data-revenue-op="mission"]').count()==1
+    page.locator('[data-inbox] summary').click()
+    page.locator('[data-inbox] textarea').fill('Please unsubscribe me')
+    page.locator('[data-inbox] form button').click()
+    assert 'Possible opt-out' in page.locator('[data-classification]').inner_text()
+    page.once('dialog',lambda dialog:dialog.accept())
+    page.locator('[data-sp="apply-reply"]').click()
+    assert page.locator('[data-revenue-op="update"] [name="eligibility"]').input_value()=='Do not contact'
     page.locator('[data-sp="handoff"]').click()
     assert page.locator('[data-space-form="record"] input[name="title"]').input_value()=='Review · Test <img>'
     browser.close()

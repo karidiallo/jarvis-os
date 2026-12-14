@@ -86,7 +86,7 @@
  function filters(){
   return `<div class="sp186-form-grid" data-pipeline>${field('Search',input('search','','type="search" placeholder="Company, owner, offer"'))}
    ${field('Show',choice('filter',[['all','All leads'],['due','Follow-ups due'],['pending','Needs review'],['checked','HTML checked'],...options(detail.revenue.stages)],'all'))}
-   <small role="status" data-count></small></div>`;
+   <button data-sp="campaign">Download filtered campaign brief</button><small role="status" data-count></small></div>`;
  }
  function filterLeads(){
   const q=page.querySelector('[data-pipeline] input').value.trim().toLowerCase(),v=page.querySelector('[data-pipeline] select').value;
@@ -112,6 +112,119 @@
   tab='task';render();page.querySelector('form[data-space-form="record"] input')?.focus();
  }
  const revLabels={description:'About',markets:'Markets',customer:'Ideal customer',offer:'Offer',price:'Indicative price',currency:'Currency',sales:'Sales process',brand:'Brand guidelines',goals:'Goals'};
+ function sourceReport(r){
+  const report=new Map([
+   ['https://community-landscape.com/',[1,0,0,'7c4e9356e1d7ecf8315e8bf89b919f71f36a65264ee6443fc2cb385081c1ef88']],
+   ['https://www.happygreenservices.com/hum',[33,4,1,'4e1ed0773fdf98ade61100abfaf255fa3b53d517c032636ee35eb469a24557da']]
+  ]).get(r.url);
+  if(!report)return '';
+  const [links,phone,forms,hash]=report;
+  return `<details><summary>Mobile HTML review · 14 Dec 2026</summary>
+   <p>Chrome · 390 × 844 · scripts and remote assets blocked. Construction text present. ${links} links · ${phone} telephone links · ${forms} forms.</p>
+   <p>${phone?'Review the temporary message before proposing changes. Existing contact links were present.':'Check the visible phone number on a mobile device. The captured markup had no telephone link.'} No calls or form submissions were made.</p>
+   <small>Source SHA-256 · ${hash}${lastCheck(r)?.sha256&&lastCheck(r).sha256!==hash?' · Latest HTML differs. Recheck before relying on this snapshot.':''}</small></details>`;
+ }
+ function inboxPanel(){
+  return `<details data-inbox><summary>Review an incoming message</summary>
+   <p>Paste the latest reply or load a UTF-8 plain text email. Classification uses English keywords. Only fields you save in Pipeline are shared.</p>
+   <input type="file" accept=".eml,.txt,text/plain,message/rfc822" aria-label="Load plain text email">
+   <form data-space-form="reply">${field('Latest message',area('message','',12000))}<button>Analyze reply</button></form>
+   <p role="status" data-classification style="white-space:pre-wrap"></p>
+   <button data-sp="apply-reply" hidden>Prepare pipeline changes</button></details>`;
+ }
+ function readMail(text){
+  if(text.includes('\0')||text.includes('\uFFFD'))throw Error('Use UTF-8 plain text');
+  const raw=text.replaceAll('\r\n','\n');
+  if(!/^[a-z-]+:/i.test(raw))return raw;
+  const cut=raw.indexOf('\n\n');
+  if(cut<0)return raw;
+  const header=raw.slice(0,cut).replace(/\n[ \t]+/g,' ');
+  if(/^content-type:\s*(?![ \t]*text\/plain\b)/im.test(header)||/^content-disposition:\s*attachment/im.test(header))throw Error('Paste just the plain text reply instead of HTML or attachments.');
+  const encoding=header.match(/^content-transfer-encoding:\s*(\S+)/im)?.[1]?.toLowerCase();
+  const body=raw.slice(cut+2);
+  if(encoding==='base64')return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(body),c=>c.charCodeAt(0)));
+  if(encoding&&!['7bit','8bit'].includes(encoding))throw Error('Unsupported encoding. Paste the latest reply.');
+  return body;
+ }
+ function classify(text){
+  const body=text.split(/\n(?:>|On .+ wrote:|-----Original Message-----)/i)[0].trim();
+  const stop=/\b(unsubscribe|opt[ -]?out|remove me|do not contact|stop (?:emailing|contacting)|no more emails|not interested|no thanks)\b/i.test(body);
+  const price=/\b(price|cost|quote|pricing|estimate|how much)\b/i.test(body);
+  const meeting=/\b(meet|call|schedule|available|appointment)\b/i.test(body);
+  const dates=[...new Set(body.match(/\b20\d\d-\d\d-\d\d\b/g)||[])].filter(d=>Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d);
+  const urgent=/\b(urgent|asap|today|deadline)\b/i.test(body);
+  const kind=stop?'Possible opt-out':price?'Pricing question':meeting?'Scheduling request':'Review reply';
+  const next=stop?'Suppress contact and review preferences':price?'Confirm scope before quoting':meeting?'Check calendar and confirm timezone':'Review the request before responding';
+  const suggestion=stop?'':price?'Thanks for asking. Which page and change should the estimate cover?':meeting?'Thanks for getting in touch. Which time zone and meeting window work for you?':'Thanks for your message. Could you confirm the most important outcome for your team?';
+  return {kind,next,suggestion,stop,dates,priority:stop||urgent?'High':'Normal'};
+ }
+ function analyzeReply(box,apply=false){
+  const text=box.querySelector('textarea').value.trim(),out=box.querySelector('[data-classification]');
+  const applyButton=box.querySelector('[data-sp="apply-reply"]');
+  applyButton.hidden=true;
+  if(!text){out.textContent='Enter a reply first.';return;}
+  const c=classify(text);
+  const form=box.closest('[data-lead]').querySelector('[data-revenue-op="update"]'),fields=form.elements;
+  const blocked=c.stop||fields.eligibility.value==='Do not contact';
+  out.textContent=[c.kind+' · '+c.priority+' priority',blocked?'Hold all contact. Review suppression.':c.next,
+    c.dates.length?'Dates mentioned · '+c.dates.join(', ')+' · confirm manually':'',blocked?'':c.suggestion].filter(Boolean).join('\n');
+  applyButton.hidden=false;
+  if(!apply)return;
+  if(!confirm('Replace the next action and update eligibility in the editor? Review the changes before saving.'))return;
+  fields.next.value=blocked?'Hold all contact. Review suppression.':c.next;
+  fields.eligibility.value=blocked?'Do not contact':'Needs review';
+  if(!blocked&&!['Won','Lost','Negotiation'].includes(fields.stage.value))fields.stage.value='Replied';
+  if(blocked)fields.due.value='';
+  const note=date()+' · '+c.kind+' · '+c.priority+' priority';
+  if(!fields.details.value.includes(note)&&fields.details.value.length+note.length<1500)fields.details.value=(fields.details.value+'\n'+note).trim();
+  form.closest('details').open=true;fields.next.focus();
+ }
+ page.addEventListener('input',e=>{
+  const box=e.target.closest('[data-inbox]');
+  if(box){box.querySelector('[data-sp="apply-reply"]').hidden=true;box.querySelector('[data-classification]').textContent='';}
+ });
+ page.addEventListener('change',async e=>{
+  if(!e.target.matches('[data-inbox] input[type=file]'))return;
+  const file=e.target.files[0],box=e.target.closest('[data-inbox]');
+  if(!file)return;
+  try{
+   if(file.size>48000)throw Error('Use a smaller plain text message.');
+   const body=readMail(await file.text());
+   if(body.length>12000)throw Error('Paste the latest reply only.');
+   box.querySelector('textarea').value=body;
+   analyzeReply(box);
+  }catch{box.querySelector('[data-classification]').textContent='Cannot read this email. Paste the latest reply as plain text.';}
+ });
+ function radar(){
+  const rev=detail.revenue;if(!rev)return '';
+  const leads=rev.leads.filter(openLead);
+  const items=[];
+  for(const r of leads){
+   if(r.eligibility==='Do not contact')continue;
+   const check=lastCheck(r);
+   if(dueLead(r))items.push([0,r.due+' · '+r.title+' · '+r.next,r.id]);
+   else if(check&&(!check.scanned||!check.notice))items.push([1,r.title+' · Verify source before relying on this draft',r.id]);
+   else if(r.review?.expires<=Date.now())items.push([2,r.title+' · Copy review expired',r.id]);
+   else if(r.mission&&r.mission.revision!==r.version)items.push([3,r.title+' · Checklist needs refresh',r.id]);
+   else if(r.stage==='Replied'&&!r.due)items.push([4,r.title+' · Reply has no follow-up date',r.id]);
+  }
+  if(!items.length)return '';
+  return `<section class="sp195-block"><h2>Opportunity radar · ${items.length}</h2>${items.sort((a,b)=>a[0]-b[0]||a[1].localeCompare(b[1])).slice(0,5).map(([,line,id])=>`<p><button data-sp="focus-lead" data-id="${esc(id)}">${esc(line)}</button></p>`).join('')}</section>`;
+ }
+ function campaignReport(){
+  const ids=new Set(Array.from(page.querySelectorAll('[data-lead]:not([hidden])'),el=>el.dataset.lead));
+  const rows=detail.revenue.leads.filter(r=>ids.has(r.id)&&openLead(r)&&r.eligibility!=='Do not contact');
+  const lines=[detail.space.name+' · Internal campaign review · '+date(),'Drafts only. Contact authorization must be verified separately.'];
+  for(const r of rows){
+   lines.push('',r.title+' · '+r.stage+' · @'+r.owner,r.offer+' '+r.price,r.url,r.checked+' · '+r.observation,
+    'Contact · '+r.eligibility,'Saved copy · '+(needsReview(r)?'Needs review':r.review.decision),
+    'Next · '+r.next,r.draft,'Follow-up idea · Would a short outline of the proposed change to '+r.url+' be useful?',
+    'Record '+r.id+' · version '+r.version);
+  }
+  if(!rows.length){error(Error('No open, unsuppressed leads in this selection.'));return;}
+  const a=document.createElement('a');a.download='campaign-review-'+date()+'.txt';
+  a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }
  function missionCard(r,form,send){
   const m=r.mission;
   if(!detail.revenue.missionEnabled&&!m)return '';
@@ -180,7 +293,7 @@
     ${writable()&&sources.some(s=>s.url===r.url)?form('check',send('Recheck source & reset review'),r):''}
     <h3>Saved draft</h3><p style="white-space:pre-wrap">${esc(r.draft)}</p>${decision}
     ${r.eligibility!=='Do not contact'?'<button data-sp="eml" data-id="'+esc(r.id)+'">Download unsent draft</button>':''}
-    ${missionCard(r,form,send)}
+    ${sourceReport(r)}${missionCard(r,form,send)}${writable()?inboxPanel():''}
     ${writable()?'<button data-sp="handoff" data-id="'+esc(r.id)+'">Prepare or open shared task</button>':''}
     <details><summary>Pipeline & edits</summary>${edit}</details>
     <details><summary>Run history · last 30</summary>${r.history.map(h=>`<p>${new Date(h.at).toLocaleString()} · @${esc(h.actor)} · ${esc(h.action)} ${esc(h.decision)} · v${h.version}<br>${esc(h.run)}</p>`).join('')}</details></details>`;
@@ -193,7 +306,7 @@
   const csv=[keys,...detail.revenue.leads.map(r=>keys.map(k=>r[k]))].map(row=>row.map(quote).join(',')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='opportunities.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
  }
- function overview195(){const rows=detail.records, tasks=rows.filter(r=>r.kind==='task'&&r.status!=='done'),projects=rows.filter(r=>r.kind==='project'&&r.status==='active'),docs=rows.filter(r=>r.kind==='document'&&!r.details?.startsWith('JARVIS_MINDMAP_V1\n')),today=date(),overdue=tasks.filter(r=>r.due&&r.due<today),ordered=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));const metrics=[['Open tasks',tasks.length,'task','tasks'],['Active projects',projects.length,'project','layers'],['Overdue',overdue.length,'task','tasks'],['Members',detail.members.length,'members','leads']];return `<div class="sp195-overview"><div class="sp195-kicker">BUSINESS / COMMAND</div><div class="sp195-metrics">${metrics.map(([n,v,k,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><small>${n}</small><strong>${v}</strong></button>`).join('')}</div><div class="sp195-block"><div class="sp186-row"><h2>Next actions</h2>${detail.revenue?'<button data-sp="tab" data-tab="revenue">Revenue · '+detail.revenue.leads.length+'</button>':''}<span class="sp186-grow"></span><button data-sp="tab" data-tab="task">All tasks ↗</button></div>${ordered.slice(0,5).map(t=>`<div class="sp195-task"><div><strong>${esc(t.title)}</strong><small>${esc([t.due?'Due '+t.due:'No due date',t.assignee?'@'+t.assignee:'Unassigned'].join(' · '))}</small></div>${t.due&&t.due<today?'<span class="sp195-overdue">Overdue</span>':''}</div>`).join('')||'<p class="sp186-empty">No open tasks. Start by adding a task.</p>'}</div><div class="sp195-block"><h2>Workspace modules</h2><div class="sp195-links">${[['project','Projects',projects.length+' active','layers'],['task','Tasks',tasks.length+' open','tasks'],['document','Documents',docs.length+' records','building'],['finance','Finance','Ledger','building'],['members','Team',detail.members.length+' members','leads']].map(([k,n,m,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><div><strong>${n}</strong><small>${m}</small></div>↗</button>`).join('')}<button data-sp="maps"><span>${hqIcon('layers')}</span><div><strong>Mindmaps</strong><small>Workspace knowledge</small></div>↗</button></div></div></div>`;}
+ function overview195(){const rows=detail.records, tasks=rows.filter(r=>r.kind==='task'&&r.status!=='done'),projects=rows.filter(r=>r.kind==='project'&&r.status==='active'),docs=rows.filter(r=>r.kind==='document'&&!r.details?.startsWith('JARVIS_MINDMAP_V1\n')),today=date(),overdue=tasks.filter(r=>r.due&&r.due<today),ordered=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));const metrics=[['Open tasks',tasks.length,'task','tasks'],['Active projects',projects.length,'project','layers'],['Overdue',overdue.length,'task','tasks'],['Members',detail.members.length,'members','leads']];return `<div class="sp195-overview"><div class="sp195-kicker">BUSINESS / COMMAND</div>${radar()}<div class="sp195-metrics">${metrics.map(([n,v,k,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><small>${n}</small><strong>${v}</strong></button>`).join('')}</div><div class="sp195-block"><div class="sp186-row"><h2>Next actions</h2>${detail.revenue?'<button data-sp="tab" data-tab="revenue">Revenue · '+detail.revenue.leads.length+'</button>':''}<span class="sp186-grow"></span><button data-sp="tab" data-tab="task">All tasks ↗</button></div>${ordered.slice(0,5).map(t=>`<div class="sp195-task"><div><strong>${esc(t.title)}</strong><small>${esc([t.due?'Due '+t.due:'No due date',t.assignee?'@'+t.assignee:'Unassigned'].join(' · '))}</small></div>${t.due&&t.due<today?'<span class="sp195-overdue">Overdue</span>':''}</div>`).join('')||'<p class="sp186-empty">No open tasks. Start by adding a task.</p>'}</div><div class="sp195-block"><h2>Workspace modules</h2><div class="sp195-links">${[['project','Projects',projects.length+' active','layers'],['task','Tasks',tasks.length+' open','tasks'],['document','Documents',docs.length+' records','building'],['finance','Finance','Ledger','building'],['members','Team',detail.members.length+' members','leads']].map(([k,n,m,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><div><strong>${n}</strong><small>${m}</small></div>↗</button>`).join('')}<button data-sp="maps"><span>${hqIcon('layers')}</span><div><strong>Mindmaps</strong><small>Workspace knowledge</small></div>↗</button></div></div></div>`;}
  function render(){page.classList.toggle('rc6-picker',choosing);if(choosing){const companies=privateCompanies();page.innerHTML=`<div class="sp186-head hq194-nav"><button data-sp="close" aria-label="Return to desktop">${hqIcon('back')}</button><strong>JARVIS <span>/</span> BUSINESS COMMAND</strong><span class="sp186-grow"></span><button data-sp="refresh">${hqIcon('refresh')} Refresh</button></div><div class="rc6-picker-body rc193-hq hq194"><div class="hq194-hero"><span class="hq194-emblem">${hqIcon('mark')}</span><h1>Business Headquarters</h1><p>Your business and workspace command center. Manage companies, track priorities and collaborate with your team.</p><i aria-hidden="true"></i></div><div data-space-status role="status" aria-live="polite"></div><div class="rc193-metrics hq194-metrics" aria-label="Private portfolio summary">${hqMetric('Private companies',companies.length,'building')}${hqMetric('Open private tasks',companies.reduce((n,c)=>n+c.tasks,0),'tasks')}${hqMetric('Active private leads',companies.reduce((n,c)=>n+c.leads,0),'leads')}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('building')}</span><div class="hq194-panel-copy"><h2>Private companies</h2><p>Your private companies are only visible to you.</p></div><button data-sp="manage-private">${hqIcon('settings')} Manage companies</button></div>${companies.length?`<div class="hq194-grid">${companies.map(c=>hqCompany(c.name,'Private · '+c.tasks+' open tasks · '+c.leads+' active leads','data-sp="select-private" data-key="'+esc(c.key)+'"',c.selected,'building')).join('')}</div><button data-sp="manage-private" class="hq194-add">${hqIcon('plus')} Add private company</button>`:`<div class="hq194-empty"><div class="hq194-art" aria-hidden="true"><i></i><i></i><span>${hqIcon('building')}</span></div><div><h3>No private companies yet</h3><p>Create a private company to organize tasks, leads and projects in a dedicated space.</p><button class="hq194-cta" data-sp="manage-private">${hqIcon('plus')} Add private company</button></div></div>`}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('leads')}</span><div class="hq194-panel-copy"><h2>Shared workspaces</h2><p>Collaborate with your team across shared workspaces.</p></div><span class="hq194-count">${list.length} AVAILABLE</span></div><div class="hq194-grid">${list.map(s=>hqCompany(s.name,'Shared workspace · '+label(s.role),'data-sp="select" data-id="'+esc(s.id)+'"',current===s.id,'layers')).join('')||'<p class="hq194-muted">No shared workspaces available.</p>'}</div><form class="hq194-create" data-space-form="create"><span class="hq194-icon">${hqIcon('layers')}</span><div class="hq194-panel-copy"><h3>Create shared workspace</h3><p>A dedicated space for your team.</p></div><label class="hq194-input"><span class="hq194-sr">Workspace name</span>${input('name','','required maxlength="80" placeholder="Workspace name"')}</label><button class="primary hq194-cta" type="submit">${hqIcon('plus')} Create workspace</button></form></div></div>`;return;}page.innerHTML=`<div class="sp186-head"><button data-sp="close" aria-label="Return to desktop">←</button><strong>Business spaces</strong><span class="sp186-grow"></span>${detail?'<button data-sp="enter">Open business desktop</button><button data-sp="maps">Mindmaps</button>':''}<button data-sp="refresh">Refresh</button></div><div class="sp186-layout"><aside class="sp186-side"><small>WORKSPACES</small>${list.map(s=>`<button class="sp186-space ${current===s.id?'on':''}" data-sp="select" data-id="${s.id}"><span>${esc(s.name)}</span><small>${label(s.role)}</small></button>`).join('')||'<p>No business spaces yet.</p>'}<form data-space-form="create">${field('New workspace',input('name','','required maxlength="80" placeholder="Business name"'))}<button class="primary" type="submit">Create private space</button></form><button data-sp="private">Private business desktop ↗</button></aside><main class="sp186-main"><div data-space-status role="status" aria-live="polite"></div>${detail?`<div class="sp186-row"><h1>${esc(detail.space.name)}</h1><span class="sp186-grow"></span><small>${label(detail.space.role)} · ${detail.members.length===1?'Private':'Shared'}</small></div><nav class="sp186-tabs">${Object.entries(kinds).map(([k,v])=>`<button data-sp="tab" data-tab="${k}" ${k===tab?'aria-current="page"':''}>${v}</button>`).join('')}</nav>${tab==='revenue'?revenuePanel():tab==='members'?memberPanel():tab==='overview'?`${overview195()}`:records()}`:'<h1>Business spaces</h1><p>Select a workspace or create a new one. Existing private businesses remain in the private business desktop.</p>'}</main></div>`;}
  async function load(id=current,{select=false,auto=false}={}){const t=++seq;const spaces=await api('/api/spaces');if(t!==seq||page.hidden)return;list=spaces;const present=spaces.some(s=>s.id===id);if(!choosing&&!present){desktop=false;window.JarvisBusinessDesktop5?.leave();choosing=true;page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');current=null;detail=null;edit=null;render();throw Error('Workspace no longer available. Choose another space.');}if(choosing){render();if(!select&&!(auto&&spaces.length===1))return;id=select?id:spaces[0].id;if(!spaces.some(s=>s.id===id))throw Error('Workspace no longer available.');}current=id;const result=await api('/api/spaces/'+current);if(t!==seq||page.hidden)return;detail=result;if(!choosing&&desktop)window.JarvisBusinessDesktop5?.enter(detail.space);render();}
  async function run(fn){if(busy)return;busy=true;page.setAttribute('aria-busy','true');try{await fn();}catch(e){if(e.status===401||e.message.startsWith('Account changed')){list=[];detail=null;current=null;edit=null;choosing=true;desktop=false;window.JarvisBusinessDesktop5?.leave();page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');render();}else if(e.status===403){detail=null;edit=null;choosing=true;desktop=false;window.JarvisBusinessDesktop5?.leave();page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');try{await load();}catch{render();}}error(e);}finally{busy=false;page.removeAttribute('aria-busy');}}
@@ -206,6 +319,14 @@
   if(a==='select-private'){const key=b.dataset.key;if(!privateCompanies().some(c=>c.key===key)){render();error(Error('Company no longer available.'));return;}exit();window.JarvisCompanyNavigation?.open(key);return;}
   if(a==='manage-private'){exit();window.JarvisCompanyNavigation?.manage();return;}
   if(a==='refresh'||a==='select'){edit=null;run(async()=>{await load(a==='select'?Number(b.dataset.id):current,{select:a==='select'});if(a==='select'&&detail){enterSelected();}});return;}
+  if(a==='focus-lead'){
+   tab='revenue';edit=null;render();
+   const card=Array.from(page.querySelectorAll('[data-lead]')).find(el=>el.dataset.lead===b.dataset.id);
+   if(card){card.open=true;card.scrollIntoView({block:'nearest'});}
+   return;
+  }
+  if(a==='campaign'){campaignReport();return;}
+  if(a==='apply-reply'){analyzeReply(b.closest('[data-inbox]'),true);return;}
   if(a==='catalog'&&session.assistantEnabled){
    const target=page.querySelector('[data-catalog]');
    target.textContent='Checking…';
@@ -235,6 +356,7 @@
  });
  page.addEventListener('submit',e=>{const f=e.target.closest('form[data-space-form]');if(!f)return;e.preventDefault();e.stopPropagation();if(busy)return;const p=Object.fromEntries(new FormData(f)),action=f.dataset.spaceForm;
   run(async()=>{if(action==='create'){const r=await api('/api/spaces',{name:p.name});tab='overview';await load(r.id,{select:true});enterSelected();return;}
+   if(action==='reply'){analyzeReply(f.closest('[data-inbox]'));return;}
    if(action==='brief'){page.querySelector('[data-answer]').textContent=answer(p.question);return;}
    if(action==='revenue'){
     if(!detail?.revenue||detail.space.id!==current)throw Error('Refresh this workspace');

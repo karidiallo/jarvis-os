@@ -91,6 +91,13 @@ with sync_playwright() as p:
  dialog.locator('.ws14-csv table').wait_for(state='visible')
  dialog.locator('.ws14-csv').get_by_role('button',name='Revenue',exact=True).click()
  assert dialog.locator('.ws14-csv tbody tr').first.inner_text().startswith('Alpha')
+ page.locator('#personalChat184 .pc184-form textarea').fill('/plan Buy paper; urgent call today 15 min')
+ page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+ plan=page.locator('.pc-plan23 li')
+ plan.first.wait_for()
+ assert plan.count()==2 and 'urgent call' in plan.first.inner_text()
+ plan.first.locator('button').click()
+ page.locator('#taskForm').wait_for(state='visible')
  assert not errors,errors
  print('PASS: desktop split workspace and chat draft rendering, zero writes before approval, full preview, hash-bound approval, confirmed result, audit history.')
  b.close()
