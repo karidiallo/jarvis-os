@@ -140,6 +140,9 @@ with tempfile.TemporaryDirectory() as tmp:
         # Four server-enforced roles, private snapshot isolation, and per-space records.
         sid=req(a,'/api/spaces',{'name':'Joint project'},uid=aid)['id'];other=req(c,'/api/spaces',{'name':'Unrelated company'},uid=cid)['id']
         req(b,f'/api/spaces/{sid}',status=403);assert req(b,'/api/spaces')==[]
+        req(b,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=bid,status=403)
+        req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=bid,status=409)
+        assert req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=aid)['id']=='sales'
         req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
         assert req(b,f'/api/spaces/{sid}')['space']['role']=='viewer'
         def revenue(client,user,action,status=200,**fields):
@@ -257,6 +260,15 @@ with tempfile.TemporaryDirectory() as tmp:
             assert 'AI provider limit reached' in response.read().decode()
         time.sleep(1.3);req(a,'/api/chat/stream',payload,uid=aid,status=429)
         print('PASS: client disconnect closes upstream HTTP connection, busy lock released, provider error mapped')
+        for question,route in [("What's on my agenda today?",'agenda'),('Show my open tasks','tasks'),('What are your current capabilities?','capabilities')]:
+            time.sleep(1.3)
+            probe={'question':question,'trace':'a'*36,'messages':[{'role':'user','content':question}]}
+            request=urllib.request.Request(base+'/api/chat/stream',data=json.dumps(probe).encode(),headers={'Origin':base,'Content-Type':'application/json','X-Jarvis-Account':aid})
+            with a.open(request,timeout=10) as response:
+                events=[json.loads(line[6:]) for line in response.read().decode().splitlines() if line.startswith('data: ')]
+            assert events[0]['route']==route and events[0]['trace']=='a'*36
+            assert events[-1]=={'type':'done'} and 'ALPHA_EXCLUDED_BUSINESS_TASK' not in str(events)
+            if route=='tasks':assert 'ALPHA_OPEN_TASK' in str(events)
         print('PASS: authenticated SSE streaming, fragmented events, owner isolation, role validation and daily quota')
         req(a,'/api/logout',{},uid=aid);req(a,'/api/session',status=401)
         print('PASS: login, sessions, origin checks, snapshot persistence, stale revisions, cross-account isolation, workspace membership, Hermes owner isolation, mock chat, daily quota, logout')

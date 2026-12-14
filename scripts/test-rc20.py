@@ -10,7 +10,12 @@ const revenue={linksEnabled:true,missionEnabled:true,leads:[],profileFields:[],j
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  let out=[];
- if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
+ if(path==='/api/session')out={bridge27:true,user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
+ if(path==='/api/bridge'){
+  const p=JSON.parse(options.body);
+  if(p.space!==1||!p.trace)throw Error('wrong bridge scope');
+  out={trace:p.trace,summary:'Company tasks',rows:revenue.leads.map(l=>l.title)};
+ }
  if(path==='/api/spaces')out=[space];
  if(path==='/api/spaces/1')out={space,records:[],notes:[],members:[{username:'kari',role:'owner'}],revenue};
  if(path==='/api/spaces/revenue'){
@@ -41,10 +46,13 @@ with sync_playwright() as pw:
     page.locator('.rev20 [data-revenue-op="sprint"] button').click()
     page.locator('.rev20 summary').filter(has_text='Test <img>').wait_for()
     assert page.locator('.rev20 img').count()==0
+    page.locator('[data-sp="revenue-view"][data-view="profile"]').click()
     page.locator('.rev21 summary').click()
     page.locator('.rev21 input').fill('What is due?')
     page.locator('.rev21 form button').click()
     assert 'Test <img>' in page.locator('.rev21 [data-answer]').inner_text()
+    assert page.locator('.rev21 [data-answer] img').count()==0
+    page.locator('[data-sp="revenue-view"][data-view="pipeline"]').click()
     page.locator('[data-pipeline] input').fill('other')
     assert page.locator('[data-lead]').is_hidden()
     page.locator('[data-pipeline] input').fill('test')

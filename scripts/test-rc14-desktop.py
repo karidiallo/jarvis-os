@@ -7,7 +7,7 @@ html=(root/'index.html').read_text(encoding='utf-8').replace("const allowed=loca
 mock=r'''<script>
 window.testState={snapshot:{revision:0,entries:{}},calls:[],applied:0,record:null};
 window.fetch=async (url,options={})=>{const path=new URL(url).pathname,p=options.body?JSON.parse(options.body):{},s=testState;let code=200,out={ok:true};
-if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
+if(path==='/api/session')out={user:{id:'testid',username:'kari',name:'Kari'},assistantEnabled:true,bridge27:true,knowledgeWriteEnabled:true,snapshot:structuredClone(s.snapshot)};
 else if(path==='/api/initiative'&&p.action==='agenda')out={day:'2026-12-14',zone:'UTC',open:2,due:1,dueMinutes:15,blocked:1,ready:[{title:'Write <img>',priority:'p1',estimate:15}],focus:null,gap:5,meetings:[{time:'10:00',title:'Review'}]};
 else if(path==='/api/snapshot'){s.snapshot={revision:p.revision+1,entries:p.entries};out={revision:s.snapshot.revision};}
 else if(path==='/api/spaces'||path==='/api/memories')out=[];
@@ -100,6 +100,10 @@ with sync_playwright() as p:
  briefing.get_by_role('button',name='Meetings',exact=True).click()
  assert '10:00' in briefing.inner_text()
  briefing.get_by_role('button',name='Close briefing').click()
+ for question,expected in [('Start my timer.','personal timer is running'),('How long have I been working?','running at'),('Stop my timer.','Timer stopped at')]:
+  page.locator('#personalChat184 .pc184-form textarea').fill(question)
+  page.locator('#personalChat184 .pc184-form button[type=submit]').click()
+  page.locator('#personalChat184').get_by_text(expected,exact=False).last.wait_for(timeout=5000)
  page.locator('#personalChat184 .pc184-form textarea').fill('/plan Buy paper; urgent call today 15 min')
  page.locator('#personalChat184 .pc184-form button[type=submit]').click()
  plan=page.locator('.pc-plan23 li')
