@@ -10,7 +10,14 @@ const revenue={linksEnabled:true,missionEnabled:true,leads:[],profileFields:[],j
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  let out=[];
- if(path==='/api/session')out={bridge27:true,user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
+ if(path==='/api/session')out={bridge27:true,executive28:true,user:{id:'testid',username:'kari',name:'Kari'},snapshot:{revision:0,entries:{}}};
+ if(path==='/api/spaces/executive'){
+  const p=JSON.parse(options.body);
+  if(p.id!==1)throw Error('wrong company');
+  if(p.action==='apply'&&p.draft.token==='review')out={project:'p1',tasks:['1','2','3']};
+  else if(p.draft?.token==='setup'&&p.question==='Websites')out={summary:'Ready',rows:['Review <img>'],draft:{token:'review',plan:{}}};
+  else out={summary:'What offer?',rows:[],draft:{token:'setup'}};
+ }
  if(path==='/api/bridge'){
   const p=JSON.parse(options.body);
   if(p.space!==1||!p.trace)throw Error('wrong bridge scope');
@@ -41,6 +48,14 @@ with sync_playwright() as pw:
     page.locator('[data-sp="select"][data-id="1"]').first.click()
     page.locator('#sharedSpace186').wait_for(state='hidden')
     page.evaluate("JarvisSharedSpaces.module('overview')")
+    page.locator('#sharedSpace186[aria-busy=true]').wait_for(state='hidden')
+    for question in ('Start setup','Websites'):
+        page.locator('[data-space-form=brief] input').fill(question)
+        page.locator('[data-space-form=brief] button').click()
+        page.locator('#sharedSpace186[aria-busy=true]').wait_for(state='hidden')
+    assert not page.locator('[data-answer] img').count()
+    page.get_by_role('button',name='Approve and save plan').click()
+    page.get_by_text('Saved project p1',exact=False).wait_for()
     page.locator('[data-tab="revenue"]').first.click()
     page.locator('.rev20 summary').filter(has_text='Cash Sprint').click()
     page.locator('.rev20 [data-revenue-op="sprint"] button').click()

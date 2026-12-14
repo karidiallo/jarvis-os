@@ -65,7 +65,7 @@ async function askStream(user,messages,res,mode,conversationId,p,received){
  const day=new Date().toISOString().slice(0,10);if(!await claimAICall(user.id,day,dailyLimit))throw error(429,'Daily assistant limit reached');
  if(res.destroyed)return;
  const effective=resolveMode(mode,clean.at(-1)?.content);
- const compact=q&&['auto','instant',undefined].includes(mode)&&/^(?:(?:hi|hey|hello|good morning|good evening|thanks|thank you|cześć|dzień dobry)(?: jarvis)?|how are you(?: today)?|what is the difference between [a-z -]{2,45} and [a-z -]{2,45}|explain (?:a |an |the )?[a-z -]{2,45} in (?:one sentence|simple terms))$/.test(normalize(q));
+ const compact=q&&['auto','instant',undefined].includes(mode)&&/^(?:(?:hi|hey|hello|good morning|good evening|thanks|thank you|cześć|dzień dobry)(?: jarvis)?|how are you(?: today)?|how(?: is|'s) it going|good afternoon|good night|what(?: is|'s) up|nice to meet you|what is the difference between [a-z -]{2,45} and [a-z -]{2,45}|explain (?:a |an |the )?[a-z -]{2,45} in (?:one sentence|simple terms))$/.test(normalize(q));
  const timing={trace,received,route:compact?'compact':'context'};
  const prepare=()=>compact?[{role:'system',content:'You are JARVIS. Reply naturally and briefly in the user’s language. No account data or actions were requested.'},...clean.slice(-3)]:contextFor(user,clean,effective,conversationId,timing);
  await streamChat(res,prepare,{timing,mode:effective,url:process.env.HERMES_API_URL,key:process.env.HERMES_API_KEY,signal,usage:async stats=>{try{await recordAIUsage(user.id,day,{provider:'hermes',model:'hermes-agent',tier:'owner',inputTokens:Number(stats.prompt_tokens)||0,outputTokens:Number(stats.completion_tokens)||0});}catch{console.error('AI usage recording failed');}}});
@@ -93,7 +93,7 @@ const server=http.createServer(async(req,res)=>{try{const received=performance.n
  const user=await sessionUser(token);if(!user)throw error(401,'Sign in required');const uid=user.id;
  if(req.method==='POST'&&req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');
  if(req.method==='GET'){
-  if(path==='/api/session')return reply(res,200,{user,assistantEnabled:canChat(user),bridge27:true,knowledgeWriteEnabled:writeAllowed(knowledgeWrite,user),snapshot:(await snapshot(uid)).data});
+  if(path==='/api/session')return reply(res,200,{user,assistantEnabled:canChat(user),bridge27:true,executive28:true,knowledgeWriteEnabled:writeAllowed(knowledgeWrite,user),snapshot:(await snapshot(uid)).data});
   if(path==='/api/knowledge'||path.startsWith('/api/knowledge/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await knowledgeGET(user,path,knowledgeMirror));}
   if(path==='/api/memories'){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await listMemories(uid));}
   if(path==='/api/spaces'||path.startsWith('/api/spaces/')){if(req.headers['x-jarvis-account']!==uid)throw error(409,'Account changed in another tab; reload before continuing');return reply(res,200,await sharedGET(uid,path));}

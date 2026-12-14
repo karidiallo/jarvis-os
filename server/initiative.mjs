@@ -86,7 +86,18 @@ export function evaluate(uid,entries,now){
   const last=list(daily.focusHistory16).at(-1);
   if(last?.end<=now&&now-last.end<600000)add('Focus',last.id,70,2,`Focus complete · ${label(last)}`,10-(now-last.end)/60000);
   const next=open.find(t=>!t.after16||tasks.some(b=>b.id===t.after16&&b.status==='done'));
-  scheduled('Morning',p.morning,2,`${day} · ${agenda.length} events. ${agenda.slice(0,2).map(e=>e.time+' '+label(e)).join('. ')}. ${open.filter(t=>t.due&&t.due<day).length} overdue. ${next?'Next: '+label(next):''}`);
+  const intervals=agenda.map(e=>{
+    const start=minutes(e.time),end=minutes(e.endTime);
+    return {start,end:end>start?end:start+30};
+  });
+  for(const t of open){
+    const start=minutes(t.blocks16?.[day]);
+    if(Number.isFinite(start))intervals.push({start,end:start+(Number(t.estimate)||30)});
+  }
+  const slots=intervals.filter(s=>Number.isFinite(s.start)).sort((a,b)=>a.start-b.start);
+  const conflict=slots.some((s,i)=>s.end>1440||i>0&&slots[i-1].end>s.start);
+  const warning=conflict?'Check overlapping commitments in Today. ':open.some(t=>t.due&&t.due<=day)&&!open.some(t=>t.blocks16?.[day])?'Due work has no task blocks today. ':'';
+  scheduled('Morning',p.morning,2,`${warning}${day} · ${agenda.length} events. ${agenda.slice(0,2).map(e=>e.time+' '+label(e)).join('. ')}. ${open.filter(t=>t.due&&t.due<day).length} overdue. ${next?'Next: '+label(next):''}`);
   const plan=tasks.filter(t=>t.due===day||listIds(daily.plans?.[day]).includes(t.id));
   scheduled('Evening',p.evening,2,`${day} · ${plan.filter(t=>t.status==='done').length} of ${plan.length} planned tasks complete. ${goals.length} goals, ${goals.filter(g=>g.progress>=100).length} reached. ${next?'Prepare: '+label(next):''}`);
   if(p.reminder)scheduled('Reminder',p.remindAt,1,String(p.reminder));
