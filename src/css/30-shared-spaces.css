@@ -77,3 +77,18 @@ body.shared-desktop5 #dock [data-shared-group195="Sales"]{color:#ffd2aa;font-wei
 #sharedSpace186 .biz262-section[hidden]{display:none!important}
 #sharedSpace186 .biz262-leads>h2{font-size:18px;margin:18px 0 12px}
 @media(max-width:760px){#sharedSpace186 .biz262-nav button{flex:1 1 43%;font-size:11px}#sharedSpace186 .biz262-metrics>div{padding:10px 7px}#sharedSpace186 .biz262-metrics strong{font-size:23px}}
+
+/* RC30: scoped CRM and shared-task refinements. */
+#sharedSpace186 .crm30-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:10px;overflow-x:auto;max-width:100%;padding:4px 2px 12px;scrollbar-width:thin}
+#sharedSpace186 .crm30-column{min-width:0;border:1px solid var(--border,#ffffff24);border-radius:12px;padding:10px;background:var(--glass,#ffffff06)}
+#sharedSpace186 .crm30-column h3{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:0 0 12px;gap:8px}
+#sharedSpace186 .crm30-card{display:grid;gap:7px;min-width:0;padding:10px;border:1px solid var(--border,#ffffff24);border-radius:9px;margin-bottom:8px;overflow-wrap:anywhere}
+#sharedSpace186 .crm30-card>button{text-align:left;white-space:normal;min-width:0;font-weight:600}
+#sharedSpace186 .crm30-card form{display:grid;gap:6px;margin:0;min-width:0}
+#sharedSpace186 .crm30-card select{width:100%;min-width:0}
+#sharedSpace186 .crm30-card p{margin:0}
+#sharedSpace186 [data-task-row30][hidden]{display:none!important}
+#sharedSpace186 .sp186-form-grid>*{min-width:0}
+#sharedSpace186 .sp186-form-grid input,#sharedSpace186 .sp186-form-grid select,#sharedSpace186 .sp186-form-grid textarea{max-width:100%;min-width:0;box-sizing:border-box}
+#sharedSpace186 .sp186-card{overflow-wrap:anywhere;min-width:0}
+@media(max-width:600px){#sharedSpace186 .crm30-board{grid-auto-columns:minmax(190px,85%);scroll-snap-type:x proximity}#sharedSpace186 .crm30-column{scroll-snap-align:start}#sharedSpace186 .sp186-form-grid{grid-template-columns:minmax(0,1fr)}#sharedSpace186 .sp186-row>button{min-height:44px}#sharedSpace186 .biz262-nav button{min-width:0;white-space:normal}#sharedSpace186 .biz262-metrics>div{min-width:0}}

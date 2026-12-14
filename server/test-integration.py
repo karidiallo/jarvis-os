@@ -184,7 +184,29 @@ with tempfile.TemporaryDirectory() as tmp:
         edited=next(r for r in req(b,f'/api/spaces/{sid}')['revenue']['leads'] if r['id']==lead['id'])
         assert edited['review'] is None and edited['version']==3 and len(edited['history'])==3
         print('PASS: revenue sprint, scoped evidence, role checks, review binding and replay')
-        task=save(b,bid,sid,'task',{'title':'Shared task','status':'todo','projectId':pid,'assignee':'bravo','due':'2026-12-10'})
+        # RC30: real authenticated workspace CRUD, association and optimistic-lock checks.
+        co=revenue(a,aid,'company',title='RC30 company',owner='alpha',status='active',version=0)
+        ct=revenue(b,bid,'contact',title='RC30 contact',email='fixture@example.com',companyId=co['id'],owner='bravo',status='active',version=0)
+        revenue(b,bid,'contact',400,title='Invalid email',email='not-an-email',owner='bravo',version=0)
+        req(c,'/api/spaces/revenue',dict(id=other,action='contact',title='Cross workspace',companyId=co['id'],version=0),uid=cid,status=400)
+        opportunity=revenue(b,bid,'manual',title='RC30 manual opportunity',companyId=co['id'],contactId=ct['id'],owner='bravo',amount='125.50',currency='USD',probability='60',closing='2026-12-30')
+        rev30=req(a,f'/api/spaces/{sid}')['revenue']
+        row30=next(r for r in rev30['leads'] if r['id']==opportunity['id'])
+        assert row30['url']=='' and row30['draft']=='' and row30['amountMinor']==12550 and row30['probability']==60
+        assert row30['companyId']==co['id'] and row30['contactId']==ct['id']
+        assert any(r['id']==co['id'] for r in rev30['companies']) and any(r['id']==ct['id'] for r in rev30['contacts'])
+        revenue(a,aid,'review',400,recordId=row30['id'],version=1,digest=row30['digest'],decision='Accepted')
+        revenue(a,aid,'stage',recordId=row30['id'],version=1,stage='Qualified')
+        revenue(a,aid,'stage',409,recordId=row30['id'],version=1,stage='Won')
+        revenue(a,aid,'update',recordId=row30['id'],version=2,stage='Qualified',owner='alpha',eligibility='Unchecked',title='RC30 updated opportunity',draft='',details='Recorded',amount='200.00',probability='70')
+        row30=next(r for r in req(b,f'/api/spaces/{sid}')['revenue']['leads'] if r['id']==opportunity['id'])
+        assert row30['version']==3 and row30['amountMinor']==20000 and row30['contactId']==ct['id'] and row30['title']=='RC30 updated opportunity'
+        revenue(a,aid,'company',recordId=co['id'],version=1,title='RC30 company',owner='alpha',status='archived')
+        assert next(r for r in req(a,f'/api/spaces/{sid}')['revenue']['companies'] if r['id']==co['id'])['status']=='archived'
+        assert revenue(b,bid,'sprint')['skipped']==2 # source-less opportunities cannot break catalog capture
+        req(c,'/api/spaces/revenue',dict(id=sid,action='stage',recordId=row30['id'],version=3,stage='Won'),uid=cid,status=403)
+        print('PASS: RC30 CRM persistence, links, version conflicts, roles, manual opportunity')
+        task=save(b,bid,sid,'task',{'title':'Shared task','status':'todo','projectId':pid,'assignee':'bravo','due':'2026-12-10','priority':'high','startDate':'2026-12-09','estimate':'45'})
         doc=save(b,bid,sid,'document',{'title':'Plan','details':'SHARED_DOCUMENT','url':'https://example.com','projectId':pid})
         fin=save(a,aid,sid,'finance',{'title':'Invoice','direction':'income','currency':'PLN','amountMinor':12345,'date':'2026-12-09','projectId':pid})
         req(b,'/api/spaces/note',{'id':sid,'content':'SHARED_NOTE'},uid=bid)
@@ -195,6 +217,9 @@ with tempfile.TemporaryDirectory() as tmp:
         req(c,'/api/spaces/record',{'id':other,'kind':'project','recordId':pid,'version':1,'data':{'title':'Hijack','status':'done'}},uid=cid,status=409)
         req(a,'/api/spaces/record/delete',{'id':sid,'recordId':pid,'version':1},uid=aid,status=409)
         changed=save(b,bid,sid,'task',{'title':'Shared task','status':'done','projectId':pid},recordId=task['id'],version=1);assert changed['version']==2
+        task30=next(r for r in req(a,f'/api/spaces/{sid}')['records'] if r['id']==task['id'])
+        assert task30['priority']=='high' and task30['estimate']==45 and task30['startDate']=='2026-12-09' and task30['status']=='done'
+        req(b,'/api/spaces/record',{'id':sid,'kind':'task','data':{'title':'Invalid estimate','status':'todo','estimate':'-1'}},uid=bid,status=400)
         req(a,'/api/spaces/record',{'id':sid,'kind':'task','recordId':task['id'],'version':1,'data':{'title':'Stale','status':'todo'}},uid=aid,status=409)
         req(a,'/api/spaces/record',{'id':sid,'kind':'document','data':{'title':'XSS','url':'javascript:alert(1)'}},uid=aid,status=400)
         req(a,'/api/spaces/record',{'id':sid,'kind':'finance','data':{'title':'Bad amount','direction':'income','currency':'PLN','amountMinor':1.5,'date':'2026-12-09'}},uid=aid,status=400)
