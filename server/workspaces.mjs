@@ -1,4 +1,6 @@
 /* Canonical server-side business spaces. Private snapshots are never copied. */
+import {inspectSource} from './source-check.mjs';
+import {revenueView,revenueAction} from './revenue.mjs';
 import {randomUUID} from 'node:crypto';
 import {db,transaction,postgres} from './db.mjs';
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
@@ -50,9 +52,22 @@ export async function sharedGET(uid,path){
     return rows.map(s=>publicSpace({...s,role:s.owner_id===uid?'owner':s.role}));
   }
   const match=path.match(/^\/api\/spaces\/(\d+)$/);if(!match)fail(404,'Not found');
-  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);return {space:publicSpace(s),members:await members(tx,s),records:(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
+  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:revenueView(rows),members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
+  let observation;
+  if(path==='/api/spaces/revenue'&&p.action==='check'){
+    // Release the database lock during I/O. Recheck role and version on commit.
+    const url=await transaction(async tx=>{
+      const s=await space(tx,sid(p.id),uid);
+      if(!writers.includes(s.role))fail(403,'Read-only workspace');
+      const row=await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND version=?').get(s.id,recordId(p.recordId),version(p.version));
+      const item=row&&JSON.parse(row.data);
+      if(item?.extension!=='revenue20'||item.type!=='lead')fail(409,'Refresh opportunity');
+      return item.url;
+    });
+    observation=await inspectSource(url);
+  }
   if(path==='/api/spaces')return transaction(async tx=>{
     const name=string(p.name,80,true);
     await tx.prepare('SELECT id FROM users WHERE id=?'+(postgres?' FOR UPDATE':'')).get(uid);
@@ -77,6 +92,10 @@ export async function sharedPOST(uid,path,p){
       await tx.prepare('INSERT INTO members(space_id,user_id,role) VALUES(?,?,?) ON CONFLICT(space_id,user_id) DO UPDATE SET role=excluded.role').run(s.id,target.id,next);return {ok:true};
     }
     if(!writers.includes(role))fail(403,'Read-only workspace');
+    if(path==='/api/spaces/revenue'){
+      const rows=await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(s.id);
+      return revenueAction(tx,s,uid,p,rows.map(r=>({...record(r),size:Array.from(r.data).length})),{date,observation});
+    }
     if(path==='/api/spaces/note'){
       await tx.prepare('INSERT INTO notes(space_id,author_id,content,created) VALUES(?,?,?,?)').run(s.id,uid,string(p.content,4000,true),Date.now());return {ok:true};
     }
@@ -84,7 +103,7 @@ export async function sharedPOST(uid,path,p){
       const kind=choice(p.kind,kinds),{data,projectId}=await cleanRecord(tx,s,kind,p.data),now=Date.now();
       const usage=await tx.prepare('SELECT COALESCE(SUM(length(data)),0) AS size FROM space_records WHERE space_id=?').get(s.id);
       if(p.recordId){const id=recordId(p.recordId),v=version(p.version);
-        const existing=await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND kind=? AND version=?').get(s.id,id,kind,v);if(!existing)fail(409,'Record changed or no longer exists. Refresh and retry.');
+        const existing=await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=? AND kind=? AND version=?').get(s.id,id,kind,v);if(!existing||JSON.parse(existing.data).extension)fail(409,'Record changed or no longer exists. Refresh and retry.');
         if(Number(usage.size)-[...existing.data].length+[...data].length>1500000)fail(413,'Workspace text storage limit reached');
         const changed=await tx.prepare('UPDATE space_records SET data=?,project_id=?,version=version+1,updated=? WHERE space_id=? AND id=? AND kind=? AND version=? RETURNING id,version').get(data,projectId,now,s.id,id,kind,v);
         if(!changed)fail(409,'Record changed or no longer exists. Refresh and retry.');return changed;
@@ -96,6 +115,8 @@ export async function sharedPOST(uid,path,p){
     if(path==='/api/spaces/record/delete'){
       const id=recordId(p.recordId),v=version(p.version);
       if(await tx.prepare('SELECT id FROM space_records WHERE space_id=? AND project_id=? LIMIT 1').get(s.id,id))fail(409,'Move or delete linked records first');
+      const row=await tx.prepare('SELECT data FROM space_records WHERE space_id=? AND id=?').get(s.id,id);
+      if(row&&JSON.parse(row.data).extension)fail(403,'Protected workspace record');
       const deleted=await tx.prepare('DELETE FROM space_records WHERE space_id=? AND id=? AND version=? RETURNING id').get(s.id,id,v);if(!deleted)fail(409,'Record changed or no longer exists. Refresh and retry.');return {ok:true};
     }
     fail(404,'Not found');

@@ -23,6 +23,12 @@ CREATE TABLE users(id text PRIMARY KEY, username text UNIQUE, name text, salt te
 CREATE TABLE memories(id serial PRIMARY KEY, user_id text REFERENCES users ON DELETE CASCADE,
  content text NOT NULL, created bigint NOT NULL, UNIQUE(user_id,content));
 CREATE TABLE storage(user_id text REFERENCES users ON DELETE CASCADE, key text, value text NOT NULL, PRIMARY KEY(user_id,key));
+CREATE TABLE spaces(id serial PRIMARY KEY,name text NOT NULL,owner_id text NOT NULL REFERENCES users(id));
+CREATE TABLE members(space_id integer REFERENCES spaces(id),user_id text REFERENCES users(id),role text NOT NULL,PRIMARY KEY(space_id,user_id));
+CREATE TABLE notes(id serial PRIMARY KEY,space_id integer REFERENCES spaces(id),author_id text REFERENCES users(id),content text,created bigint);
+CREATE TABLE space_records(space_id integer REFERENCES spaces(id),id text,kind text NOT NULL CHECK(kind IN ('project','task','document','finance')),
+ project_id text,data text NOT NULL,version integer NOT NULL CHECK(version>0),created bigint NOT NULL,updated bigint NOT NULL,
+ PRIMARY KEY(space_id,id),FOREIGN KEY(space_id,project_id) REFERENCES space_records(space_id,id));
 GRANT USAGE ON SCHEMA jarvis_private TO test_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA jarvis_private TO test_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA jarvis_private TO test_app;

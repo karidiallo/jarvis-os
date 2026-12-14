@@ -132,6 +132,12 @@ with tempfile.TemporaryDirectory() as tmp:
         req(b,f'/api/spaces/{sid}',status=403);assert req(b,'/api/spaces')==[]
         req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
         assert req(b,f'/api/spaces/{sid}')['space']['role']=='viewer'
+        def revenue(client,user,action,status=200,**fields):
+            return req(client,'/api/spaces/revenue',dict(id=sid,action=action,**fields),uid=user,status=status)
+        revenue(b,bid,'sprint',403)
+        revenue(c,cid,'sprint',403)
+        revenue(a,aid,'profile',version=0,offer='Landing page tune-up',price='75',currency='USD')
+        revenue(a,aid,'profile',409,version=0)
         req(b,f'/api/spaces/{sid}',uid=aid,status=409)
         req(b,'/api/spaces/rename',{'id':sid,'name':'Denied'},uid=bid,status=403)
         req(b,'/api/spaces/member',{'id':sid,'username':'charlie','role':'editor'},uid=bid,status=403)
@@ -143,6 +149,26 @@ with tempfile.TemporaryDirectory() as tmp:
         req(b,'/api/spaces/record/delete',{'id':sid,'recordId':pid,'version':1},uid=bid,status=403)
         req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'editor'},uid=aid)
         req(b,'/api/spaces/member',{'id':sid,'username':'charlie','role':'viewer'},uid=bid,status=403)
+        revenue(b,bid,'profile',403,version=1)
+        batch=revenue(b,bid,'sprint')
+        assert len(batch['created'])==2 and len({r['run'] for r in batch['created']})==1
+        assert revenue(b,bid,'sprint')['skipped']==2
+        revenue(b,bid,'capture',400,url='file:///etc/hosts',title='bad')
+        state=req(a,f'/api/spaces/{sid}')['revenue']
+        assert not req(c,f'/api/spaces/{other}')['revenue']['leads']
+        lead=state['leads'][0]
+        assert 'USD 75' in lead['draft'] and lead['observation'] in lead['draft']
+        key=dict(recordId=lead['id'],version=1)
+        req(b,'/api/spaces/record/delete',dict(id=sid,**key),uid=bid,status=403)
+        req(b,'/api/spaces/record',dict(id=sid,kind='document',data={'title':'overwrite'},**key),uid=bid,status=409)
+        revenue(b,bid,'review',403,decision='Accepted',digest=lead['digest'],**key)
+        revenue(a,aid,'review',409,decision='Accepted',digest='wrong',**key)
+        revenue(a,aid,'review',decision='Accepted',digest=lead['digest'],**key)
+        revenue(a,aid,'review',409,decision='Accepted',digest=lead['digest'],**key)
+        revenue(b,bid,'update',recordId=lead['id'],version=2,stage='Qualified',draft='Edited',owner='bravo',eligibility='Unchecked')
+        edited=next(r for r in req(b,f'/api/spaces/{sid}')['revenue']['leads'] if r['id']==lead['id'])
+        assert edited['review'] is None and edited['version']==3 and len(edited['history'])==3
+        print('PASS: revenue sprint, scoped evidence, role checks, review binding and replay')
         task=save(b,bid,sid,'task',{'title':'Shared task','status':'todo','projectId':pid,'assignee':'bravo','due':'2026-12-10'})
         doc=save(b,bid,sid,'document',{'title':'Plan','details':'SHARED_DOCUMENT','url':'https://example.com','projectId':pid})
         fin=save(a,aid,sid,'finance',{'title':'Invoice','direction':'income','currency':'PLN','amountMinor':12345,'date':'2026-12-09','projectId':pid})

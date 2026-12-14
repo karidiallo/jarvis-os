@@ -23,7 +23,7 @@ def isolated_launch(self, **kwargs):
 
 Browser.new_page = offline_page
 BrowserType.launch = isolated_launch
-for script in ("test-rc14.py", "test-rc14-desktop.py", "test-rc15.py", "test-rc16.py"):
+for script in ("test-rc14.py", "test-rc14-desktop.py", "test-rc15.py", "test-rc16.py", "test-rc20.py"):
     try:
         runpy.run_path(str(root / "scripts" / script), run_name="__main__")
     except Exception as exc:
