@@ -5,6 +5,7 @@ import {catalog} from './catalog.mjs';
 export const normalize=s=>s.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/^(?:(?:hey|hi|hello|ok|okay) )?jarvis[,!:. ]+/,'').replace(/^please /,'').replace(/\s+/g,' ');
 const definitions=[
  ['schedule','client','Review and save internal calendar blocks'],['setup','company','Plan a project and linked tasks'],
+ ['workforce','both','Ask MARLON or SCOUT, then approve a scoped tool run. Say team status to review.'],
  ['capabilities','both','Inspect available operations and integrations'],
  ['time','personal','Read local time'],['agenda','personal','Read remaining appointments and deadlines'],
  ['focus','personal','Suggest a task that fits before the next meeting'],
@@ -18,9 +19,9 @@ const definitions=[
 ];
 export function registry({company,owner,client}){
  return definitions.map(([id,scope,description])=>{
-  const write=['timer','draft','run','setup','schedule'].includes(id);
+  const write=['timer','draft','run','setup','schedule','workforce'].includes(id);
   const available=scope==='both'||(company?scope==='company':scope==='personal'||scope==='owner'&&owner||scope==='client'&&client);
-  const status=scope==='disabled'?'Not connected':scope==='owner'&&!owner?'Owner only':
+  const status=id==='workforce'&&company?.space.role==='viewer'?'Writer required':scope==='disabled'?'Not connected':scope==='owner'&&!owner?'Owner only':
    !available?scope==='company'?'Select company':scope==='client'?'Personal client required':'Personal only':
    id==='setup'&&!['owner','admin'].includes(company.space.role)?'Manager required':id==='run'&&company.space.role==='viewer'?'Read only':id==='run'&&!company.revenue.missionEnabled?'Configuration required':
    write?'Review required':id==='hermes'?'Configured':'Available';
@@ -54,7 +55,7 @@ export async function personal({user,question,snapshot,zone='UTC',client=false,o
  const q=normalize(question);
  if(q.length>230||complex(q)||/\b(?:tradeoffs?|trade-offs?|prioriti[sz]e|strategy|strategic|weigh|recommend|judgment|evaluate|decide between|pros and cons)\b/.test(q))return null;
  if(capability(q))return abilities(q,{owner,client});
- if(/^(?:what (?:version|release)|which version|show (?:my |your )?version|deployed version)\b/.test(q))return result('version','The deployed capability bridge is RC28.');
+ if(/^(?:what (?:version|release)|which version|show (?:my |your )?version|deployed version)\b/.test(q))return result('version','The deployed capability bridge is RC29.');
  if(/^(what(?:'s| is) the time|what time is it(?: now)?|current time|time|która (?:jest )?godzina)$/.test(q))
   return result('time',local(now,zone)||'Check your time zone.');
  if(!read(q)||/\b(?:tomorrow|yesterday|next week|last week|reschedule|create|add|delete|move|complete|update|change|edit|draft|help me|break down|suggest|recommend|difference between)\b/.test(q))return null;
@@ -135,9 +136,9 @@ export async function companyQuery(uid,id,question,zone='UTC'){
   const projects=records.filter(r=>r.kind==='project'&&['active','planned'].includes(r.status));
   const empty=projects.find(r=>!open.some(t=>t.projectId===r.id));
   const failed=jobs.filter(j=>j.state==='failed').length;
-  const gaps=[!projects.length&&'No active or planned projects',!open.length&&'No open tasks',empty&&empty.title+' has no open tasks',
+  const gaps=[!leads.length&&'Empty pipeline · define prospects before qualifying',open.some(t=>!t.due)&&'Open tasks without deadlines',!projects.length&&'No active or planned projects',!open.length&&'No open tasks',empty&&empty.title+' has no open tasks',
     ...['goals','offer','markets','price','brand'].filter(k=>!profile?.[k]).map(k=>'Missing '+k),
-    !leads.length&&'No prospects recorded',leads.some(l=>!l.due&&!['Won','Lost'].includes(l.stage))&&'Opportunity without a follow-up date',
+    leads.some(l=>!l.due&&!['Won','Lost'].includes(l.stage))&&'Opportunity without a follow-up date',
     open.some(t=>!t.assignee)&&'Unassigned work',failed&&failed+' failed runs'].filter(Boolean);
   const next=open[0]?.due&&open[0].due<today?'Recover overdue work first. Review '+open[0].title+'.':
     due.length?'Review '+due[0].title+' first. Its follow-up is due.':

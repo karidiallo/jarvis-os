@@ -1402,22 +1402,77 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
    return a.getHours()*60+a.getMinutes()===start&&b-a===(end-start)*60000;
  }
  let pending28;
+ const days29=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+ const defaults29={start:540,end:1080,buffer:5,break:5,focus:60,capacity:480,priorities:12,style:'balanced'};
+ const stored29=()=>state.dailyOS4?.planning29||{};
+ function prefs29(date,profile=stored29()){
+   const weekday=days29[new Date(date+'T12:00:00').getDay()];
+   const p={...defaults29,...profile.all,...profile[weekday],...profile[date]};
+   if(!['start','end','buffer','break','focus','capacity','priorities'].every(k=>Number.isSafeInteger(p[k]))||p.start<0||p.end>1439||p.start>=p.end||p.buffer<0||p.break<0||p.focus<1||p.capacity<1||p.priorities<1)throw Error('Check planning hours or reset planning preferences.');
+   return p;
+ }
+ function time29(value){
+   const parts=value?.trim().match(/^(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?$/);
+   if(!parts||Number(parts[1])>(parts[3]?12:23)||parts[3]&&!Number(parts[1]))return NaN;
+   return (parts[3]?Number(parts[1])%12+(parts[3]==='pm'?12:0):Number(parts[1]))*60+Number(parts[2]||0);
+ }
+ function describe29(p){
+   return hhmm(p.start)+'–'+hhmm(p.end)+' · '+p.capacity+' min/day · '+p.priorities+' priorities · '+p.focus+' min focus · '+p.break+' min breaks · '+p.buffer+' min transitions · '+p.style;
+ }
+ function preferences29(q,conversation){
+   const old=stored29(),profile=structuredClone(old);
+   if(/^(?:show |what are )?(?:my )?planning (?:profile|preferences|settings)$/.test(q))return {content:'Your internal planner uses device local time. Date exceptions override weekdays, then general settings.',card:['Defaults · '+describe29(defaults29),...Object.entries(old).map(([k,v])=>k+' · '+Object.entries(v).map(([n,x])=>n+' '+(['start','end'].includes(n)?hhmm(x):x)).join(', ')),'Try “Working hours Monday 10:00 to 16:00” or “Set daily capacity to 240 minutes”.']};
+   let key='all',change={};
+   const range=q.match(/^(?:set |my )?(?:working hours|work hours|i work)(?: (?:on )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{4}-\d\d-\d\d))?(?: are| from)?\s+(.+?)\s*(?:to|until|[-–])\s*(.+)$/);
+   const before=q.match(/^(?:don't|do not|never) schedule (?:anything )?before (.+)$/);
+   const setting=q.match(/^(?:set |i prefer |i work best in |i only want )?(?:(focus|break|buffer|transition|daily capacity|priorities)(?: to)? )?(\d+|one|two|three|four|five)(?:[- ]minutes?)?(?: (blocks|breaks|buffer|major priorities)(?: each day)?)?$/);
+   if(range){key=range[1]||'all';change={start:time29(range[2]),end:time29(range[3])}}
+   else if(before)change.start=time29(before[1]);
+   else if(q==='i prefer working in the afternoon')change.start=780;
+   else if(q==='give me more time between meetings')change.buffer=(profile.all?.buffer??5)+5;
+   else if(setting&&(setting[1]||setting[3])){
+     const field=setting[1]||setting[3];
+     const k=({blocks:'focus',breaks:'break','major priorities':'priorities',transition:'buffer','daily capacity':'capacity'})[field]||field;
+     const n=Number(setting[2])||({one:1,two:2,three:3,four:4,five:5})[setting[2]];
+     if(!Number.isInteger(n)||n<1||n>({focus:240,break:90,capacity:960,buffer:90,priorities:12})[k])return {content:'Choose a smaller positive planning value.'};
+     change[k]=n;
+   }else if(/^set planning style to (balanced|deep|sales|admin|light)$/.test(q))change.style=q.split(' ').pop();
+   else if(q==='reset planning preferences')key='reset';
+   else return null;
+   if(key==='reset')for(const k of Object.keys(profile))delete profile[k];
+   else{
+     if(/^\d/.test(key)&&(!Number.isFinite(Date.parse(key))||!new Date(key).toISOString().startsWith(key)))return {content:'Use a valid YYYY-MM-DD date.'};
+     profile[key]={...profile[key],...change};
+     if(Object.keys(profile).length>64)return {content:'Reset old planning exceptions before adding more.'};
+     for(const k of ['all',...Object.keys(profile)]){
+       const p={...defaults29,...profile.all,...profile[days29[new Date(k+'T12:00:00').getDay()]],...profile[k]};
+       if(!(p.start>=0&&p.start<p.end&&p.end<1440&&p.buffer<=90))return {content:'Choose valid same-day hours and buffers of up to 90 minutes.'};
+     }
+   }
+   pending28={conversation,key:uid(),profile,session:window.JarvisSession,signature:signature28(),expires:Date.now()+900000};
+   return {content:'Review your planning preference change. Existing commitments stay in place.',proposal:pending28.key,card:[key==='reset'?'Restore defaults':key+' · '+Object.entries(change).map(([k,v])=>k+' '+(['start','end'].includes(k)?hhmm(v):v)).join(', '),'Today after approval · '+describe29(prefs29(d(),profile))]};
+ }
+
  const clear28=()=>{pending28=null};
  const personal28=()=>window.JarvisSession?.executive28&&window.JarvisSession.assistantEnabled&&!business103&&!scopeDepthS&&!window.JarvisBusinessDesktop5?.active();
- const signature28=()=>JSON.stringify([d(),Intl.DateTimeFormat().resolvedOptions().timeZone,state.tasks,state.events,state.life.Goals,state.dailyOS4?.plans]);
+ const signature28=()=>JSON.stringify([d(),Intl.DateTimeFormat().resolvedOptions().timeZone,state.tasks,state.events,state.life.Goals,state.dailyOS4?.plans,stored29()]);
  const date28=n=>new Date(Date.parse(d())+86400000*n).toISOString().slice(0,10);
  const available28=date=>{
    const now=new Date();
-   return date===d()?Math.max(540,Math.ceil((now.getHours()*60+now.getMinutes()+1)/5)*5):540;
+   return date===d()?Math.max(prefs29(date).start,Math.ceil((now.getHours()*60+now.getMinutes()+1)/5)*5):prefs29(date).start;
  };
  function slot28(task,date,blocks,from,until,exact,source){
+   const pref=prefs29(date);
+   until=Math.min(until,pref.end);
    if(state.events.some(e=>e.date===date&&!e.time))return null;
    let start=Math.max(from,available28(date));
    const busy=[...timeline(date).filter(s=>!(source===date&&s.task===task)),...blocks.filter(b=>b.date===date)].sort((a,b)=>a.start-b.start);
+   const work=busy.filter(b=>b.task);
+   if(work.length>=pref.priorities||work.reduce((n,b)=>n+b.end-b.start,0)+duration(task)>pref.capacity)return null;
    for(const b of busy){
      if(!Number.isFinite(b.start)||!Number.isFinite(b.end))return null;
-     if(start+duration(task)+5<=b.start)break;
-     start=Math.max(start,b.end+5);
+     if(start+duration(task)+Math.max(pref.buffer,duration(task)>=pref.focus?pref.break:0)<=b.start)break;
+     start=Math.max(start,b.end+Math.max(pref.buffer,b.task&&b.end-b.start>=pref.focus?pref.break:0));
    }
    const end=start+duration(task);
    if(exact&&start!==from||end>until||!validLocalBlock(start,end,date))return null;
@@ -1430,9 +1485,11 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
    return {content:first.remove?'Review removal of this time block. The task will stay in Today.':'I suggest '+nextAction(first.task)+' on '+first.date+' at '+hhmm(first.start)+'. Review '+blocks.length+' internal time block'+(blocks.length===1?'':'s')+' before saving.',
     proposal:pending28.key,card:[...blocks.map((b,i)=>(i+1)+'. '+b.date+' '+hhmm(b.start)+'–'+hhmm(b.end)+' · '+b.task.title+(b.source?' · '+(b.remove?'release':'move from')+' '+b.source+' '+b.task.blocks16[b.source]:'')+(b.task.due&&b.date>b.task.due?' · after deadline':'')),...notes]};
  }
- function propose28(text,conversation){
+ function propose28(text,conversation,intent=null){
    if(!personal28())return null;
    const q=text.trim().toLowerCase().replace(/^(?:hey )?jarvis[, ]+|[.!?]+$/g,'').replace(/^please /,'');
+   const preference=preferences29(q.replace(/’/g,"'"),conversation);
+   if(preference)return preference;
    const p=pending28;
    const saved=q.match(/^(show|list|move|remove|release) (?:my )?saved (?:time )?blocks?(?: (\d+))?(?: to (tomorrow|today|\d\d?:\d\d))?$/);
    if(saved){
@@ -1445,12 +1502,12 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      if(!remove&&(!dest||exact&&!/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(dest)))return {content:'Specify a time or a day.'};
      const date=exact?source:date28(dest==='tomorrow'?1:0);
      if(!remove&&(blocker(task)||complete(task)||task.startDate&&task.startDate>date||source!==date&&task.blocks16[date]))return {content:'This move conflicts with a dependency, date or existing block.'};
-     const b=remove?{task,date:source,start:minutes(time),end:minutes(time)+duration(task)}:slot28(task,date,[],exact?minutes(dest):540,1080,exact,source);
+     const b=remove?{task,date:source,start:minutes(time),end:minutes(time)+duration(task)}:slot28(task,date,[],exact?minutes(dest):0,1440,exact,source);
      if(!b)return {content:'No safe slot. The existing block is unchanged.'};
      return review28({blocks:[{...b,source,remove}],notes:['Internal Today planner · local time'],signature:signature28(),session:window.JarvisSession,conversation,expires:Date.now()+900000});
    }
    const edit=q.match(/^(move|remove|drop) (?:the )?(first|second|third|\d+) (?:task|block)(?: to (tomorrow|today|\d\d?:\d\d))?$/);
-   if(edit&&p&&p.conversation===conversation&&!p.blocks.some(b=>b.source)){
+   if(edit&&p?.blocks&&p.conversation===conversation&&!p.blocks.some(b=>b.source)){
      if(p.expires<Date.now()||p.signature!==signature28()){clear28();return {content:'Your schedule changed or the draft expired. Ask for a new plan.'}}
      const i=({first:1,second:2,third:3}[edit[2]]||Number(edit[2]))-1;
      const blocks=p.blocks.slice(),b=blocks[i];
@@ -1459,7 +1516,7 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      if(edit[1]==='move'){
        const dest=edit[3],exact=dest?.includes(':');
        if(!dest||exact&&!/^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(dest))return {content:'Specify today, tomorrow or a time like 14:30.'};
-       const next=slot28(b.task,exact?b.date:date28(dest==='tomorrow'?1:0),blocks,exact?minutes(dest):540,1080,exact);
+       const next=slot28(b.task,exact?b.date:date28(dest==='tomorrow'?1:0),blocks,exact?minutes(dest):0,1440,exact);
        if(!next)return {content:'That slot is unavailable. The proposal is unchanged.'};
        blocks.splice(i,0,next);
      }
@@ -1467,20 +1524,26 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      return review28({...p,blocks});
    }
    const focus=/^(?:what should i focus on(?: right now)?|what(?:'s| is) the most important thing i can do today|i'm overwhelmed.*|what am i neglecting|what should i do (?:now|today))$/.test(q);
-   const hours=q.match(/\b(\d+|one|two|three|four) hours? available/);
-   if(!focus&&!hours&&!/^(?:plan|organize|schedule|time block|create time blocks for|help me (?:organize|plan)) (?:my |the |today's |my entire )?(?:day|afternoon|tasks|week|tomorrow|today|time blocks)(?: for (?:today|tomorrow)| this week| with low energy)?$/.test(q))return null;
+   const hours=q.match(/\b(\d+|one|two|three|four|five|six|seven|eight) hours?(?: available| today| left| tomorrow)/);
+   const stop=q.match(/(?:stop working|finish|stop) at ([\d:]+(?:\s*[ap]m)?)$/);
+   const reserve=q.match(/leave (?:me )?(\d+) minutes? free$/);
+   const temporary=/^(?:i (?:feel overwhelmed|didn't sleep well|can only do administrative work today|have enough energy for deep work|need to focus exclusively on sales)|give me a shorter afternoon)$/i.test(q);
+   if(stop&&!Number.isFinite(time29(stop[1])))return {content:'When do you need to finish?'};
+   const style=intent?.style&&intent.style!=='balanced'?intent.style:/exclusively on sales/.test(q)?'sales':/administrative/.test(q)?'admin':/deep work/.test(q)?'deep':prefs29(date28(Number(q.includes('tomorrow')))).style;
+   if(!focus&&!hours&&!temporary&&!stop&&!reserve&&!/^(?:plan|organize|schedule|time block|create time blocks for|help me (?:organize|plan)) (?:my |the |today's |my entire )?(?:day|afternoon|tasks|week|tomorrow|today|time blocks)(?: for (?:today|tomorrow)| this week| with low energy)?$/.test(q))return null;
    if(!Array.isArray(state.events)||!Array.isArray(state.tasks))return {content:'I cannot verify your internal calendar.'};
-   const week=/week/.test(q),low=/overwhelmed|low energy/.test(q),today=d();
-   const limit=hours?60*({one:1,two:2,three:3,four:4}[hours[1]]||Number(hours[1])):Infinity;
+   const week=/week/.test(q),low=style==='light'||/overwhelmed|low energy|sleep well/.test(q),today=d();
+   const limit=intent?.minutes|| (hours?60*({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8}[hours[1]]||Number(hours[1])):/shorter afternoon/.test(q)?120:Infinity);
    const open=personalTasks().filter(t=>!complete(t));
    const unlocked=t=>open.some(x=>x.after16===t.id);
    const goal=t=>state.life.Goals?.find(g=>g.id===t.goalId&&personal105(g));
    const reason=t=>t.due&&t.due<=today?'due '+t.due:unlocked(t)?'unlocks dependent work':goal(t)?'supports '+goal(t).title:t.priority==='p1'?'has the highest priority':low?'fits a low-energy session':'fits your available time';
-   const rank=t=>[t.due&&t.due<=today?0:1,unlocked(t)?0:1,t.priority==='p1'?0:1,goal(t)?0:1,low?duration(t):0,t.due||'9999',t.priority||'p3',duration(t)];
+   const aligned=t=>style==='sales'?/sales|lead|prospect|revenue|customer|follow.up|crm/i.test(t.title):style==='admin'?/admin|invoice|email|inbox|paperwork|expense|receipt/i.test(t.title):style==='deep'?duration(t)>=40:false;
+   const rank=t=>[t.due&&t.due<=today?0:1,aligned(t)?0:1,unlocked(t)?0:1,t.priority==='p1'?0:1,goal(t)?0:1,low?duration(t):0,t.due||'9999',t.priority||'p3',duration(t)];
    const tasks=open.filter(t=>!blocker(t)).sort((a,b)=>{
      const x=rank(a),y=rank(b);for(let i=0;i<x.length;i++)if(x[i]!==y[i])return x[i]<y[i]?-1:1;return 0;
    });
-   const notes=['Today planner · device local time · 09:00–18:00 assumed · 5 min transitions. Untimed events reserve the day. Missing end or estimate assumes 30 min. External calendars not checked.'];
+   const notes=['Today planner · device local time. Defaults apply unless overridden. Untimed events reserve the day. Missing duration assumes 30 min. External calendars not checked.'];
    const blocks=[];
    const dates=Array.from({length:week?7:1},(_,i)=>date28(i+Number(q.includes('tomorrow'))));
    const scheduled=t=>Object.keys(t.blocks16||{}).some(date=>date>=today&&t.blocks16[date]);
@@ -1489,15 +1552,20 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
      if(active)return {content:'Continue '+nextAction(active.task)+'. It is already scheduled until '+hhmm(active.end)+'.'};
    }
    for(const date of dates){
-     const from=Math.max(available28(date),q.includes('afternoon')?780:540);
-     const until=Math.min(1080,from+limit);
+     const from=Math.max(intent?.start||0,available28(date),q.includes('afternoon')?780:540);
+     const pref=prefs29(date);
+     const until=Math.min(intent?.end||1440,stop?time29(stop[1]):pref.end,pref.end,from+limit)-Number(reserve?.[1]||0);
+     notes.push(date+' · '+describe29({...pref,style,start:from,end:until}));
+     if(until<=from)continue;
      for(const task of tasks){
+       if((/exclusively on sales|only do administrative/.test(q)&&!aligned(task))||low&&duration(task)>45)continue;
        if(blocks.length>=(focus||low?1:12)||scheduled(task)||blocks.some(b=>b.task===task)||task.startDate&&task.startDate>date)continue;
        const block=slot28(task,date,blocks,from,until,false);
        if(block)blocks.push(block);
      }
    }
    const waiting=open.filter(t=>!scheduled(t)&&!blocks.some(b=>b.task===t));
+   if(open.some(t=>/^research |^investigate /i.test(t.title)))notes.push('Ask “What can I delegate?” to review a public source search. Reserve personal time to check the results.');
    notes.push(...waiting.slice(0,5).map(t=>'Deferred · '+t.title+' · '+(blocker(t)||'outside this plan')));
    if(!blocks.length)return {content:open.length?'No new task fits this window. Check existing blocks and dependencies or try another day.':'No open one-off tasks. What outcome do you want to work toward?',card:notes};
    const t=blocks[0].task;
@@ -1512,8 +1580,14 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
    if(!apply){clear28();return 'Discarded.'}
    await window.JarvisPreviewStorage.flush();
    if(p!==pending28||!personal28()||window.JarvisSession!==p.session||Date.now()>p.expires||signature28()!==p.signature||
-      p.blocks.some(b=>!personalTasks().includes(b.task)||!b.remove&&!slot28(b.task,b.date,p.blocks.filter(x=>x!==b),b.start,1080,true,b.source)))return 'Schedule changed or draft expired. Request a new plan.';
+      p.blocks?.some(b=>!personalTasks().includes(b.task)||!b.remove&&!slot28(b.task,b.date,p.blocks.filter(x=>x!==b),b.start,1440,true,b.source)))return 'Schedule changed or draft expired. Request a new plan.';
    clear28();
+   if(p.profile){
+     data().planning29=p.profile;persist();
+     if(!storageOK)return 'Storage error. Check planning preferences.';
+     try{await window.JarvisPreviewStorage.flush()}catch{return 'Local settings only. Account sync failed.'}
+     return 'Planning preferences saved.';
+   }
    for(const b of p.blocks){
      if(b.source)delete b.task.blocks16[b.source];
      if(b.remove)continue;

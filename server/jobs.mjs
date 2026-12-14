@@ -117,6 +117,7 @@ export async function drain(){
     if(job.state==='queued')await execute(row);
     else await checkpoint(row,job.state,{state:'failed',error:'Interrupted before completion',ended:Date.now()});
    }
+   if(await (await import('./workforce.mjs')).nextTeam())again=true;
   }while(again);
  }catch{
   console.error('Mission queue unavailable');

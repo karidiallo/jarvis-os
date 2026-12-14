@@ -16,7 +16,7 @@ function recordId(v){if(typeof v!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]
 function version(v){if(!Number.isSafeInteger(v)||v<1||v>=2147483647)fail(400,'Invalid record version');return v;}
 function date(v,required=false){v=string(v,10,required);if(!v)return '';if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)fail(400,'Invalid date');return v;}
 function link(v){v=string(v,2048);if(v){let u;try{u=new URL(v);}catch{fail(400,'Invalid document link');}if(u.protocol!=='https:'||u.username||u.password)fail(400,'Use an HTTPS document link');}return v;}
-async function space(tx,id,uid){
+export async function space(tx,id,uid){
   // Every space operation acquires the same lock, including reads and role changes.
   // A concurrent revocation cannot race a subsequent authorized mutation.
   const row=await tx.prepare('SELECT id,name,owner_id FROM spaces WHERE id=?'+(postgres?' FOR UPDATE':'')).get(id);
@@ -133,7 +133,13 @@ export async function sharedPOST(uid,path,p){
       const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=?').all(s.id)).map(r=>({...record(r),size:Array.from(r.data).length}));
       const {profile}=revenueView(rows),team=await members(tx,s);
       const actor=(await tx.prepare('SELECT username FROM users WHERE id=?').get(uid)).username;
-      const proposal=executive({uid,s,rows,profile,actor,team,p});
+      const draftKey='setup29-'+s.id;
+      const saved=JSON.parse((await tx.prepare('SELECT value FROM storage WHERE user_id=? AND key=?').get(uid,draftKey))?.value||'null');
+      const proposal=executive({uid,s,rows,profile,actor,team,p,saved});
+      if(proposal.draft){
+        const {token,...draft}=proposal.draft;
+        await tx.prepare('INSERT INTO storage(user_id,key,value) VALUES(?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value').run(uid,draftKey,JSON.stringify(draft));
+      }else await tx.prepare('DELETE FROM storage WHERE user_id=? AND key=?').run(uid,draftKey);
       if(p.action!=='apply')return proposal;
       const {project,tasks,values}=proposal;
       const receipt={proposal:p.draft.token,tasks:[]};
