@@ -470,13 +470,19 @@ function linkedPanel(r){
      if(epoch!==seq||id!==current||!host.isConnected)return;
      previous=result.linked;refresh();
     });
-    open.onclick=()=>run(async()=>{
-     const result=await api(path,{id,action:'read'});
-     if(epoch!==seq||current!==id||!host.isConnected)return;
-     const item=result.options.find(x=>x.id===previous);
-     if(!item||result.linked!==previous||result.revision!==revision||!privateCompanies().some(c=>c.key===item.title))throw Error('Refresh the private brand link.');
-     exit();window.JarvisCompanyNavigation.open(item.title);
-    });
+    open.onclick=async()=>{
+     let target;
+     await run(async()=>{
+      const result=await api(path,{id,action:'read'});
+      if(epoch!==seq||current!==id||!host.isConnected)return;
+      const item=result.options.find(x=>x.id===previous);
+      if(!item||result.linked!==previous||result.revision!==revision||!privateCompanies().some(c=>c.key===item.title))throw Error('Refresh the private brand link.');
+      target=item.title;
+     });
+     if(target&&epoch===seq&&current===id&&host.isConnected&&!busy){
+      exit();window.JarvisCompanyNavigation.open(target);
+     }
+    };
    });return;
   }
   if(a==='select-private'){const key=b.dataset.key;if(!privateCompanies().some(c=>c.key===key)){render();error(Error('Company no longer available.'));return;}exit();window.JarvisCompanyNavigation?.open(key);return;}
