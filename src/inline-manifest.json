@@ -210,5 +210,9 @@
   {
     "token": "@@SARGULIS_INLINE_53@@",
     "path": "src/css/34-voice.css"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_54@@",
+    "path": "src/css/35-sonoma.css"
   }
 ]

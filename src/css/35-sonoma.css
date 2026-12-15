@@ -1,0 +1,59 @@
+body.sonoma41{--paper41:#191a1c;--ink41:#f7f7f8;--line41:#ffffff24;--dim41:#aaaeb5;--red41:#ef4449}
+html[data-theme=light] body.sonoma41{--paper41:#fafafa;--ink41:#191a1c;--line41:#e7e8eb;--dim41:#686b71}
+.sonoma41 .ticker,.sonoma41 #next41[hidden],.sonoma41.shared-desktop5 #next41,.sonoma41 #stage.business103 #next41,.sonoma41.shared-desktop5 #quick41,.sonoma41:has(#stage.business103) #quick41{display:none!important}
+.sonoma41 .brand canvas{width:24px;height:24px}
+#quick41{position:absolute;right:5px;top:50%;transform:translateY(-50%);z-index:5}
+#quick41 summary{cursor:pointer;list-style:none;background:var(--red41);border-radius:8px;color:white;font:22px/28px system-ui;width:28px;text-align:center}
+#quick41 div{position:absolute;top:36px;right:0;width:180px;background:var(--paper41);padding:6px;border:1px solid var(--line41);border-radius:12px;box-shadow:0 12px 36px #0002}
+#quick41 button{display:block;width:100%;text-align:left;padding:9px;color:var(--ink41);font:13px system-ui}
+#quick41 button:hover,.sonoma41 .preview41{background:#85858520;border-radius:8px}
+#next41{position:absolute;top:6%;right:5%;width:min(27vw,328px);max-height:73%;overflow:auto;color:var(--ink41);font:13px Inter,"Segoe UI",sans-serif;border-block:1px solid var(--line41);padding:16px 0;z-index:3}
+#next41 small{font-size:10px;letter-spacing:1px;color:var(--dim41)}
+#next41 strong{font-size:17px;font-weight:600}
+#next41 div,#next41 footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#next41>div{margin:6px 0 14px}
+#next41 button{color:inherit;font:inherit;letter-spacing:normal;text-align:left;background:none;border:0;padding:4px 0;cursor:pointer}
+#next41 section>div{border-top:1px solid var(--line41);padding:8px 0}
+#next41 section button{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#next41 section small{letter-spacing:0}
+#next41 input{appearance:auto;accent-color:var(--red41);width:15px;height:15px;margin:0}
+#next41 .urgent41,#next41 button:hover{color:var(--red41)}
+#next41 footer{margin-top:12px;color:var(--dim41);font-size:12px}
+@media(max-width:760px){#quick41,#next41,.sonoma41 .brand canvas{display:none}}
+@media(min-width:761px){
+ body.sonoma41:not(.shared-desktop5),.sonoma41 #stage:not(.business103),.sonoma41 #stage:not(.business103) #field{background:var(--paper41)!important;color:var(--ink41)}
+ .sonoma41 header,.sonoma41 #dock,.sonoma41 #search,.sonoma41 .widgethead{font-family:Inter,"Segoe UI",sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
+ .sonoma41 header{background:var(--paper41)!important;border-bottom:1px solid var(--line41)!important;box-shadow:none!important}
+ .sonoma41 header .brand{display:flex!important;align-items:center;gap:7px;color:var(--ink41)!important;font:650 15px "Segoe UI",sans-serif!important;letter-spacing:.4px!important}
+ .sonoma41 header .brand small{display:none!important}
+ .sonoma41 .brand .alpha111{font:10px "Segoe UI",sans-serif!important;color:var(--dim41)!important;letter-spacing:0!important}
+ .sonoma41 #search{padding-right:44px!important;border-radius:12px!important;background:var(--paper41)!important;border:1px solid var(--line41)!important;color:var(--ink41)!important}
+ .sonoma41 #dock{background:color-mix(in srgb,var(--paper41) 88%,transparent)!important;border:1px solid var(--line41)!important;box-shadow:0 8px 30px #0001!important;border-radius:18px!important}
+ .sonoma41 #dock button{font:11px "Segoe UI",sans-serif!important;letter-spacing:0!important;text-transform:none!important;color:var(--ink41)!important}
+ .sonoma41 .widget.floating{border-radius:15px!important;box-shadow:0 18px 60px #0002!important;border:1px solid var(--line41)!important}
+}
+@media(min-width:1025px){
+ body.sonoma41 .brand canvas{position:static!important;inset:auto!important;transform:none!important;display:block!important}
+ body.sonoma41 header .searchbox{width:380px!important}
+ body.sonoma41 header .searchbox #localTime121{right:46px!important;font:11px "Segoe UI",sans-serif!important}
+ body.sonoma41 header .searchbox #search{padding-right:110px!important;height:40px!important}
+ body.sonoma41 header .headeractions button{box-shadow:none!important;border-color:var(--line41)!important;border-radius:10px!important}
+ body.sonoma41 #stage:not(.business103):not(.overview41):has(#next41:not([hidden])) #companyList105,
+ body.sonoma41 #stage:not(.business103):not(.overview41):has(#next41:not([hidden])) .fieldnote h2,
+ body.sonoma41 #stage.overview41 #next41{display:none!important}
+ body.sonoma41 #stage:not(.business103) #pins .pin span{box-shadow:0 2px 6px #0002!important;border-color:var(--line41)!important;border-radius:5px!important;text-shadow:none!important}
+ body.sonoma41 #pins .pin i:before,body.sonoma41 #pins .pin i:after{animation:none!important;opacity:.12!important}
+ body.sonoma41 #dock:not(:has(.mobileNav10)){width:fit-content!important;max-width:96vw!important;min-width:0!important;bottom:15px!important;gap:6px!important;padding:5px 12px!important;height:57px!important}
+ body.sonoma41 #dock .dock-side{width:auto!important;flex:0 0 auto!important;gap:4px!important}
+ body.sonoma41 #dock button[data-bottom-group]{height:44px!important;padding:3px 8px!important;background:transparent!important;font-size:10px!important;display:grid!important;place-items:center!important;gap:3px!important;white-space:nowrap}
+ body.sonoma41 #dock button[data-bottom-group]:hover{background:#8882!important}
+ #dock [data-bottom-group] svg{width:17px;height:17px;pointer-events:none}
+ body.sonoma41 #dock:before,body.sonoma41 #dock:after{display:none!important}
+ body.sonoma41 #next41>div button{font-size:10px;border:1px solid var(--line41);border-radius:7px;padding:8px}
+ body.sonoma41 #next41 footer button{color:var(--red41)}
+ body.sonoma41 #next41>small{font:600 8px monospace}
+ body.sonoma41 #next41 section{color:var(--dim41);font-size:12px}
+ body.sonoma41 #next41 section button{color:var(--ink41)}
+ body.sonoma41 #dialog:has(.accountCard121){position:fixed;right:24px;top:66px;left:auto;transform:none;width:min(330px,90vw);border-radius:16px}
+}
+@media(max-width:1024px){#dock [data-bottom-group] svg{display:none}.sonoma41 #localTime121{right:44px!important}}
