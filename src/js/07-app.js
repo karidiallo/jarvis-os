@@ -777,7 +777,7 @@ if(repositoryS.status().blocked){storageOK=false;updateTicker();toast('Stored da
   // Real identity is provided by the authenticated server session.
   delete state.account121;
   const authState121=()=>window.JarvisSession.user;
-  function openAuth121(){dialog('Account',`<div class="accountCard121"><strong>${esc(authState121().name)}</strong><span>@${esc(authState121().username)}</span><div class="row"><button type="button" id="accountProfile121">Edit profile</button><button type="button" id="accountLogout121">Log out</button></div></div>`);}
+  function openAuth121(){dialog('Account',`<div class="accountCard121"><strong>${esc(authState121().name)}</strong><span>@${esc(authState121().username)}</span><div class="row"><button type="button" id="accountProfile121">Edit profile</button><button type="button" id="accountLogout121">Log out</button></div><label><input id="discover41" type="checkbox" disabled> Suggest my username to workspace owners and admins adding members</label><small id="directoryStatus41" role="status"></small></div>`);}
   login105.textContent='Profile';login105.title='Account';login105.onclick=openAuth121;
   document.addEventListener('click',e=>{
     if(e.target.id==='accountProfile121'){ $('overlay').hidden=true; editPersonal120(); }

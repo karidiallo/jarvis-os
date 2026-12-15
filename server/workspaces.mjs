@@ -125,6 +125,16 @@ export async function sharedPOST(uid,path,p){
   });
   return transaction(async tx=>{
     const s=await space(tx,sid(p.id),uid),role=s.role;
+    if(path==='/api/spaces/discover'){
+      if(!['owner','admin'].includes(role))fail(403,'Membership management requires Owner or Admin');
+      const prefix=string(p.prefix,40,true).toLowerCase();
+      if(!/^[a-z0-9._-]{3,40}$/.test(prefix))fail(400,'Enter at least three username characters');
+      const rows=await tx.prepare(`SELECT u.username FROM users u JOIN storage d ON d.user_id=u.id
+        WHERE d.key=? AND d.value=? AND u.id<>? AND substr(u.username,1,?)=?
+        AND NOT EXISTS (SELECT 1 FROM members m WHERE m.space_id=? AND m.user_id=u.id)
+        ORDER BY u.username LIMIT 5`).all('directory.opt-in.v1','yes',uid,prefix.length,prefix,s.id);
+      return {usernames:rows.map(r=>r.username)};
+    }
     if(path==='/api/spaces/rename'){if(!['owner','admin'].includes(role))fail(403,'Only Owner or Admin can rename a space');await tx.prepare('UPDATE spaces SET name=? WHERE id=?').run(string(p.name,80,true),s.id);return {ok:true};}
     if(path==='/api/spaces/member'||path==='/api/spaces/member/remove'){
       if(!['owner','admin'].includes(role))fail(403,'Membership management requires Owner or Admin');

@@ -143,7 +143,21 @@ with tempfile.TemporaryDirectory() as tmp:
         req(b,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=bid,status=403)
         req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=bid,status=409)
         assert req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=aid)['id']=='sales'
+        discovery='/api/spaces/discover'
+        lookup={'id':sid,'prefix':'bra'}
+        assert req(a,discovery,lookup,uid=aid)=={'usernames':[]}
+        req(a,discovery,lookup,uid=aid,status=429)
+        req(b,'/api/directory',{'action':'set','discoverable':True},uid=aid,status=409)
+        assert req(b,'/api/directory',{'action':'read'},uid=bid)=={'discoverable':False}
+        req(b,'/api/directory',{'action':'set','discoverable':True},uid=bid)
+        req(c,discovery,lookup,uid=cid,status=403)
+        time.sleep(.55)
+        assert req(a,discovery,lookup,uid=aid)=={'usernames':['bravo']}
+        req(b,'/api/directory',{'action':'set','discoverable':False},uid=bid)
+        time.sleep(.55)
+        assert req(a,discovery,lookup,uid=aid)=={'usernames':[]}
         req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
+        req(b,discovery,lookup,uid=bid,status=403)
         assert req(b,f'/api/spaces/{sid}')['space']['role']=='viewer'
         def revenue(client,user,action,http_status=200,**fields):
             return req(client,'/api/spaces/revenue',dict(id=sid,action=action,**fields),uid=user,status=http_status)
