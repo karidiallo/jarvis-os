@@ -77,10 +77,12 @@ export async function buildContext({timing,user,conversationId,messages,mode='au
  const liveIntent=tasks||goals||calendar||project;
  const info={account:{name:user.name,username:user.username},date:{today,tomorrow,timezone:zone},profile:trusted?{source:'User-supplied curated profile, historical details may need confirmation',background:trusted.profile,projects:trusted.projects}:null,memory:null,live:{}};
  const retrievalStart=performance.now();
- const [mem,vault,snap]=await Promise.all([
+ const [mem,vault,snap,audit,spaces]=await Promise.all([
   optional(()=>memories(user.id),[]).finally(()=>{if(timing)timing.memoryMs=Math.round(performance.now()-retrievalStart);}),
   optional(()=>knowledge(user),{documents:[],mirror:{available:false}}),
-  liveIntent||conversationId?optional(()=>snapshot(user.id),{data:null}):{data:null}
+  liveIntent||conversationId?optional(()=>snapshot(user.id),{data:null}):{data:null},
+  driveWrite?optional(writeHistory,null):null,
+  project?optional(()=>listSpaces(user.id),[]):[]
  ]);
  const {project:folder,history}=continuity(snap.data?.entries,conversationId,intent);
  const projectId=folder?.id,topic=normalize(folder?.name),state=snapshotState(snap.data);
@@ -98,7 +100,7 @@ export async function buildContext({timing,user,conversationId,messages,mode='au
  if(driveWrite){
   const paths=vault.documents.filter(d=>d.source==='folder'&&/^(00-Core|01-Personal|02-Business|03-Finance|10-Inbox)\/[^/]+\.(md|txt)$/i.test(d.path)).map(d=>d.path);
   info.knowledge.driveCatalog={paths:paths.slice(0,20),truncated:paths.length>20,scope:'Current mirrored paths; missing paths are not proof of absence.'};
-  const audit=await optional(writeHistory,null);if(audit?.items)info.knowledge.recentDriveOperations=audit.items.filter(r=>['applied','unknown'].includes(r.state)).slice(0,4).map(r=>({path:str(r.path,240),operation:r.operation,state:r.state,finishedAt:Number.isFinite(r.finished)?new Date(r.finished*1000).toISOString():null,mirrorVerifiedAtCompletion:r.synced===true}));
+  if(audit?.items)info.knowledge.recentDriveOperations=audit.items.filter(r=>['applied','unknown'].includes(r.state)).slice(0,4).map(r=>({path:str(r.path,240),operation:r.operation,state:r.state,finishedAt:Number.isFinite(r.finished)?new Date(r.finished*1000).toISOString():null,mirrorVerifiedAtCompletion:r.synced===true}));
  }
  if(liveIntent){
   const s=state;info.live.snapshotRevision=snap.data?.revision??null;
@@ -120,7 +122,7 @@ export async function buildContext({timing,user,conversationId,messages,mode='au
    if(calendar)info.live.calendar=bounded(arr(s.events).filter(personal).filter(e=>isDate(e.date)&&e.date>=today&&e.date<=addDay(today,7)).sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||''))).map(e=>fields(e,['title','date','time','endTime','type','description'])));
    if(project)info.live.privateProjects=bounded(Object.entries(s.companyRecords116||{}).flatMap(([name,modules])=>arr(modules?.Projects).map(x=>({workspace:str(name,80),...fields(x,['title','status','due','description'])}))));
   }
-  if(project){const spaces=await optional(()=>listSpaces(user.id),[]);info.live.spaces=bounded(arr(spaces).map(s=>fields(s,['id','name','role'])),50);
+  if(project){info.live.spaces=bounded(arr(spaces).map(s=>fields(s,['id','name','role'])),50);
    // Only authorized spaces; explicit names take priority over a bounded generic project selection.
    const matches=arr(spaces).filter(s=>normalize(s.name).length>=3&&intent.includes(normalize(s.name)));
    const named=(matches.length?matches:/\b(project|projekt)/.test(intent)?arr(spaces):[]).slice(0,3);

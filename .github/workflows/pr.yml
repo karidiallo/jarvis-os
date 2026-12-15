@@ -26,6 +26,7 @@ jobs:
       - run: node --test engineering/*.test.mjs
       - run: python engineering/test_release.py
       - run: node server/test-retrieval.mjs
+      - run: node server/test-context41.mjs
       - run: node server/test-memory.mjs
       - run: node server/test-continuity.mjs
       - run: node server/test-rc15.mjs
