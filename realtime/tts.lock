@@ -6,7 +6,7 @@ charset-normalizer==3.5.3
 click==8.5.1
 einops==0.8.2
 fastapi==0.168.0
-filelock==4.2.4
+filelock==4.5.1
 fsspec==2026.9.0
 h11==0.16.0
 hf-xet==1.8.2
