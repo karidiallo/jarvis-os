@@ -11,6 +11,11 @@ window.snapshot41={revision:0,entries:{}};
 window.fetch=async (url,options={})=>{
  const path=new URL(url).pathname;
  if(path==='/api/session')return Response.json({user:{id:'testid',username:'tester',name:'Tester'},snapshot:structuredClone(snapshot41)});
+ if(path==='/api/directory'){
+  const p=JSON.parse(options.body);
+  if(p.action==='set')window.opt41=p.discoverable;
+  return Response.json({discoverable:!!window.opt41});
+ }
  if(path==='/api/snapshot'){
   const p=JSON.parse(options.body);
   snapshot41={revision:p.revision+1,entries:p.entries};
@@ -49,6 +54,15 @@ with sync_playwright() as pw:
     page.wait_for_selector('.widget[data-name="Tasks"]')
     page.click('#themeBtn')
     page.wait_for_function("document.documentElement.dataset.theme==='dark'")
+    page.click('#login105')
+    page.check('#discover41')
+    page.wait_for_function('window.opt41===true')
+    page.click('#imageMenu41 summary')
+    png = page.locator('.brand canvas').screenshot()
+    page.set_input_files('#imageMenu41 input', {'name':'test.png','mimeType':'image/png','buffer':png})
+    page.wait_for_selector('#login105 img',state='attached')
+    page.click('#imageMenu41 button')
+    page.wait_for_selector('#login105 img',state='detached')
     page.set_viewport_size({'width':390,'height':844})
     page.wait_for_selector('#next41', state='hidden')
     assert not errors, errors

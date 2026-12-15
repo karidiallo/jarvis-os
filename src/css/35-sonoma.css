@@ -21,9 +21,9 @@ html[data-theme=light] body.sonoma41{--paper41:#fafafa;--ink41:#191a1c;--line41:
 #next41 footer{margin-top:12px;color:var(--dim41);font-size:12px}
 @media(max-width:760px){#quick41,#next41,.sonoma41 .brand canvas{display:none}}
 @media(min-width:761px){
- body.sonoma41:not(.shared-desktop5),.sonoma41 #stage:not(.business103),.sonoma41 #stage:not(.business103) #field{background:var(--paper41)!important;color:var(--ink41)}
- .sonoma41 header,.sonoma41 #dock,.sonoma41 #search,.sonoma41 .widgethead{font-family:Inter,"Segoe UI",sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
- .sonoma41 header{background:var(--paper41)!important;border-bottom:1px solid var(--line41)!important;box-shadow:none!important}
+ body.sonoma41:not(.shared-desktop5),.sonoma41 #stage:not(.business103),.sonoma41 #stage:not(.business103) #field:not(.world){background:var(--paper41)!important;color:var(--ink41)}
+ .sonoma41>header,.sonoma41 #dock,.sonoma41 #search,.sonoma41 .widgethead{font-family:Inter,"Segoe UI",sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
+ .sonoma41>header{background:var(--paper41)!important;border-bottom:1px solid var(--line41)!important;box-shadow:none!important}
  .sonoma41 header .brand{display:flex!important;align-items:center;gap:7px;color:var(--ink41)!important;font:650 15px "Segoe UI",sans-serif!important;letter-spacing:.4px!important}
  .sonoma41 header .brand small{display:none!important}
  .sonoma41 .brand .alpha111{font:10px "Segoe UI",sans-serif!important;color:var(--dim41)!important;letter-spacing:0!important}
@@ -39,8 +39,8 @@ html[data-theme=light] body.sonoma41{--paper41:#fafafa;--ink41:#191a1c;--line41:
  body.sonoma41 header .searchbox #search{padding-right:110px!important;height:40px!important}
  body.sonoma41 header .headeractions button{box-shadow:none!important;border-color:var(--line41)!important;border-radius:10px!important}
  body.sonoma41 #stage:not(.business103):not(.overview41):has(#next41:not([hidden])) #companyList105,
- body.sonoma41 #stage:not(.business103):not(.overview41):has(#next41:not([hidden])) .fieldnote h2,
- body.sonoma41 #stage.overview41 #next41{display:none!important}
+ body.sonoma41 #stage:not(.business103):not(.overview41):has(#next41:not([hidden])) #field:not(.world) .fieldnote h2,
+ body.sonoma41 #stage:has(#field.world) #next41,body.sonoma41 #stage.overview41 #next41{display:none!important}
  body.sonoma41 #stage:not(.business103) #pins .pin span{box-shadow:0 2px 6px #0002!important;border-color:var(--line41)!important;border-radius:5px!important;text-shadow:none!important}
  body.sonoma41 #pins .pin i:before,body.sonoma41 #pins .pin i:after{animation:none!important;opacity:.12!important}
  body.sonoma41 #dock:not(:has(.mobileNav10)){width:fit-content!important;max-width:96vw!important;min-width:0!important;bottom:15px!important;gap:6px!important;padding:5px 12px!important;height:57px!important}
@@ -57,3 +57,18 @@ html[data-theme=light] body.sonoma41{--paper41:#fafafa;--ink41:#191a1c;--line41:
  body.sonoma41 #dialog:has(.accountCard121){position:fixed;right:24px;top:66px;left:auto;transform:none;width:min(330px,90vw);border-radius:16px}
 }
 @media(max-width:1024px){#dock [data-bottom-group] svg{display:none}.sonoma41 #localTime121{right:44px!important}}
+#entry001,#entry001.entry-exit6{background:#fafafa;color:#191a1c}
+#entry001::before,#entry001 .entry-mark001{display:none}
+#entry001 .entry-panel001{background:#ffffffcf;border:1px solid #e7e8eb;border-radius:18px;box-shadow:0 12px 50px #0000000c;color:#191a1c}
+#entry001 .gate41{display:block;font:650 15px "Segoe UI",sans-serif;margin-bottom:24px}
+#entry001 .gate41 small{font-size:10px;color:#686b71}
+#entry001 #entryForm001 label,#entry001 #entryStatus001{color:#55575d}
+#entry001 #entryForm001 input{background:#fafafa;border-color:#ddd;color:#191a1c}
+#entry001 #entryForm001 .primary{background:#d73038;color:white}
+html[data-theme=light] body.sonoma41:not(.shared-desktop5):not(:has(#stage.business103)){background:#fafafa!important}
+.avatar41,.avatar41 img{width:23px;height:23px;border-radius:50%;pointer-events:none}
+.avatar41{display:inline-grid;place-items:center;margin-right:6px;vertical-align:middle;background:#ef44491a;color:var(--red41);font-weight:600}
+#imageMenu41 summary{cursor:pointer}
+#imageMenu41 input{display:block;width:100%;margin-block:8px}
+#discover41{width:auto;appearance:auto}
+@media(max-width:1024px){.avatar41{display:none}}

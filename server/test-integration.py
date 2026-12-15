@@ -102,6 +102,7 @@ with tempfile.TemporaryDirectory() as tmp:
         print('PASS: owner-only knowledge action API, account binding, origin checks, Unix socket transport')
         today=datetime.datetime.now(ZoneInfo('Europe/Warsaw')).date().isoformat()
         live={'tasks':[{'id':'one','title':'ALPHA_OPEN_TASK','ws':'Personal','status':'todo','due':today},{'id':'done','title':'ALPHA_DONE_TASK','ws':'Personal','status':'done'},{'id':'repeat','title':'ALPHA_DAILY','ws':'Personal','status':'todo','repeat5':'everyday','repeatDone5':{today:True}},{'id':'company','title':'ALPHA_EXCLUDED_BUSINESS_TASK','ws':'Other private company','status':'todo'}], 'events':[{'title':'ALPHA_EVENT','date':today,'time':'09:00','ws':'Personal'}], 'life':{'Goals':[{'title':'ALPHA_GOAL','progress':50,'steps4':[{'title':'ALPHA_STEP','done':True}]}]},'dailyOS4':{'plans':{today:['one']},'habits':[{'title':'ALPHA_HABIT','days':{today:True}}],'home':[{'title':'ALPHA_HOME','days':{}}]},'companyRecords116':{'Private company':{'Projects':[{'title':'ALPHA_PRIVATE_PROJECT','status':'active'}]}},'unrelated':'ALPHA_PRIVATE'}
+        live.setdefault('life',{})['Brands']=[{'id':'brand1','title':'Private company'}]
         entries={'human-sargulis-v1':json.dumps({'schema':1,'revision':1,'state':live}),'sargulis-sidebar-widths':'{}'}
         req(a,'/api/snapshot',{'revision':0,'entries':entries},uid=aid)
         assert req(a,'/api/session')['snapshot']=={'revision':1,'entries':entries}
@@ -143,6 +144,16 @@ with tempfile.TemporaryDirectory() as tmp:
         req(b,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=bid,status=403)
         req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=bid,status=409)
         assert req(a,'/api/bridge',{'space':sid,'question':'Show CRM'},uid=aid)['id']=='sales'
+        brandpath='/api/spaces/brand'
+        readbrand={'action':'read','id':sid}
+        brand=req(a,brandpath,readbrand,uid=aid)
+        assert brand['options']==[{'id':'brand1','title':'Private company'}]
+        link={'id':sid,'action':'set','brand':'brand1','revision':brand['revision'],'previous':''}
+        req(a,brandpath,{**link,'brand':'unknown'},uid=aid,status=400)
+        req(a,brandpath,{**link,'id':other},uid=aid,status=403)
+        assert req(a,brandpath,link,uid=aid)['linked']=='brand1'
+        req(a,brandpath,link,uid=aid,status=409)
+        assert req(a,brandpath,readbrand,uid=aid)['linked']=='brand1'
         discovery='/api/spaces/discover'
         lookup={'id':sid,'prefix':'bra'}
         assert req(a,discovery,lookup,uid=aid)=={'usernames':[]}
@@ -158,6 +169,8 @@ with tempfile.TemporaryDirectory() as tmp:
         assert req(a,discovery,lookup,uid=aid)=={'usernames':[]}
         req(a,'/api/spaces/member',{'id':sid,'username':'bravo','role':'viewer'},uid=aid)
         req(b,discovery,lookup,uid=bid,status=403)
+        req(b,brandpath,readbrand,uid=bid,status=403)
+        assert 'brand1' not in json.dumps(req(b,f'/api/spaces/{sid}'))
         assert req(b,f'/api/spaces/{sid}')['space']['role']=='viewer'
         def revenue(client,user,action,http_status=200,**fields):
             return req(client,'/api/spaces/revenue',dict(id=sid,action=action,**fields),uid=user,status=http_status)

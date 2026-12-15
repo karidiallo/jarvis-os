@@ -777,8 +777,37 @@ if(repositoryS.status().blocked){storageOK=false;updateTicker();toast('Stored da
   // Real identity is provided by the authenticated server session.
   delete state.account121;
   const authState121=()=>window.JarvisSession.user;
-  function openAuth121(){dialog('Account',`<div class="accountCard121"><strong>${esc(authState121().name)}</strong><span>@${esc(authState121().username)}</span><div class="row"><button type="button" id="accountProfile121">Edit profile</button><button type="button" id="accountLogout121">Log out</button></div><label><input id="discover41" type="checkbox" disabled> Suggest my username to workspace owners and admins adding members</label><small id="directoryStatus41" role="status"></small></div>`);}
-  login105.textContent='Profile';login105.title='Account';login105.onclick=openAuth121;
+  function openAuth121(){dialog('Account',`<div class="accountCard121"><details id="imageMenu41"><summary>Profile image</summary><input type="file" aria-label="Change profile image" accept="image/png,image/jpeg,image/webp"><button type="button">Remove image</button><small role="status"></small></details><strong>${esc(authState121().name)}</strong><span>@${esc(authState121().username)}</span><div class="row"><button type="button" id="accountProfile121">Edit profile</button><button type="button" id="accountLogout121">Log out</button></div><label><input id="discover41" type="checkbox" disabled> Suggest my username to workspace owners and admins adding members</label><small id="directoryStatus41" role="status"></small></div>`);
+    const menu=$('imageMenu41'),picker=menu.querySelector('input'),status=menu.querySelector('small');
+    let revision=0;
+    menu.querySelector('button').onclick=()=>{revision++;window.JarvisPreviewStorage.removeItem('jarvis-avatar41');paintAvatar41();status.textContent='Image removed'};
+    picker.onchange=async()=>{
+      const file=picker.files[0],ticket=++revision;
+      if(!file)return;
+      if(file.size>2_000_000||!['image/png','image/jpeg','image/webp'].includes(file.type)){
+       status.textContent='Select a JPEG, PNG or WebP under 2 MB';return;
+      }
+      let bitmap;
+      try{
+       bitmap=await createImageBitmap(file,{resizeWidth:128,resizeHeight:128});
+       if(!menu.isConnected||ticket!==revision)return;
+       const c=document.createElement('canvas');c.width=c.height=128;
+       c.getContext('2d').drawImage(bitmap,0,0);
+       window.JarvisPreviewStorage.setItem('jarvis-avatar41',c.toDataURL('image/jpeg',.84));
+       paintAvatar41();status.textContent='Image updated';
+      }catch{status.textContent='Image could not be loaded'}finally{bitmap?.close()}
+    };
+  }
+  function paintAvatar41(){
+    const value=window.JarvisPreviewStorage.getItem('jarvis-avatar41')||'';
+    const badge=document.createElement('span');badge.className='avatar41';
+    badge.textContent=(authState121().name||'P').slice(0,1).toUpperCase();
+    if(value.length<50000&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(value)){
+      const img=document.createElement('img');img.alt='';img.src=value;badge.replaceChildren(img);
+    }
+    login105.replaceChildren(badge,'Profile');
+  }
+  login105.textContent='Profile';login105.title='Account';login105.onclick=openAuth121;paintAvatar41();
   document.addEventListener('click',e=>{
     if(e.target.id==='accountProfile121'){ $('overlay').hidden=true; editPersonal120(); }
     if(e.target.id==='accountLogout121')window.JarvisSession.logout();
@@ -1900,6 +1929,7 @@ function paintNext41(){
  quickState41();
  function quickState41(){const menu=$('quick41');if(menu){menu.hidden=!!(business103||spaceMode93);if(menu.hidden)menu.open=false}}
  if(next41.hidden){next41.replaceChildren();return}
+ const focused=next41.contains(document.activeElement)?[...next41.querySelectorAll('input,button')].indexOf(document.activeElement):-1;
  const items=state.tasks.filter(t=>personal105(t)&&!complete(t));
  const rank=t=>({p1:1,p2:2,p3:3,p4:4}[t.priority]||5);
  items.sort((a,b)=>rank(a)-rank(b)||String(a.due||'9999').localeCompare(String(b.due||'9999')));
@@ -1917,6 +1947,7 @@ function paintNext41(){
  if(!items.length)rows.textContent='Nothing pending. Create your next action.';
  next41.querySelector('footer button').onclick=()=>taskDialog();
  next41.querySelector('footer span').textContent=items.length+' open';
+ if(focused>=0){const controls=next41.querySelectorAll('input,button');controls[Math.min(focused,controls.length-1)].focus({preventScroll:true})}
 }
 const previousSummary41=summary111;
 summary111=function(){previousSummary41();paintNext41()};
@@ -1952,7 +1983,7 @@ const mark41=document.createElement('canvas'),still41=matchMedia('(prefers-reduc
 mark41.width=mark41.height=44;mark41.setAttribute('aria-hidden','true');brand101.prepend(mark41);
 let frame41=-Infinity;
 canvas.drawMark41=ms=>{
- if(ms-frame41<66||document.hidden)return;
+ if(ms-frame41<(still41.matches?1000:66)||document.hidden)return;
  frame41=ms;
  const ctx=mark41.getContext('2d'),angle=still41.matches?-.55:ms*.0006,pitch=.38;
  ctx.clearRect(0,0,44,44);
