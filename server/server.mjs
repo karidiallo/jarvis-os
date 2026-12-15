@@ -101,6 +101,18 @@ const server=http.createServer(async(req,res)=>{try{const received=performance.n
   throw error(404,'Not found');
  }
  const p=await body(req);
+ if(path==='/api/directory'){
+  const key='directory.opt-in.v1';
+  if(p.action==='read'){
+   const row=await db.prepare('SELECT value FROM storage WHERE user_id=? AND key=?').get(uid,key);
+   return reply(res,200,{discoverable:row?.value==='yes'});
+  }
+  if(p.action!=='set'||typeof p.discoverable!=='boolean')throw error(400,'Choose a directory preference');
+  throttle('directory-setting:'+uid,300);
+  await db.prepare('INSERT INTO storage(user_id,key,value) VALUES(?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value').run(uid,key,p.discoverable?'yes':'no');
+  return reply(res,200,{discoverable:p.discoverable});
+ }
+ if(path==='/api/spaces/discover')throttle('directory:'+uid,500);
  if(path==='/api/plan-intent'){
   const output=await ask(user,[{role:'user',content:text(p.question,600)}],'auto',undefined,true);
   let o;try{o=JSON.parse(output)}catch{}

@@ -125,6 +125,34 @@ export async function sharedPOST(uid,path,p){
   });
   return transaction(async tx=>{
     const s=await space(tx,sid(p.id),uid),role=s.role;
+    // A personal navigation link never grants a membership or copies brand data to the space.
+    if(path==='/api/spaces/brand'){
+      if(role!=='owner')fail(403,'Only the workspace owner can link a private brand');
+      const key='brand-link.v1.'+s.id;
+      const read=async k=>(await tx.prepare('SELECT value FROM storage WHERE user_id=? AND key=?').get(uid,k))?.value;
+      const snapshot=JSON.parse(await read('jarvis-sargulis-production-v1')||'null');
+      let source;
+      try{source=JSON.parse(snapshot?.entries?.['human-sargulis-v1']||'null')}catch{fail(409,'Private workspace unavailable')}
+      const brands=source?.schema===1?source.state?.life?.Brands:null;
+      const options=(Array.isArray(brands)?brands:[]).filter(b=>typeof b?.id==='string'&&b.id&&b.id.length<=100&&typeof b.title==='string'&&b.title.trim()).map(b=>({id:b.id,title:b.title.slice(0,160)}));
+      const previous=await read(key)||'';
+      if(p.action==='read')return {options,linked:previous,revision:snapshot?.revision??0};
+      if(p.action!=='set'||typeof p.brand!=='string')fail(400,'Invalid brand link');
+      if(p.previous!==previous||p.revision!==(snapshot?.revision??0))fail(409,'Reload brands before changing the link');
+      if(p.brand&&options.filter(b=>b.id===p.brand).length!==1)fail(400,'Select an existing private brand');
+      await tx.prepare('INSERT INTO storage(user_id,key,value) VALUES(?,?,?) ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value').run(uid,key,p.brand);
+      return {linked:p.brand};
+    }
+    if(path==='/api/spaces/discover'){
+      if(!['owner','admin'].includes(role))fail(403,'Membership management requires Owner or Admin');
+      const prefix=string(p.prefix,40,true).toLowerCase();
+      if(!/^[a-z0-9._-]{3,40}$/.test(prefix))fail(400,'Enter at least three username characters');
+      const rows=await tx.prepare(`SELECT u.username FROM users u JOIN storage d ON d.user_id=u.id
+        WHERE d.key=? AND d.value=? AND u.id<>? AND substr(u.username,1,?)=?
+        AND NOT EXISTS (SELECT 1 FROM members m WHERE m.space_id=? AND m.user_id=u.id)
+        ORDER BY u.username LIMIT 5`).all('directory.opt-in.v1','yes',uid,prefix.length,prefix,s.id);
+      return {usernames:rows.map(r=>r.username)};
+    }
     if(path==='/api/spaces/rename'){if(!['owner','admin'].includes(role))fail(403,'Only Owner or Admin can rename a space');await tx.prepare('UPDATE spaces SET name=? WHERE id=?').run(string(p.name,80,true),s.id);return {ok:true};}
     if(path==='/api/spaces/member'||path==='/api/spaces/member/remove'){
       if(!['owner','admin'].includes(role))fail(403,'Membership management requires Owner or Admin');

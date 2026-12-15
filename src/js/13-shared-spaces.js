@@ -34,7 +34,7 @@
  function records(){let rows=detail.records.filter(r=>r.kind===tab&&!(r.kind==='document'&&r.details?.startsWith('JARVIS_MINDMAP_V1\n')));let summary='';if(tab==='finance'){const totals={};for(const r of rows){const t=totals[r.currency]||={income:0,expense:0};t[r.direction]+=r.amountMinor;}summary=Object.entries(totals).map(([c,t])=>`<div class="sp186-card sp186-total"><small>${esc(c)} · BALANCE</small><h2>${money(t.income-t.expense,c)}</h2><p>Income ${money(t.income,c)} · Expenses ${money(t.expense,c)}</p></div>`).join('');}
   return `${summary}<div class="sp186-row"><h2>${kinds[tab]}</h2><span class="sp186-grow"></span>${writable()?'<button class="primary" data-sp="new">＋ New '+tab+'</button>':''}</div>${form()}${tab==='task'?`<div class="sp186-form-grid" data-task-filter30>${field('Search tasks',input('search','','type="search"'))}${field('Status',choice('filter',[['all','All'],...options(['todo','doing','done'])],'all'))}</div>`:''}<div class="sp186-list sp31-records">${rows.map(r=>{let project=detail.records.find(p=>p.id===r.projectId);let meta=[r.status?label(r.status):'',project?.title||'',r.due?'Due '+r.due:'',r.assignee?'@'+r.assignee:'',r.date||'',r.category||'',r.priority?label(r.priority)+' priority':'',r.startDate?'Start '+r.startDate:'',r.estimate?r.estimate+' min':''].filter(Boolean).join(' · ');return `<article class="sp186-card" ${r.kind==='task'?'data-task-row30="'+esc(r.id)+'"':''}><div class="sp186-row"><strong>${esc(r.title)}</strong><span class="sp186-grow"></span>${r.kind==='finance'?`<strong>${r.direction==='expense'?'−':'+'}${money(r.amountMinor,r.currency)}</strong>`:''}${writable()?`${r.kind==='task'?`<button data-sp="task-status30" data-id="${esc(r.id)}">${r.status==='done'?'Reopen':'Complete'}</button>`:''}<button data-sp="edit" data-id="${esc(r.id)}">Edit</button><button data-sp="delete" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.title)}">×</button>`:''}</div>${meta?`<small>${esc(meta)}</small>`:''}${r.details?`<p class="sp186-pre">${esc(r.details)}</p>`:''}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open document ↗</a>`:''}</article>`;}).join('')||'<p class="sp186-empty">No '+kinds[tab].toLowerCase()+' yet.</p>'}</div>${tab==='document'&&detail.notes?.length?`<section class="sp186-card"><h2>Previous shared notes</h2>${detail.notes.map(n=>`<p class="sp186-pre">${esc(n.author)} · ${esc(n.content)}</p>`).join('')}</section>`:''}`;
  }
- function memberPanel(){const role=detail.space.role,allowed=role==='owner'?['admin','editor','viewer']:['editor','viewer'];return `<div class="sp186-row"><h2>Members</h2></div><p>All members can view all records in this workspace, including finances. Personal workspaces and JARVIS conversations are not shared.</p>${manager()?`<section class="sp186-card"><form data-space-form="rename">${field('Workspace name',input('name',detail.space.name,'required maxlength="80"'))}<button type="submit">Rename</button></form></section><section class="sp186-card"><form data-space-form="member"><div class="sp186-form-grid">${field('Existing JARVIS username',input('username','','required maxlength="40" autocomplete="off"'))}${field('Role',choice('role',options(allowed),'viewer'))}</div><button class="primary" type="submit">Add member</button></form></section>`:''}<div class="sp186-list">${detail.members.map(m=>{const can=manager()&&m.role!=='owner'&&m.username!==session.user.username&&(role==='owner'||m.role!=='admin');return `<article class="sp186-card sp186-row"><div><strong>${esc(m.name)}</strong><small>@${esc(m.username)}</small></div><span class="sp186-grow"></span>${can?`<form data-space-form="role" class="sp186-row"><input type="hidden" name="username" value="${esc(m.username)}">${choice('role',options(allowed),m.role)}<button type="submit">Save</button></form><button data-sp="remove" data-user="${esc(m.username)}">Remove</button>`:`<small>${label(m.role)}</small>`}</article>`;}).join('')}</div>`;}
+ function memberPanel(){const role=detail.space.role,allowed=role==='owner'?['admin','editor','viewer']:['editor','viewer'];return `<div class="sp186-row"><h2>Members</h2></div><p>All members can view all records in this workspace, including finances. Personal workspaces and JARVIS conversations are not shared.</p>${manager()?`<section class="sp186-card">${role==='owner'?'<div><button type="button" data-sp="brand-link">Private brand link</button></div>':''}<form data-space-form="rename">${field('Workspace name',input('name',detail.space.name,'required maxlength="80"'))}<button type="submit">Rename</button></form></section><section class="sp186-card"><form data-space-form="member"><div class="sp186-form-grid">${field('Existing JARVIS username',input('username','','required maxlength="40" autocomplete="off" list="suggest41"')+'<datalist id="suggest41"></datalist>')}${field('Role',choice('role',options(allowed),'viewer'))}</div><button class="primary" type="submit">Add member</button></form></section>`:''}<div class="sp186-list">${detail.members.map(m=>{const can=manager()&&m.role!=='owner'&&m.username!==session.user.username&&(role==='owner'||m.role!=='admin');return `<article class="sp186-card sp186-row"><div><strong>${esc(m.name)}</strong><small>@${esc(m.username)}</small></div><span class="sp186-grow"></span>${can?`<form data-space-form="role" class="sp186-row"><input type="hidden" name="username" value="${esc(m.username)}">${choice('role',options(allowed),m.role)}<button type="submit">Save</button></form><button data-sp="remove" data-user="${esc(m.username)}">Remove</button>`:`<small>${label(m.role)}</small>`}</article>`;}).join('')}</div>`;}
  const hqIcons={building:'<path d="M4 21V5l10-2v18M14 9h6v12M2 21h20M8 8h2m-2 4h2m-2 4h2m8-3h1m-1 4h1"/>',tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',leads:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-12a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',back:'<path d="m12 5-7 7 7 7M5 12h14"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/>',mark:'<path d="m3 20 9-16 9 16h-5l-4-8-4 8H3Z"/>'};
  const hqIcon=(name)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+hqIcons[name]+'</svg>';
  const hqMetric=(name,value,icon)=>`<div class="hq194-metric"><span class="hq194-icon">${hqIcon(icon)}</span><div><small>${name}</small><strong>${value}</strong></div><i aria-hidden="true" class="hq194-wave"></i></div>`;
@@ -445,6 +445,46 @@ function linkedPanel(r){
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-sp]');if(!b)return;const a=b.dataset.sp;if(a==='close'){close();return;}if(busy)return;
   if(a==='enter'){if(detail){enterSelected();}return;}if(a==='maps'){const space=current;close();window.JarvisMindmaps4?.open(space);return;}
   if(a==='private'){exit();window.JarvisPrivateBusiness?.();return;}
+  if(a==='brand-link'){
+   const id=current,epoch=seq;
+   run(async()=>{
+    await window.JarvisPreviewStorage.flush();
+    const path='/api/spaces/brand';
+    const {options,linked,revision}=await api(path,{id,action:'read'});
+    if(epoch!==seq||current!==id||!b.isConnected)return;
+    const host=b.parentElement;
+    host.innerHTML='<p>Owner shortcut only. No private records or permissions are shared.</p>'+
+      choice('brand',[['','No link'],...options.map(x=>[x.id,x.title])],linked)+
+      '<button type="button">Save link</button><button type="button">Open linked brand</button>';
+    const [save,open]=host.querySelectorAll('button'),select=host.querySelector('select');
+    let previous=linked;
+    const refresh=()=>{
+     open.disabled=!previous||select.value!==previous;
+     save.disabled=select.value===previous;
+    };
+    select.onchange=refresh;refresh();
+    save.onclick=()=>run(async()=>{
+     if(epoch!==seq||id!==current||!host.isConnected)return;
+     const brand=select.value;
+     const result=await api(path,{id,action:'set',brand,previous,revision});
+     if(epoch!==seq||id!==current||!host.isConnected)return;
+     previous=result.linked;refresh();
+    });
+    open.onclick=async()=>{
+     let target;
+     await run(async()=>{
+      const result=await api(path,{id,action:'read'});
+      if(epoch!==seq||current!==id||!host.isConnected)return;
+      const item=result.options.find(x=>x.id===previous);
+      if(!item||result.linked!==previous||result.revision!==revision||!privateCompanies().some(c=>c.key===item.title))throw Error('Refresh the private brand link.');
+      target=item.title;
+     });
+     if(target&&epoch===seq&&current===id&&host.isConnected&&!busy){
+      exit();window.JarvisCompanyNavigation.open(target);
+     }
+    };
+   });return;
+  }
   if(a==='select-private'){const key=b.dataset.key;if(!privateCompanies().some(c=>c.key===key)){render();error(Error('Company no longer available.'));return;}exit();window.JarvisCompanyNavigation?.open(key);return;}
   if(a==='manage-private'){exit();window.JarvisCompanyNavigation?.manage();return;}
   if(a==='refresh'||a==='select'){edit=null;run(async()=>{await load(a==='select'?Number(b.dataset.id):current,{select:a==='select'});if(a==='select'&&detail){enterSelected();}});return;}
@@ -516,6 +556,43 @@ function linkedPanel(r){
   if(d?.space!==current)return;
   const r=detail.revenue.leads.find(r=>r.id===d.id&&r.version===d.version);if(!r||r.stage===column.dataset.crmStage)return;
   run(async()=>{await api('/api/spaces/revenue',{id:current,action:'stage',recordId:r.id,version:r.version,stage:column.dataset.crmStage});await load();const status=page.querySelector('[data-space-status]');if(status)status.textContent='Opportunity moved · no message sent';});
+ });
+ document.addEventListener('click',async e=>{
+  if(!e.target.closest('#login105'))return;
+  const box=document.getElementById('discover41'),status=document.getElementById('directoryStatus41');
+  if(!box||!status)return;
+  async function preference(payload){
+   box.disabled=true;
+   try{
+    const value=await api('/api/directory',payload);
+    if(typeof value.discoverable!=='boolean')throw Error();
+    box.checked=value.discoverable;
+    status.textContent=box.checked?'Username suggestions enabled':'Username suggestions off';
+    box.disabled=false;
+   }catch{
+    box.indeterminate=true;
+    status.textContent='Preference unverified. Reopen your account to check.';
+   }
+  }
+  box.onchange=()=>preference({action:'set',discoverable:box.checked});
+  await preference({action:'read'});
+ });
+ let lookup41;
+ page.addEventListener('input',e=>{
+  const field=e.target;
+  if(!field.matches('input[list="suggest41"]'))return;
+  clearTimeout(lookup41);
+  const list=field.list,prefix=field.value.trim(),id=current,epoch=seq;
+  list.replaceChildren();
+  if(!manager()||!/^[a-z0-9._-]{3,40}$/i.test(prefix))return;
+  const valid=()=>field.isConnected&&!page.hidden&&epoch===seq&&id===current&&manager()&&field.value.trim()===prefix;
+  lookup41=setTimeout(async()=>{
+   if(!valid())return;
+   try{
+    const result=await api('/api/spaces/discover',{id,prefix});
+    if(valid()&&Array.isArray(result.usernames))list.replaceChildren(...result.usernames.slice(0,5).map(name=>new Option(name,name)));
+   }catch{/* Exact username entry remains available on older servers. */}
+  },550);
  });
  page.addEventListener('submit',e=>{const f=e.target.closest('form[data-space-form]');if(!f)return;e.preventDefault();e.stopPropagation();if(busy)return;const p=Object.fromEntries(new FormData(f)),action=f.dataset.spaceForm;
   run(async()=>{if(action==='create'){const r=await api('/api/spaces',{name:p.name});tab='overview';await load(r.id,{select:true});enterSelected();return;}

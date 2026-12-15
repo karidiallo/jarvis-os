@@ -381,7 +381,8 @@ window.createVoice17=function createVoice17(panel,chat){
    if(playback.state!=='running')throw Error('Resume audio with Send or Replay');
    const pcm=new Int16Array(audioBytes(e.pcm).buffer);
    const buffer=playback.createBuffer(1,pcm.length,live.rate),out=buffer.getChannelData(0);
-   for(let i=0;i<pcm.length;i++)out[i]=pcm[i]*Number(prefs.volume)/32768;
+   const gain=Number(prefs.volume)/32768;
+   for(let i=0;i<pcm.length;i++)out[i]=pcm[i]*gain;
    const node=playback.createBufferSource();node.buffer=buffer;node.playbackRate.value=1;
    if(!analyser){analyser=playback.createAnalyser();analyser.fftSize=signal.length;analyser.connect(playback.destination)}
    node.connect(analyser);
@@ -404,10 +405,11 @@ window.createVoice17=function createVoice17(panel,chat){
        if(lastSpeech)record('Speech end to render',performance.now()-lastSpeech);
      };
      setTimeout(observe,Math.max(0,(cursor-now)*1000));
+     if(lastSpeech)record('Speech end to PCM',performance.now()-lastSpeech);
+     record('First PCM',performance.now()-job.start);
+     record('Playback buffer',(cursor-now)*1000);
+     if(lastSpeech)record('Speech end to scheduled playback',performance.now()-lastSpeech+(cursor-now)*1000);
    }
-   if(lastSpeech)record('Speech end to PCM',performance.now()-lastSpeech);record('First PCM',performance.now()-job.start);
-   record('Playback buffer',(cursor-now)*1000);
-   if(lastSpeech)record('Speech end to scheduled playback',performance.now()-lastSpeech+(cursor-now)*1000);
    sources.add(node);
    node.onended=()=>{
      if(!sources.delete(node))return;
@@ -416,7 +418,7 @@ window.createVoice17=function createVoice17(panel,chat){
      if(!sources.size){drain?.();if(voiceTurn||spokenReply||job)set('THINKING')}
    };
    node.start(cursor);cursor+=buffer.duration/node.playbackRate.value;
-   set('JARVIS_SPEAKING');
+   if(panel.dataset.state!=='JARVIS_SPEAKING')set('JARVIS_SPEAKING');
  }
  function liveEvent(e){
    if(!liveInput||!stream)return;
