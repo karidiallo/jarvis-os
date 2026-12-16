@@ -4686,7 +4686,13 @@ function linkedPanel(r){
   if(!writable())root.dataset.readonly='true';const epoch=epoch41,id=current;
   JarvisUGC41.mount(root,{space:detail.space,members:detail.members,tasks:detail.records.filter(r=>r.kind==='task'),api,epoch,tab,isCurrent:()=>epoch===epoch41&&current===id&&session===window.JarvisSession&&!page.hidden,onOpen:module,onTask:openTask,onRefresh:()=>load(id),teamPanel:window.JarvisTeam29?.panel});
  }
- function openTask(id){if(busy)return;module('task');edit=id?detail.records.find(r=>r.kind==='task'&&r.id===id):{kind:'task'};render()}
+ function openTask(id){if(busy)return;
+  if(id&&!detail?.records.some(r=>r.kind==='task'&&r.id===id)){
+   const space=current;return run(async()=>{const fresh=await api('/api/spaces/'+space);if(current!==space||!desktop)return;
+    detail=fresh;publish41();tab='task';edit=detail.records.find(r=>r.kind==='task'&&r.id===id);if(!edit)throw Error('Task unavailable');render()});
+  }
+  module('task');edit=id?detail.records.find(r=>r.kind==='task'&&r.id===id):{kind:'task'};render()
+ }
  function spatialNav31(){
   const groups=ugc41()?[['WORKSPACE',[['overview','Overview','mark']]],...Object.entries(JarvisWorkspaceRegistry6.groups('ugc_travel')).map(([name,items])=>[name,items.map(([k,v])=>[k,v,'layers'])])]:[['COMMAND',[['overview','Overview','mark'],['project','Projects','layers'],['task','Tasks','tasks'],['document','Documents','building']]],['REVENUE',Object.entries(revenueViews262).map(([k,v])=>[k,v,k==='companies'?'building':k==='contacts'?'leads':k==='research'?'layers':k==='profile'?'settings':k==='pipeline'?'mark':'leads'])],['OPERATIONS',[['finance','Finance','layers'],['members','Members','leads']]]];
   return '<nav class="sp31-nav" aria-label="Workspace modules">'+groups.map(([group,items])=>'<div class="sp31-nav-group"><small>'+group+'</small>'+items.map(([k,v,i])=>{const revenue=group==='REVENUE',active=revenue?tab==='revenue'&&revenueView262===k:tab===k;return '<button type="button" '+(revenue?'data-sp="revenue-view" data-view="'+k+'"':'data-sp="tab" data-tab="'+k+'"')+(active?' aria-current="page"':'')+'><span class="sp31-nav-icon">'+hqIcon(i)+'</span><span>'+esc(v)+'</span></button>';}).join('')+'</div>').join('')+'<button data-sp="maps"><span class="sp31-nav-icon">'+hqIcon('layers')+'</span><span>Mindmaps</span></button></nav>';

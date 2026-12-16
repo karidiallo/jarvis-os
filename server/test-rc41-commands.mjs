@@ -27,6 +27,9 @@ assert.equal((await cmd('add task Call client tomorrow',req(),owner,business)).m
 assert.equal((await cmd('dodaj willę Villa Lotus w Sri Lanka',req(),owner,business)).mutation,false);
 const property=await cmd('dodaj willę Villa Lotus w Sri Lanka');
 assert.equal(property.mutation,true);
+assert.equal((await cmd('ustaw lokalizację Villa Lotus na Ahangama')).mutation,true);
+assert.equal((await cmd('ustaw stronę Villa Lotus na https://example.com/villa')).mutation,true);
+assert.equal((await rows('property')).items[0].data.locality,'Ahangama');
 assert.equal((await cmd('zaplanuj follow-up dla Villa Lotus jutro')).mutation,true);
 assert.equal((await cmd('zaplanuj follow-up dla Villa Lotus jutro')).mutation,false);
 assert.equal((await cmd('zapisz że wysłałam email do Villa Lotus: Pitch UGC')).mutation,true);

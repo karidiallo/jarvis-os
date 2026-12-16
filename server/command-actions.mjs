@@ -32,8 +32,12 @@ export function parseCommand(question){
  if((m=q.match(/^(?:add|create|dodaj|utwórz|stwórz) (?:a |new )?(?:task|zadanie)[: ]+(.+)$/iu))){const [title,due]=dated(m[1]);return {op:'task',title,due}}
  if((m=q.match(/^(?:complete|finish|reopen|ukończ|zakończ|otwórz ponownie) (?:task|zadanie)[: ]+(.+)$/iu)))return {op:'status',title:strip(m[1]),status:/^(?:reopen|otwórz)/iu.test(q)?'todo':'done'};
  if((m=q.match(/^(?:add|create|dodaj) (?:a )?(villa|hotel|resort|guesthouse|willę|wille|willa|pensjonat) (.+?) (?:in|w|na) (.+)$/iu)))return {op:'property',propertyType:/^will/iu.test(m[1])?'villa':fold(m[1])==='pensjonat'?'guesthouse':fold(m[1]),title:strip(m[2]),country:strip(m[3])};
+ if((m=q.match(/^(?:set|update|ustaw|zmień) (website|instagram|locality|region|country|notes|stronę|lokalizację|region|kraj|notatkę) (?:for |dla )?(.+?) (?:to|na) (.+)$/iu))){
+  const aliases={'stronę':'website','lokalizację':'locality','kraj':'country','notatkę':'notes'};
+  return {op:'propertyUpdate',field:aliases[fold(m[1])]||fold(m[1]),title:strip(m[2]),value:strip(m[3])}
+ }
  if((m=q.match(/^(?:add|create|schedule|dodaj|zaplanuj|ustaw) (?:a )?follow[ -]?up (?:for|dla|do) (.+)$/iu))){const [title,due]=dated(m[1]);return {op:'followup',title,due}}
- if((m=q.match(/^(?:log|record|zapisz|odnotuj) (?:that |że )?(?:i sent|sent|wysłałam|wysłałem) (?:an? )?(email|e-mail|instagram|whatsapp|dm) (?:to|do) (.+?)(?:\s*[:;]\s*(.+))?$/iu)))return {op:'sent',channel:/^(?:dm|instagram)$/iu.test(m[1])?'instagram':/^e-?mail$/iu.test(m[1])?'email':'whatsapp',title:strip(m[2]),body:m[3]?.trim()};
+ if((m=q.match(/^(?:log|record|zapisz|odnotuj) (?:that |że )?(?:i sent|sent|wysłałam|wysłałem) (?:an? )?(email|e-mail|maila|mail|instagram|whatsapp|dm) (?:to|do) (.+?)(?:\s*[:;]\s*(.+))?$/iu)))return {op:'sent',channel:/^(?:dm|instagram)$/iu.test(m[1])?'instagram':/^(?:e-?mail|maila?)$/iu.test(m[1])?'email':'whatsapp',title:strip(m[2]),body:m[3]?.trim()};
  if((m=q.match(/^(?:add|create|dodaj|utwórz) (?:a )?(moodboard|proposal|propozycję) (?:for|dla) (.+)$/iu)))return {op:'proposal',kind:fold(m[1])==='moodboard'?'moodboard':'proposal',title:strip(m[2])};
  if(/^(?:add|create|schedule|complete|finish|reopen|log|record|dodaj|utwórz|stwórz|zaplanuj|ustaw|ukończ|zakończ|zapisz|odnotuj)\b/iu.test(q)&&/task|zadani|follow|villa|will|hotel|resort|guesthouse|pensjonat|outreach|email|instagram|whatsapp|moodboard|proposal|propozyc|wysła/iu.test(q))return {op:'clarify'};
  return null;
@@ -59,6 +63,15 @@ export async function executeCommand(uid,id,question,zone,trace){
     if(matches.length!==1)return problem(matches.length?'Kilka zadań o tej nazwie. Zmień status w Tasks.':'Nie znaleziono zadania o dokładnej nazwie.');
     const r=matches[0];
     if(r.d.status===c.status)return problem('Zadanie już ma ten status.');
+    if(c.status==='todo'){
+     const link=await tx.prepare("SELECT u.* FROM ugc_task_links l JOIN ugc_records u ON u.space_id=l.space_id AND u.id=l.record_id WHERE l.space_id=? AND l.task_id=? AND l.purpose='follow_up'").get(id,r.id);
+     if(link){
+      const target=JSON.parse(link.data),propertyId=link.kind==='property'?link.id:link.property_id;
+      const contacts=await tx.prepare("SELECT id,data FROM ugc_records WHERE space_id=? AND property_id=? AND kind='contact' AND archived=0").all(id,propertyId);
+      const selected=link.kind==='contact'?link.id:target.contactId;
+      if(Number(link.archived)||contacts.some(x=>(!selected||x.id===selected)&&JSON.parse(x.data).eligibility==='do_not_contact'))return problem('Nie otwarto follow-upu: sprawdź status kontaktu lub archiwum.');
+     }
+    }
     const {data}=await cleanRecord(tx,s,'task',{...r.d,projectId:r.project_id,status:c.status},r.id);
     const changed=await tx.prepare('UPDATE space_records SET data=?,version=version+1,updated=? WHERE space_id=? AND id=? AND version=? RETURNING id,version').get(data,Date.now(),id,r.id,r.version);
     if(!changed)throw Object.assign(Error('Task changed'),{status:409});
@@ -83,7 +96,11 @@ export async function executeCommand(uid,id,question,zone,trace){
    }else{
     if(properties.length!==1)return problem(properties.length?'Kilka obiektów o tej nazwie. Wybierz rekord w Properties.':'Nie znaleziono obiektu o dokładnej nazwie. Najpierw dodaj go w Properties.');
     const p=properties[0];
-    if(c.op==='followup'){
+    if(c.op==='propertyUpdate'){
+     if(!c.value)return problem('Podaj nową wartość pola.');
+     if(['website','instagram'].includes(c.field)&&!/^https:\/\//i.test(c.value))return problem('Podaj pełny adres HTTPS.');
+     out=saved('Zaktualizowano '+p.d.title+' · '+c.field,await action('property',{...p.d,[c.field]:c.value},{recordId:p.id,version:Number(p.version),reviewed:true}));
+    }else if(c.op==='followup'){
      if(!due)return problem('Podaj termin follow-upu, np. jutro.');
      const existing=await tx.prepare("SELECT t.data FROM ugc_task_links l JOIN space_records t ON l.space_id=t.space_id AND l.task_id=t.id WHERE l.space_id=? AND l.record_id=? AND l.purpose='follow_up'").get(id,p.id);
      if(existing)return problem('Follow-up już istnieje. Zmień termin lub otwórz ponownie zadanie w Tasks.');

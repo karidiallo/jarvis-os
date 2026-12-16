@@ -89,7 +89,7 @@ export async function companyQuery(uid,id,question,zone='UTC',trace){
   const path='/api/spaces/'+id+'/ugc';
   const info=await sharedGET(uid,path);
   if(info.type!=='ugc_travel')return result('overview','Workspace changed');
-  if(capability(q))return result('capabilities','JARVIS can read this workspace and execute explicit internal commands for tasks, properties, follow-ups, outreach logs and proposal preparation. External sending is not connected.', ['Dodaj zadanie [nazwa] jutro','Ukończ zadanie [nazwa]','Dodaj willę [nazwa] w [kraj]','Zaplanuj follow-up dla [nazwa] jutro','Zapisz że wysłałam email do [nazwa]: [treść]','Dodaj moodboard dla [nazwa]']);
+  if(capability(q))return result('capabilities','JARVIS can read this workspace and execute explicit internal commands for tasks, properties, follow-ups, outreach logs and proposal preparation. External sending is not connected.', ['Dodaj zadanie [nazwa] jutro','Ukończ zadanie [nazwa]','Dodaj willę [nazwa] w [kraj]','Ustaw lokalizację [nazwa] na [miejsce]','Zaplanuj follow-up dla [nazwa] jutro','Zapisz że wysłałam email do [nazwa]: [treść]','Dodaj moodboard dla [nazwa]']);
   if(/^(overview|workspace overview)$/.test(q))return result('overview',space.name,Object.entries(info.counts).map(([k,v])=>k+' · '+v));
   if(/^(tasks?|task list|open tasks)$/.test(q))return result('tasks',space.name,records.filter(r=>r.kind==='task'&&r.status!=='done').map(t=>t.title+' · '+(t.due||'')));
   if(/^follow[ -]?ups?$/.test(q))return result('tasks','Follow-ups',info.agenda.filter(t=>t.purpose==='follow_up').map(t=>t.title+' · '+(t.due||'')));
