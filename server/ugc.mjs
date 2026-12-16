@@ -78,7 +78,8 @@ function decode(r){
 }
 const closed=['completed','declined','no_response','cancelled'];
 export async function ugcView(tx,s,q={}){
- const rows=await tx.prepare('SELECT * FROM ugc_records WHERE space_id=? ORDER BY updated DESC,id DESC').all(s.id);
+ const rows=q.kind?await tx.prepare('SELECT * FROM ugc_records WHERE space_id=? AND kind=? ORDER BY updated DESC,id DESC').all(s.id,q.kind):
+  await tx.prepare("SELECT id,kind,data,archived FROM ugc_records WHERE space_id=? AND archived=0 AND kind IN ('proposal','collaboration','stay')").all(s.id);
  if(q.kind){
   check(Object.hasOwn(fields,q.kind),'kind');
   const f=q.filter??{},limit=Math.min(100,q.limit??50);
@@ -91,8 +92,22 @@ export async function ugcView(tx,s,q={}){
   });
   const total=items.length,c=q.cursor;
   if(c)items=items.filter(r=>r.updated<c.updated||r.updated===c.updated&&r.id<c.id);
-  const last=items[limit-1];
-  return {total,items:items.slice(0,limit),nextCursor:items.length>limit?{updated:last.updated,id:last.id}:null};
+  const last=items[limit-1],more=items.length>limit;
+  items=items.slice(0,limit).map(r=>r);
+  if(q.kind==='property'&&items.length){
+   const byId=new Map(items.map(r=>[r.id,r]));
+   const events=await tx.prepare("SELECT property_id,kind,data FROM ugc_records WHERE space_id=? AND archived=0 AND property_id IS NOT NULL").all(s.id);
+   for(const e of events){
+    const record=byId.get(e.property_id);if(!record)continue;
+    const d=JSON.parse(e.data),due=d.due||d.nextActionDue;
+    if(d.occurredAt&&(!record.lastActivity||d.occurredAt>record.lastActivity))record.lastActivity=d.occurredAt;
+    if(due&&(!record.nextDue||due<record.nextDue))record.nextDue=due;
+   }
+  }else if(items.length){
+   const names=new Map((await tx.prepare("SELECT id,data FROM ugc_records WHERE space_id=? AND kind='property'").all(s.id)).map(r=>[r.id,JSON.parse(r.data).title]));
+   for(const r of items)r.propertyLabel=names.get(r.propertyId);
+  }
+  return {total,items,nextCursor:more?{updated:last.updated,id:last.id}:null};
  }
  const links=await tx.prepare("SELECT t.id,t.version,t.data,l.record_id,l.purpose FROM ugc_task_links l JOIN space_records t ON t.space_id=l.space_id AND t.id=l.task_id WHERE l.space_id=? AND t.kind='task'").all(s.id);
  const agenda=links.map(t=>({...JSON.parse(t.data),id:t.id,version:t.version,recordId:t.record_id,purpose:t.purpose})).filter(t=>t.status!=='done').sort((a,b)=>(a.due||'z').localeCompare(b.due||'z'));

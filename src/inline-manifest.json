@@ -60,6 +60,10 @@
     "path": "src/js/06-boot-state.js"
   },
   {
+    "token": "@@SARGULIS_INLINE_54@@",
+    "path": "src/js/19-workspace-registry.js"
+  },
+  {
     "token": "@@SARGULIS_INLINE_16@@",
     "path": "src/js/07-app.js"
   },
@@ -172,6 +176,10 @@
     "path": "src/css/30-shared-spaces.css"
   },
   {
+    "token": "@@SARGULIS_INLINE_55@@",
+    "path": "src/js/20-ugc.js"
+  },
+  {
     "token": "@@SARGULIS_INLINE_44@@",
     "path": "src/js/13-shared-spaces.js"
   },
@@ -210,5 +218,9 @@
   {
     "token": "@@SARGULIS_INLINE_53@@",
     "path": "src/css/34-voice.css"
+  },
+  {
+    "token": "@@SARGULIS_INLINE_56@@",
+    "path": "src/css/35-atterax-rc41.css"
   }
 ]

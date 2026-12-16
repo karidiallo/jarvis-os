@@ -92,7 +92,8 @@ export async function sharedGET(uid,path){
     return rows.map(s=>publicSpace({...s,role:s.owner_id===uid?'owner':s.role}));
   }
   const match=path.match(/^\/api\/spaces\/(\d+)$/);if(!match)fail(404,'Not found');
-  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:{...revenueView(rows),linksEnabled:true,jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
+  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);const taskLinks=await tx.prepare('SELECT l.task_id,l.record_id,l.purpose,u.kind,u.data FROM ugc_task_links l JOIN ugc_records u ON u.space_id=l.space_id AND u.id=l.record_id WHERE l.space_id=?').all(s.id);
+    return {space:publicSpace(s),taskLinks:taskLinks.map(l=>({taskId:l.task_id,recordId:l.record_id,purpose:l.purpose,kind:l.kind,label:JSON.parse(l.data).title||l.kind})),revenue:{...revenueView(rows),linksEnabled:true,jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
   if(path==='/api/spaces/ugc'||path==='/api/spaces/ugc/query')return transaction(async tx=>{

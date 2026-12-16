@@ -42,6 +42,15 @@ function teamPanel29(out,result,space,valid){
     if(valid()&&area.isConnected)draw(next);
    }catch(e){if(valid())report.textContent=e.message}
   }));
+  if(r.artifact?.mission&&r.artifact.state==='completed'&&valid()&&document.querySelector('#ugc41-module')){
+   const m=r.artifact.mission;
+   for(const hit of r.artifact.results.flatMap(x=>x.candidates||[])){
+    const line=document.createElement('p');line.textContent=hit.title+' · '+new URL(hit.url).hostname+' · '+hit.url+' · Unverified';area.append(line);
+    if(!document.querySelector('#ugc41-module')?.dataset.readonly)area.append(button('Add to properties',()=>{
+     if(valid()&&area.isConnected)JarvisUGC41.openNew('property',{title:hit.title.slice(0,150),country:m.country,locality:m.destination,propertyType:m.propertyType,sources:[{url:hit.url,title:hit.title,method:'search_result',status:'unverified',checkedAt:new Date(hit.at).toISOString()}]});
+    }));
+   }
+  }
   if(r.proposal)control('Approve and queue',{action:'start',proposal:r.proposal});
   if(r.control)control(r.control==='cancel'?'Cancel run':'Mark reviewed',{action:r.control,run:r.artifact.run});
   control('Refresh team status',{action:'status'});

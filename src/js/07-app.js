@@ -1837,7 +1837,7 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
 })();
 // RC5: shared business spatial navigation, independent of legacy private company state.
 (function(){
- let shared=null,priorPins=[];
+ let shared=null,priorPins=[],savedLayout41=[];
  let departments262=JarvisWorkspaceRegistry6.groups('business');
  const spPins=Object.keys(departments262).map((label,i)=>{let b=addPin95(label,verts[i]);delete b.dataset.module;b.dataset.company103='shared';b.dataset.sharedPin5=label;b.hidden=true;b.setAttribute('aria-label','Browse '+label);b.onclick=e=>{e.stopPropagation();openCategorySheet(b.dataset.sharedPin5)};return b});
  const info=document.createElement('div');info.id='sharedInfo5';info.hidden=true;document.querySelector('.fieldnote').append(info);
@@ -1849,12 +1849,18 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
  };
  const priorPriority=drawPrioritySignal;drawPrioritySignal=function(ms){if(!shared)return priorPriority(ms);call93.hidden=true;};
  const priorTicker=updateTicker;updateTicker=function(){if(!shared)return priorTicker();$('tickerText').textContent=shared.name+' · '+shared.role;};
- function enter(space){if(!space)return;if(shared?.id!==space.id){window.JarvisPlan28?.clear();window.JarvisSharedSpaces?.reset28();window.JarvisAssistantUI?.closeVoice?.();} if(!shared){if(spaceMode93)closeSpace93();if(business103)switch103(false);closeCategorySheet();priorPins=pins.map(b=>b.hidden);for(const b of pins)b.hidden=!spPins.includes(b);document.body.classList.add('shared-desktop5');}for(const key of [...windows.keys()])closeWindow(key,true);
+ function enter(space){if(!space)return;if(shared?.id!==space.id){window.JarvisPlan28?.clear();window.JarvisSharedSpaces?.reset28();window.JarvisAssistantUI?.closeVoice?.();} if(!shared){if(spaceMode93)closeSpace93();if(business103)switch103(false);closeCategorySheet();savedLayout41=[...(state.windows||[])];priorPins=pins.map(b=>b.hidden);for(const b of pins)b.hidden=!spPins.includes(b);document.body.classList.add('shared-desktop5');}for(const key of [...windows.keys()])closeWindow(key,true);
  shared=space;paint();departments262=JarvisWorkspaceRegistry6.groups(space.type);
- spPins.forEach((b,i)=>{const label=Object.keys(departments262)[i];b.dataset.sharedPin5=label;b.textContent=label;b.setAttribute('aria-label','Browse '+label)});
+ spPins.forEach((b,i)=>{const label=Object.keys(departments262)[i];b.dataset.sharedPin5=label;b.querySelector('span').textContent=label.toUpperCase();b.setAttribute('aria-label','Browse '+label)});
  document.body.classList.toggle('rc41-desktop',space.type==='ugc_travel');
  for(const b of pins)b.hidden=!spPins.includes(b);$('stage').classList.remove('beacon-focus101');$('stage').classList.add('center93');info.hidden=false;info.innerHTML=space.type==="ugc_travel"?`<div class="s32-business-title"><small>UGC TRAVEL</small><h2>${esc(space.name)}</h2><button data-shared-dock5="overview">Overview</button></div><div class="sharedQuick195 s32-business-actions">${[["ugc_properties","Properties"],["ugc_outreach","Log outreach"],["ugc_proposals","Proposals"],["task","Tasks"]].map(([k,v])=>`<button data-shared-dock5="${k}"><strong>${v}</strong></button>`).join("")}</div><button class="s32-switch" data-space-switch5>Switch workspace ↗</button>`:`<div class="s32-business-title"><small>BUSINESS / ACTIVE WORKSPACE</small><h2>${esc(space.name)}</h2><span>${esc(space.role)} · Team access</span></div><div class="sharedQuick195 s32-business-actions"><button data-shared-dock5="overview"><span>01</span><div><strong>Executive</strong><small>Priorities & company briefing</small></div><i>↗</i></button><button data-shared-dock5="revenue" data-revenue-view262="pipeline"><span>02</span><div><strong>Sales & CRM</strong><small>Pipeline & opportunities</small></div><i>↗</i></button><button data-shared-group195="Marketing"><span>03</span><div><strong>Marketing</strong><small>Research & campaigns</small></div><i>↗</i></button><button data-shared-dock5="task"><span>04</span><div><strong>Operations</strong><small>Tasks & handoffs</small></div><i>↗</i></button><button data-shared-dock5="finance"><span>05</span><div><strong>Finance</strong><small>Receipts & expenses</small></div><i>↗</i></button></div><button class="s32-switch" data-space-switch5>Switch workspace ↗</button>`;mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='business')));dock();updateTicker();resize();}
- function leave(){if(!shared)return;window.JarvisAssistantUI?.closeVoice?.();closeCategorySheet();shared=null;background=null;paint();document.body.classList.remove('shared-desktop5','rc41-desktop');info.hidden=true;info.replaceChildren();pins.forEach((b,i)=>b.hidden=spPins.includes(b)||priorPins[i]===true);mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='personal')));dock();updateTicker();resize();}
+ function leave(){if(!shared)return;window.JarvisAssistantUI?.closeVoice?.();closeCategorySheet();shared=null;background=null;paint();document.body.classList.remove('shared-desktop5','rc41-desktop');info.hidden=true;info.replaceChildren();pins.forEach((b,i)=>b.hidden=spPins.includes(b)||priorPins[i]===true);mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='personal')));dock();updateTicker();resize();
+ for(const item of savedLayout41){
+  navigate(item.name);const w=windows.get(item.name);
+  if(w){w.setAttribute('style',item.style);w.dataset.adjusted='true';w.dataset.pinned='true';w.querySelector('[data-window="pin"]').textContent='◆'}
+ }
+ state.windows=savedLayout41;savedLayout41=[];save();
+ }
  let background=null;
  const panel=$('rc41NextActions');
  function publishBackground(data){background=data;paint()}
