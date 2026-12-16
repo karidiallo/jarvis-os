@@ -83,6 +83,20 @@ export async function companyQuery(uid,id,question,zone='UTC'){
  const company=await sharedGET(uid,'/api/spaces/'+id);
  const {space,members,records,revenue}=company,{profile,leads,jobs,sources}=revenue;
  const q=normalize(question).replace(/^(?:ask|have) (?:leo|scout|jackie|marlon) (?:to )?/,'');
+ if(space.type==='ugc_travel'){
+  const path='/api/spaces/'+id+'/ugc';
+  const info=await sharedGET(uid,path);
+  if(info.type!=='ugc_travel')return result('overview','Workspace changed');
+  if(/^(overview|workspace overview)$/.test(q))return result('overview',space.name,Object.entries(info.counts).map(([k,v])=>k+' · '+v));
+  if(/^(tasks?|task list|open tasks)$/.test(q))return result('tasks',space.name,records.filter(r=>r.kind==='task'&&r.status!=='done').map(t=>t.title+' · '+(t.due||'')));
+  if(/^follow[ -]?ups?$/.test(q))return result('tasks','Follow-ups',info.agenda.filter(t=>t.purpose==='follow_up').map(t=>t.title+' · '+(t.due||'')));
+  const kind=/^proposals?( needed)?$/.test(q)?'proposal':/^collaboration(s| status)?$/.test(q)?'collaboration':/^properties( summary)?$/.test(q)?'property':null;
+  if(kind){
+   const {items}=await sharedGET(uid,path+'/'+kind);
+   return result('overview',space.name,items.filter(r=>kind!=='proposal'||['needed','draft'].includes(r.data.status)).map(r=>r.data.title+' · '+(r.data.stage||r.data.status)));
+  }
+  return result('overview','Overview, tasks, follow-ups, proposals needed, collaboration status, properties summary. For SCOUT open Discovery and select country, destination and property type.');
+ }
  const name=space.name;
  if(capability(q))return abilities(q,{company});
  let today;try{today=new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date());}catch{today=new Date().toISOString().slice(0,10);}

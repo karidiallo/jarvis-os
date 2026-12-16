@@ -1,3 +1,4 @@
+import {connected,missionFor,quota,scoutSearch} from './ugc-scout.mjs';
 import {randomUUID,randomBytes,createHmac,createHash} from 'node:crypto';
 import {db,transaction} from './db.mjs';
 import {sharedGET,space} from './workspaces.mjs';
@@ -18,9 +19,23 @@ const key=s=>'work29-'+s;
 const active='{"active":true,%';
 const path='/api/spaces/';
 const display=(summary,rows=[],extra={})=>({summary,rows,...extra});
-async function context(uid,s){
+async function context(uid,s,status=false){
  if(s){
   const c=await sharedGET(uid,path+s);
+  if(c.space.type==='ugc_travel')return transaction(async tx=>{
+   const workspace=await space(tx,s,uid);
+   if(workspace.type!==c.space.type||workspace.typeVersion!==c.space.typeVersion)fail(409,'Scope changed');
+   if(workspace.role==='viewer'&&!status)fail(403,'Workspace writer required');
+   const records=await tx.prepare('SELECT id,kind,property_id,version,data,archived FROM ugc_records WHERE space_id=? ORDER BY id').all(s);
+   const links=await tx.prepare('SELECT task_id,purpose FROM ugc_task_links WHERE space_id=? ORDER BY task_id').all(s);
+   const tasks=await tx.prepare("SELECT id,version,kind,data FROM space_records WHERE space_id=? AND kind IN ('task','project') ORDER BY id").all(s);
+   const items=tasks.map(r=>({...JSON.parse(r.data),id:r.id,version:r.version,kind:r.kind})).filter(t=>!t.extension);
+   const members=await tx.prepare('SELECT user_id,role FROM members WHERE space_id=? ORDER BY user_id').all(s);
+   return {type:workspace.type,name:workspace.name,role:workspace.role,version:workspace.typeVersion,members,links,tasks:items.filter(t=>t.kind==='task'),projects:items.filter(t=>t.kind==='project'),
+    revision:hash(records.map(r=>[r.id,r.version])),ugc:records.filter(r=>!Number(r.archived)&&['contact','property','collaboration','proposal'].includes(r.kind)).map(r=>{
+     const {title,stage,status,eligibility,nextAction}=JSON.parse(r.data);return {id:r.id,propertyId:r.property_id,kind:r.kind,title,stage,status,eligibility,nextAction};
+    })};
+  });
   if(c.space.role==='viewer')fail(403,'Workspace writer required');
   return {name:c.space.name,role:c.space.role,tasks:c.records.filter(r=>r.kind==='task'),projects:c.records.filter(r=>r.kind==='project'),profile:c.revenue.profile,leads:c.revenue.leads};
  }
@@ -63,12 +78,13 @@ function interpret(q,s){
  if(steps.includes('jackie')&&!s&&!steps.includes('scout'))fail(400,'Use SCOUT and JACKIE with a public topic, or select a company for campaign drafts.');
  return {steps,topic:topic.slice(0,160)};
 }
-const available=c=>registry.filter(r=>r.scope==='either'||c.role);
+const ugcRoles={marlon:'Task review and missing next actions',leo:'Follow-ups, replies and suppression',jackie:'Template draft — review',scout:'Public property discovery (review required)'};
+const available=c=>c.ugc?registry.filter(r=>r.id!=='omega').map(r=>({...r,role:ugcRoles[r.id]})):registry.filter(r=>r.scope==='either'||c.role);
 const list=j=>[j.run+' · '+j.state+' · '+j.objective,...j.results.flatMap(r=>[r.name+' · '+r.durationMs+' ms',...r.lines,...(r.sources||[]).map(x=>x.title+' · '+x.url+' · '+new Date(x.at).toISOString()+' · '+x.method+' · '+x.status)]),...(j.error?[j.error]:[])];
 export async function workforce(uid,p){
  const s=p.space;
  if(!Number.isSafeInteger(s)||s<0)fail(400,'Select a scope');
- const c=await context(uid,s);
+ const c=await context(uid,s,p.action==='status');
  const old=await load(uid,s),book=parse(old),latest=book.runs[0];
  const q=typeof p.question==='string'?p.question.trim().slice(0,380):'';
  if(p.action==='cancel'||p.action==='review'){
@@ -88,13 +104,28 @@ export async function workforce(uid,p){
   const j=p.run?book.runs.find(x=>x.run===p.run):latest;
   return display((j?'Run '+j.run.slice(0,8)+' is '+j.state+'. ':'No runs yet. ')+c.name+' uses tool-based specialists.',[
    ...available(c).map(t=>t.name+' · '+t.role),...(j?list(j):[]),...book.runs.map(r=>r.run+' · '+r.state+(r.reviewed?' · reviewed':''))],
-   {runs:book.runs.map(r=>r.run),artifact:j||null,control:j&&j===latest?(book.active?'cancel':j.state==='completed'&&!j.reviewed?'review':null):null});
+   {runs:book.runs.map(r=>r.run),artifact:j||null,control:c.role!=='viewer'&&j&&j===latest?(book.active?'cancel':j.state==='completed'&&!j.reviewed?'review':null):null});
  }
+ if(c.ugc&&p.action==='delegate')fail(400,'Use Discovery');
  if(p.action==='delegate'){
   const ready=c.tasks.filter(t=>t.status!=='done'&&!t.after16);
   const target=ready.find(t=>/^(?:research|investigate|find sources on) .{3,110}$/i.test(t.title)&&!/[<>@:/\\]/.test(t.title));
   if(!target)return display('No clearly scoped research task. I can review priorities internally. Ask MARLON to review tasks.',ready.slice(0,5).map(t=>String(t.title).slice(0,150)+' · human review'));
   return workforce(uid,{space:s,action:'preview',question:'Ask SCOUT for public references: '+target.title.replace(/^(research|investigate|find sources on) /i,'')});
+ }
+ if(p.action==='preview'&&c.ugc){
+  const step=p.mission?'scout':q.toLowerCase().match(/\b(marlon|leo|jackie|scout)\b/)?.[1];
+  if(!step||step==='scout'&&!p.mission)fail(400,'Choose MARLON, LEO, JACKIE or use Discovery for SCOUT');
+  const extra=p.mission?missionFor(p.mission):{};
+  if(p.mission&&!connected())fail(503,'Search not connected');
+  if(step==='jackie'){
+   const property=c.ugc.find(r=>r.kind==='property'&&r.id===p.propertyId);
+   const contact=c.ugc.find(r=>r.kind==='contact'&&r.id===p.contactId&&r.propertyId===property?.id);
+   if(!property||!contact||contact.eligibility==='do_not_contact'||![p.offer,p.portfolio].every(v=>typeof v==='string'&&v.trim()&&v.length<=500))fail(400,'Choose an eligible contact, offer and portfolio');
+   Object.assign(extra,{property:property.title,contact:contact.title,offer:p.offer,portfolio:p.portfolio});
+  }
+  const proposal={scope:s,objective:extra.query||q,steps:[step],...extra,revision:hash(c),generation:hash(old||''),expires:Date.now()+900000};
+  return display('Review '+step.toUpperCase()+' · '+c.name,[ugcRoles[step],extra.provider||'Internal only',proposal.objective],{proposal:{...proposal,signature:sign([uid,proposal])}});
  }
  if(p.action==='preview'){
   if(!q||/[\u0000-\u001f]/.test(q))fail(400,'Give a short objective.');
@@ -110,6 +141,7 @@ export async function workforce(uid,p){
  if(previous)return display('Existing run '+previous.run+'.',[previous.state],{run:previous.run,reused:true});
  if(proposal.revision!==hash(c)||proposal.generation!==hash(old||''))fail(409,'Inputs changed. Request a fresh review.');
  if(book.active||latest&&Date.now()-latest.created<15000)fail(429,'One active mission per scope. Wait at least 15 seconds.');
+ if(proposal.mission){if(!connected())fail(503,"Search not connected");await quota(uid,s,false)}
  const job={...proposal,signature,run:randomUUID(),created:Date.now(),state:'queued',results:[],cost:null,attempts:0};
  book.active=true;book.runs=[job,...book.runs.slice(0,7)];
  await save(uid,s,old,book,true);
@@ -120,6 +152,16 @@ async function perform(id,c,j,signal,research){
  const today=new Date().toISOString().slice(0,10),lines=[];
  const text=t=>String(t||'').replace(/\s+/g,' ').slice(0,180);
  const prior=k=>j.results.find(r=>r.id===k);
+ if(c.ugc){
+  if(id==='scout'&&j.mission){
+   const candidates=await scoutSearch(j.mission,signal);
+   return {candidates,lines:candidates.map(x=>x.title+' · '+x.url+' · Unverified')};
+  }
+  if(id==='jackie')return {lines:['Template draft — review','Hello '+j.contact+',','I would like to propose a collaboration with '+j.property+'. '+j.offer,'Portfolio · '+j.portfolio]};
+  if(id==='marlon')return {lines:[...c.tasks.filter(t=>t.status!=='done').map(t=>text(t.title)+' · '+(t.assignee||'Unassigned')),...c.ugc.filter(x=>x.kind==='collaboration'&&!x.nextAction).map(x=>text(x.title)+' · Missing next action')].slice(0,30)};
+  if(id==='leo')return {lines:[...c.tasks.filter(t=>t.status!=='done'&&t.due&&t.due<=today&&c.links.some(l=>l.task_id===t.id&&l.purpose==='follow_up')).map(t=>text(t.title)+' · '+t.due),...c.ugc.filter(x=>x.eligibility==='do_not_contact'||['awaiting_response','contacted'].includes(x.stage)).map(x=>text(x.title)+' · '+(x.stage||x.eligibility))].slice(0,30)};
+  throw Error('Missing input');
+ }
  const leads=c.leads.filter(l=>l.eligibility!=='Do not contact'&&!['Lost','Won'].includes(l.stage)).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
  if(id==='scout'){
   const {sources,failed}=await research(j.topic,signal);
@@ -189,17 +231,18 @@ export async function nextTeam(research=discover){
    if(hash(c)!==job.revision)throw Error('Inputs changed');
    if(await load(uid,s)!==old)return true;
    signal.throwIfAborted();
+   if(id==='scout'&&c.ugc){if(!connected())throw Error('Search not connected');await quota(uid,s,true);signal.throwIfAborted()}
    const start=Date.now(),result=await perform(id,c,job,signal,research);
    signal.throwIfAborted();
    if(hash(await context(uid,s))!==job.revision)throw Error('Inputs changed');
-   job.results.push({id,name:definitions[id][0],version:1,tool:definitions[id][2],at:start,durationMs:Date.now()-start,...result});
+   job.results.push({id,name:definitions[id][0],version:1,tool:c.ugc?ugcRoles[id]:definitions[id][2],at:start,durationMs:Date.now()-start,...result});
    await checkpoint();
   }
   job.state='completed';job.ended=Date.now();book.active=false;await checkpoint();
  }catch(e){
   if(await load(uid,s)!==old)return true;
   book.active=false;job.state='failed';job.ended=Date.now();
-  job.error=['Interrupted','Inputs changed','No usable sources','Missing input','Missing research'].includes(e.message)?e.message:'Step unavailable or access changed';
+  job.error=['Search not connected','provider_unavailable','Daily search limit','Interrupted','Inputs changed','No usable sources','Missing input','Missing research'].includes(e.message)?e.message:'Step unavailable or access changed';
   await save(uid,s,old,book,false,true);
  }finally{controllers.delete(job.run)}
  return true;

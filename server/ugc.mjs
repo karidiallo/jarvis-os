@@ -1,3 +1,4 @@
+import {connected} from './ugc-scout.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {cleanRecord} from './workspaces.mjs';
 
@@ -84,6 +85,7 @@ export async function ugcView(tx,s,q={}){
   check(Number.isInteger(limit)&&limit>0,'limit');
   let items=rows.filter(r=>r.kind===q.kind&&(!q.recordId||r.id===q.recordId)&&(!q.propertyId||q.propertyId===r.property_id)&&(!q.collaborationId||q.collaborationId===r.collaboration_id)).map(decode).filter(r=>{
    if(!q.recordId&&r.archived!==(f.archived===true))return false;
+   if(f.subset==='needed'&&!['needed','draft'].includes(r.data.status)||f.subset==='awaiting'&&!['contacted','awaiting_response'].includes(r.data.stage)||f.subset==='future'&&r.data.start<new Date().toISOString().slice(0,10))return false;
    if(f.search&&!JSON.stringify(r.data).toLowerCase().includes(str(f.search,150,'search').toLowerCase()))return false;
    return ['status','assignee','channel','direction','type','propertyType','priority','due','stage'].every(k=>!f[k]||f[k]===(k==='status'?r.data.status??r.data.stage:r.data[k]));
   });
@@ -103,7 +105,7 @@ export async function ugcView(tx,s,q={}){
   if(r.kind==='collaboration'&&['contacted','awaiting_response'].includes(d.stage))counts.awaiting++;
   if(r.kind==='stay'&&d.status==='confirmed'&&d.start>=today){counts.stays++;upcoming.push({id:r.id,title:d.title,start:d.start})}
  }
- return {type:s.type,readOnly:s.type!=='ugc_travel'||s.role==='viewer',counts,agenda,upcoming:upcoming.sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5),linkedTaskCount:links.length,provider:{search:'not_configured'}};
+ return {type:s.type,readOnly:s.type!=='ugc_travel'||s.role==='viewer',counts,agenda,upcoming:upcoming.sort((a,b)=>a.start.localeCompare(b.start)).slice(0,5),linkedTaskCount:links.length,provider:{search:connected()?'available':'not_configured'}};
 }
 
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -245,6 +247,13 @@ async function mutate(tx,s,uid,p,now){
   if(p.confirmRecent!==true&&active.some(r=>r.kind==='activity'&&r.propertyId===d.propertyId&&['manual_sent','follow_up_sent'].includes(r.data.type)&&Math.abs(Date.parse(r.data.occurredAt)-Date.parse(d.occurredAt))<86400000))fail('Confirm recent message log',409);
  }
  const result=await write(kind,d,correction?null:old);
+ if(kind==='property'){
+  const key=v=>{if(!v)return '';const u=new URL(v);u.hash='';for(const k of [...u.searchParams.keys()])if(/^(utm_|fbclid|gclid)/i.test(k))u.searchParams.delete(k);u.searchParams.sort();return u.href};
+  const normalize=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const match=active.find(x=>x.kind==='property'&&x.id!==result.id&&
+   (d.website&&key(d.website)===key(x.data.website)||normalize(d.country)===normalize(x.data.country)&&normalize(d.locality)===normalize(x.data.locality)&&normalize(d.title).slice(0,12)===normalize(x.data.title).slice(0,12)));
+  if(match)result.warning='Possible duplicate · '+match.data.title;
+ }
  if(log)result.activity=await write('activity',{...log,propertyId:d.propertyId,collaborationId:advance?old.id:d.collaborationId,occurredAt:d.sharedAt??timestamp,timezone:'UTC',direction:advance?'internal':'outbound',channel:'other'});
  return result;
 }
