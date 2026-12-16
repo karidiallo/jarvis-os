@@ -1,5 +1,6 @@
+import {executeCommand} from './command-actions.mjs';
 import {agenda} from './initiative.mjs';
-import {sharedGET} from './workspaces.mjs';
+import {sharedGET,sharedPOST} from './workspaces.mjs';
 import {catalog} from './catalog.mjs';
 
 export const normalize=s=>s.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/^(?:(?:hey|hi|hello|ok|okay) )?jarvis[,!:. ]+/,'').replace(/^please /,'').replace(/\s+/g,' ');
@@ -78,11 +79,27 @@ export async function personal({user,question,snapshot,zone='UTC',client=false,o
  const list=own(state.tasks).filter(t=>t.status!=='done'&&(!overdue||t.due&&t.due<day.day)).sort((a,b)=>String(a.due||'9999').localeCompare(b.due||'9999'));
  return result('tasks','You have '+list.length+(overdue?' overdue':' open')+' personal tasks.'+(list.length?' First, '+String(list[0].title).slice(0,100)+'.':''),list.map(t=>(t.due||'Undated')+' · '+t.title));
 }
-export async function companyQuery(uid,id,question,zone='UTC'){
+export async function companyQuery(uid,id,question,zone='UTC',trace){
  if(!Number.isSafeInteger(id)||id<1)throw Object.assign(Error('Select a workspace'),{status:400});
+ const command=await executeCommand(uid,id,question,zone,trace);if(command)return command;
  const company=await sharedGET(uid,'/api/spaces/'+id);
  const {space,members,records,revenue}=company,{profile,leads,jobs,sources}=revenue;
  const q=normalize(question).replace(/^(?:ask|have) (?:leo|scout|jackie|marlon) (?:to )?/,'');
+ if(space.type==='ugc_travel'){
+  const path='/api/spaces/'+id+'/ugc';
+  const info=await sharedGET(uid,path);
+  if(info.type!=='ugc_travel')return result('overview','Workspace changed');
+  if(capability(q))return result('capabilities','JARVIS can read this workspace and execute explicit internal commands for tasks, properties, follow-ups, outreach logs and proposal preparation. External sending is not connected.', ['Dodaj zadanie [nazwa] jutro','Ukończ zadanie [nazwa]','Dodaj willę [nazwa] w [kraj]','Ustaw lokalizację [nazwa] na [miejsce]','Zaplanuj follow-up dla [nazwa] jutro','Zapisz że wysłałam email do [nazwa]: [treść]','Dodaj moodboard dla [nazwa]']);
+  if(/^(overview|workspace overview)$/.test(q))return result('overview',space.name,Object.entries(info.counts).map(([k,v])=>k+' · '+v));
+  if(/^(tasks?|task list|open tasks)$/.test(q))return result('tasks',space.name,records.filter(r=>r.kind==='task'&&r.status!=='done').map(t=>t.title+' · '+(t.due||'')));
+  if(/^follow[ -]?ups?$/.test(q))return result('tasks','Follow-ups',info.agenda.filter(t=>t.purpose==='follow_up').map(t=>t.title+' · '+(t.due||'')));
+  const kind=/^proposals?( needed)?$/.test(q)?'proposal':/^collaboration(s| status)?$/.test(q)?'collaboration':/^properties( summary)?$/.test(q)?'property':null;
+  if(kind){
+   const {items}=await sharedPOST(uid,'/api/spaces/ugc/query',{id,kind,filter:kind==='proposal'?{subset:'needed'}:{}});
+   return result('overview',space.name,items.filter(r=>kind!=='proposal'||['needed','draft'].includes(r.data.status)).map(r=>r.data.title+' · '+(r.data.stage||r.data.status)));
+  }
+  return result('overview','Overview, tasks, follow-ups, proposals needed, collaboration status, properties summary. For SCOUT open Discovery and select country, destination and property type. Ask what I can do for command examples.');
+ }
  const name=space.name;
  if(capability(q))return abilities(q,{company});
  let today;try{today=new Intl.DateTimeFormat('sv-SE',{timeZone:zone}).format(new Date());}catch{today=new Date().toISOString().slice(0,10);}

@@ -1,3 +1,5 @@
+import {ugcAction,ugcView} from './ugc.mjs';
+import {configuration,sharedType,setType} from './workspace-types.mjs';
 /* Canonical server-side business spaces. Private snapshots are never copied. */
 import {executive} from './executive.mjs';
 import {jobViews,jobAction,wake} from './jobs.mjs';
@@ -24,12 +26,12 @@ export async function space(tx,id,uid){
   const member=await tx.prepare('SELECT role FROM members WHERE space_id=? AND user_id=?').get(id,uid);
   const role=row.owner_id===uid?'owner':member?.role;
   if(!['owner',...validRoles].includes(role))fail(403,'Workspace access denied');
-  return {...row,role};
+  return {...row,role,...await configuration(tx,id)};
 }
-function publicSpace(s){return {id:Number(s.id),name:s.name,role:s.role};}
+function publicSpace(s){return {id:Number(s.id),name:s.name,role:s.role,type:s.type??"business",typeVersion:Number(s.typeVersion??s.type_version??0)};}
 function record(r){return {id:r.id,kind:r.kind,projectId:r.project_id||'',version:Number(r.version),created:Number(r.created),updated:Number(r.updated),...JSON.parse(r.data)};}
 async function members(tx,s){return (await tx.prepare('SELECT users.username,users.name,users.id,members.role FROM users JOIN members ON users.id=members.user_id WHERE members.space_id=? ORDER BY users.username').all(s.id)).map(u=>({username:u.username,name:u.name,role:u.id===s.owner_id?'owner':u.role}));}
-async function cleanRecord(tx,s,kind,p,editing){
+export async function cleanRecord(tx,s,kind,p,editing){
   if(!p||typeof p!=='object'||Array.isArray(p))fail(400,'Invalid record');
   const title=string(p.title,150,true),details=string(p.details,kind==='document'?12000:4000);
   let projectId=p.projectId?recordId(p.projectId):null;
@@ -83,14 +85,21 @@ async function cleanRecord(tx,s,kind,p,editing){
   return {data:JSON.stringify(data),projectId};
 }
 export async function sharedGET(uid,path){
+  const ugc=path.match(/^\/api\/spaces\/(\d+)\/ugc(?:\/(property|contact|collaboration|activity|proposal|deliverable|stay))?$/);
+  if(ugc)return transaction(async tx=>ugcView(tx,await space(tx,sid(Number(ugc[1])),uid),{kind:ugc[2]}));
   if(path==='/api/spaces'){
-    const rows=await db.prepare('SELECT spaces.id,spaces.name,spaces.owner_id,members.role FROM spaces LEFT JOIN members ON members.space_id=spaces.id AND members.user_id=? WHERE spaces.owner_id=? OR members.user_id=? ORDER BY spaces.id').all(uid,uid,uid);
+    const rows=await db.prepare('SELECT spaces.id,spaces.name,spaces.owner_id,members.role,workspace_config.type,workspace_config.version AS type_version FROM spaces LEFT JOIN workspace_config ON workspace_config.space_id=spaces.id LEFT JOIN members ON members.space_id=spaces.id AND members.user_id=? WHERE spaces.owner_id=? OR members.user_id=? ORDER BY spaces.id').all(uid,uid,uid);
     return rows.map(s=>publicSpace({...s,role:s.owner_id===uid?'owner':s.role}));
   }
   const match=path.match(/^\/api\/spaces\/(\d+)$/);if(!match)fail(404,'Not found');
-  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:{...revenueView(rows),linksEnabled:true,jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
+  return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);const taskLinks=await tx.prepare('SELECT l.task_id,l.record_id,l.purpose,u.kind,u.data FROM ugc_task_links l JOIN ugc_records u ON u.space_id=l.space_id AND u.id=l.record_id WHERE l.space_id=?').all(s.id);
+    return {space:publicSpace(s),taskLinks:taskLinks.map(l=>({taskId:l.task_id,recordId:l.record_id,purpose:l.purpose,kind:l.kind,label:JSON.parse(l.data).title||l.kind})),revenue:{...revenueView(rows),linksEnabled:true,jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
+  if(path==='/api/spaces/ugc'||path==='/api/spaces/ugc/query')return transaction(async tx=>{
+    const s=await space(tx,sid(p.id),uid);
+    return path.endsWith('/query')?ugcView(tx,s,p):ugcAction(tx,s,uid,p);
+  });
   if(path==='/api/spaces/revenue'&&['enqueue','cancelRun'].includes(p.action)){
     const result=await transaction(async tx=>{
       const s=await space(tx,sid(p.id),uid);
@@ -121,10 +130,12 @@ export async function sharedPOST(uid,path,p){
     const owned=await tx.prepare('SELECT COUNT(*) AS count FROM spaces WHERE owner_id=?').get(uid);if(Number(owned.count)>=100)fail(409,'Workspace limit reached');
     const row=await tx.prepare('INSERT INTO spaces(name,owner_id) VALUES(?,?) RETURNING id').get(name,uid);
     await tx.prepare("INSERT INTO members(space_id,user_id,role) VALUES(?,?,'admin')").run(row.id,uid);
-    return {id:Number(row.id)};
+    if(sharedType(p.type)==='ugc_travel')return setType(tx,{id:row.id,role:'owner',typeVersion:0},uid,{type:p.type,typeVersion:0});
+    return {id:Number(row.id),type:'business',typeVersion:0};
   });
   return transaction(async tx=>{
     const s=await space(tx,sid(p.id),uid),role=s.role;
+    if(path==='/api/spaces/type')return setType(tx,s,uid,p);
     if(path==='/api/spaces/rename'){if(!['owner','admin'].includes(role))fail(403,'Only Owner or Admin can rename a space');await tx.prepare('UPDATE spaces SET name=? WHERE id=?').run(string(p.name,80,true),s.id);return {ok:true};}
     if(path==='/api/spaces/member'||path==='/api/spaces/member/remove'){
       if(!['owner','admin'].includes(role))fail(403,'Membership management requires Owner or Admin');

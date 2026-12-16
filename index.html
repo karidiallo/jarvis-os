@@ -501,8 +501,32 @@ html body.shared-desktop5 #sharedSpace186.rc5-space-panel .crm30-column .sp186-e
 @container(max-width:420px){.s32-lead{grid-template-columns:minmax(0,1fr) 78px;gap:8px}.s32-gauge{width:76px}.s32-gauge strong{font-size:20px}.s32-gauge small{font-size:7px}.s32-capital{grid-template-columns:1fr}.s32-domains{grid-template-columns:1fr}}
 @media(max-width:700px){html body.shared-desktop5 #sharedInfo5{max-width:min(260px,65vw)}.s32-pipeline-top{grid-template-columns:1fr;gap:6px}.s32-pipeline-actions{justify-content:stretch}.s32-pipeline-actions>details{width:100%}html body.shared-desktop5 #sharedSpace186.rc5-space-panel .crm30-board{grid-auto-columns:minmax(190px,78%);min-height:240px}html body.shared-desktop5 #sharedSpace186.rc5-space-panel .crm30-column{min-height:220px}}
 @media(prefers-reduced-motion:reduce){.s32 *,.s32-business-actions *{transition:none!important;animation:none!important}}
-</style></head><body class="entry-locked001"><section id="entry001" class="entry-checking6" aria-labelledby="entryTitle001"><div id="entryCube6" aria-hidden="true"></div><main class="entry-center001"><div class="entry-panel001 glass"><div class="entry-mark001" aria-hidden="true"><svg viewBox="0 0 56 56" width="56" height="56" fill="none"><path d="M28 4 49 16v24L28 52 7 40V16L28 4ZM7 16l21 12 21-12M28 28v24M28 4v24M7 40l21-12 21 12" stroke="currentColor" stroke-width=".8"/><circle cx="28" cy="28" r="2" fill="currentColor"/></svg></div><h1 id="entryTitle001">Log in</h1><form id="entryForm001"><label>Username<input name="username" autocomplete="username" placeholder="Username" required maxlength="40" disabled></label><label>Password<input type="password" name="password" autocomplete="current-password" placeholder="Password" required maxlength="256" disabled></label><button class="primary" type="submit" disabled>Log in</button></form><p id="entryStatus001" role="status" aria-live="polite"></p></div></main></section><script type="application/x-sargulis-source">window.jarvisBoot143={progress:0,done:false}</script><div id="boot113" role="status" aria-label="Loading JARVIS OS"><div class="bootBrand119">JARVIS OS<small>[ALPHA BUILD &quot;SARGULIS&quot; / 1.13.18]</small></div><div class="bootTrack113" role="progressbar" aria-label="Startup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div><header><div class="brand">JARVIS<small>PERSONAL OPERATING SYSTEM / 09.3</small></div><div id="worldHeader" class="worldheader"><button id="worldToggle" class="glass" aria-pressed="false">◎ World</button><button id="worldHeadline" title="Open world headlines">World news · Load feed</button></div><div class="searchbox"><input id="search" placeholder="⌕  Search tasks, modules, signals..." autocomplete="off" aria-label="Global search"><div id="results" class="searchresults glass" hidden></div></div><div class="headeractions"><small class="desktop">● JARVIS</small><button id="intelBtn" class="glass">◎ Intelligence</button><button id="agentBtn" class="glass" title="Voice assistant">◉ Agent</button><button id="themeBtn" class="glass" title="Toggle light or dark mode">◐</button><button id="appearanceBtn" class="glass" title="Appearance">Appearance</button><button id="settingsBtn" class="glass" aria-label="Settings">⚙</button></div></header><main class="stage" id="stage"><div class="field" id="field"><canvas id="cube" aria-label="Interactive cube. Drag to rotate."></canvas><div class="fieldnote"><button id="attention185" type="button" class="attention185" aria-label="Open attention center" hidden></button><h2>Spatial desktop</h2></div><canvas id="earth" aria-label="Interactive Earth. Drag to rotate."></canvas><div class="pins" id="pins"></div><div id="worldCard" class="glass" hidden></div><div class="fieldtools glass"><button data-orbit="out">−</button><button data-orbit="in">+</button><button data-orbit="reset" aria-label="Reset view">↺</button></div></div><section class="widget glass" id="widget" hidden><div class="widgethead" id="widgethead"><div><small id="modulelabel"></small><h1 id="moduletitle"></h1></div><div class="widgettools"><button data-size="small" title="Compact">−</button><button data-size="large" title="Expand">＋</button><button data-size="reset" title="Reset widget size">↺</button><button id="closeWidget" title="Close">×</button></div></div><div class="widgetbody" id="widgetbody"></div></section><div id="windowLayer"></div></main><aside id="intel" class="intel glass" hidden><div class="row" style="justify-content:space-between"><small>INTELLIGENCE / SOURCES</small><button id="closeIntel">×</button></div><h2>Intel feed</h2><p>Personal briefing and source-linked headlines.</p><div class="row" style="margin:12px 0"><button id="refreshNews" class="primary">↻ Refresh headlines</button><small id="newsStatus">NOT LOADED</small></div><div id="liveNews"></div><div class="tabs" id="intelTabs"></div><input id="intelSearch" placeholder="Search sources..." style="width:100%"><div id="intelFeed"></div></aside><div class="dock glass" id="dock"></div><div class="ticker"><b>◉ SIGNALS</b><span id="tickerText"></span></div><div class="briefing glass" id="briefing" hidden></div><div class="overlay" id="overlay" hidden><div class="dialog glass" id="dialog"></div></div><div id="toast" class="toast glass" hidden></div><script type="application/x-sargulis-source">
-(()=>{'use strict';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),id=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),names=['Today','Tasks','Calendar','Tracker','Insights','Reading'],workspaces=['Personal','Career & Finance'];const defaults={tasks:[],statuses:[{id:'todo',name:'To do',color:'#a0a0a0'},{id:'doing',name:'In progress',color:'#e4bc83'},{id:'done',name:'Completed',color:'#80c9a1'}],priorities:[{id:'p1',name:'Urgent',color:'#ed8888'},{id:'p2',name:'High',color:'#e5b478'},{id:'p3',name:'Normal',color:'#a4a4a4'},{id:'p4',name:'Low',color:'#777777'}],events:[],sessions:[],books:[],timer:null,interests:[]};const repositoryS=window.Sargulis.repository((()=>{try{return window.JarvisPreviewStorage}catch(e){return {getItem(){throw e},setItem(){throw e}}}})());let state=structuredClone(defaults);const storedS=repositoryS.load();if(storedS)state={...state,...storedS};state.seededV05=true;let storageOK=true,scopeDepthS=0;function save(){if(scopeDepthS){console.warn('Skipped a save during a scoped render');return;}try{repositoryS.save(state);storageOK=true}catch(e){storageOK=false;console.error(e);const el=$('toast');if(el){el.textContent='Storage error: '+e.message+' — export backup before reloading.';el.hidden=false;clearTimeout(toast.t)}}updateTicker()}let active=null,view='List',filter='All',wsFilter='All',editId=null;const perf=window.JarvisPerformance;let reduced=!perf.config.motion;document.addEventListener('jarvis-performance-change',()=>{reduced=!perf.config.motion;resize();earthDirty=true;});function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,2300)}const btn=(a,t,c='')=>`<button data-action="${a}" class="${c}">${t}</button>`,opt=(arr,current)=>arr.map(x=>`<option value="${esc(x.id??x)}" ${String(x.id??x)===String(current)?'selected':''}>${esc(x.name??x)}</option>`).join(''),localDate=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},complete=t=>t.status==='done',elapsed=()=>state.timer?state.timer.acc+(state.timer.start?Math.max(0,(Date.now()-state.timer.start)/1000):0):0,clock=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':'),total=()=>state.sessions.reduce((a,b)=>a+b.sec,0)+elapsed();
+</style></head><body class="entry-locked001"><section id="entry001" class="entry-checking6" aria-labelledby="entryTitle001"><div id="entryCube6" aria-hidden="true"></div><div class="rc41-boot-brand">ATTERAX<small>JARVIS OS</small><span role="status">Session checking</span></div><main class="entry-center001"><div class="entry-panel001 glass"><div class="entry-mark001" aria-hidden="true"><svg viewBox="0 0 56 56" width="56" height="56" fill="none"><path d="M28 4 49 16v24L28 52 7 40V16L28 4ZM7 16l21 12 21-12M28 28v24M28 4v24M7 40l21-12 21 12" stroke="currentColor" stroke-width=".8"/><circle cx="28" cy="28" r="2" fill="currentColor"/></svg></div><h1 id="entryTitle001">Log in</h1><form id="entryForm001"><label>Username<input name="username" autocomplete="username" placeholder="Username" required maxlength="40" disabled></label><label>Password<input type="password" name="password" autocomplete="current-password" placeholder="Password" required maxlength="256" disabled></label><button class="primary" type="submit" disabled>Log in</button></form><p id="entryStatus001" role="status" aria-live="polite"></p></div></main></section><script type="application/x-sargulis-source">window.jarvisBoot143={progress:0,done:false}</script><div id="boot113" role="status" aria-label="Loading JARVIS OS"><div class="bootBrand119">ATTERAX<small>JARVIS OS / RC41</small></div><div class="bootTrack113" role="progressbar" aria-label="Startup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div></div><header><div class="brand">JARVIS<small>PERSONAL OPERATING SYSTEM / 09.3</small></div><div id="worldHeader" class="worldheader"><button id="worldToggle" class="glass" aria-pressed="false">◎ World</button><button id="worldHeadline" title="Open world headlines">World news · Load feed</button></div><div class="searchbox"><input id="search" placeholder="⌕  Search tasks, modules, signals..." autocomplete="off" aria-label="Global search"><div id="results" class="searchresults glass" hidden></div></div><div class="headeractions"><small class="desktop">● JARVIS</small><button id="intelBtn" class="glass">◎ Intelligence</button><button id="agentBtn" class="glass" title="Voice assistant">◉ Agent</button><button id="themeBtn" class="glass" title="Toggle light or dark mode">◐</button><button id="appearanceBtn" class="glass" title="Appearance">Appearance</button><button id="settingsBtn" class="glass" aria-label="Settings">⚙</button></div></header><main class="stage" id="stage"><div class="field" id="field"><canvas id="cube" aria-label="Interactive cube. Drag to rotate."></canvas><div class="fieldnote"><button id="attention185" type="button" class="attention185" aria-label="Open attention center" hidden></button><h2>Spatial desktop</h2></div><canvas id="earth" aria-label="Interactive Earth. Drag to rotate."></canvas><div class="pins" id="pins"></div><div id="worldCard" class="glass" hidden></div><div class="fieldtools glass"><button data-orbit="out">−</button><button data-orbit="in">+</button><button data-orbit="reset" aria-label="Reset view">↺</button></div></div><section class="widget glass" id="widget" hidden><div class="widgethead" id="widgethead"><div><small id="modulelabel"></small><h1 id="moduletitle"></h1></div><div class="widgettools"><button data-size="small" title="Compact">−</button><button data-size="large" title="Expand">＋</button><button data-size="reset" title="Reset widget size">↺</button><button id="closeWidget" title="Close">×</button></div></div><div class="widgetbody" id="widgetbody"></div></section><section id="rc41NextActions" hidden></section><div id="windowLayer"></div></main><aside id="intel" class="intel glass" hidden><div class="row" style="justify-content:space-between"><small>INTELLIGENCE / SOURCES</small><button id="closeIntel">×</button></div><h2>Intel feed</h2><p>Personal briefing and source-linked headlines.</p><div class="row" style="margin:12px 0"><button id="refreshNews" class="primary">↻ Refresh headlines</button><small id="newsStatus">NOT LOADED</small></div><div id="liveNews"></div><div class="tabs" id="intelTabs"></div><input id="intelSearch" placeholder="Search sources..." style="width:100%"><div id="intelFeed"></div></aside><div class="dock glass" id="dock"></div><div class="ticker"><b>◉ SIGNALS</b><span id="tickerText"></span></div><div class="briefing glass" id="briefing" hidden></div><div class="overlay" id="overlay" hidden><div class="dialog glass" id="dialog"></div></div><div id="toast" class="toast glass" hidden></div><script type="application/x-sargulis-source">(()=>{
+ const freeze=o=>{if(o&&typeof o==='object'){Object.values(o).forEach(freeze);Object.freeze(o)}return o};
+ const types=freeze({
+ personal:{label:'Personal',groups:{}},
+ business:{label:'Business',groups:{
+ Executive:[['overview','Company overview','Performance, priorities and next actions'],['revenue','Company profile & briefing','Business profile, offer and management review','profile']],
+ Sales:[['revenue','CRM & leads','Opportunities, contacts and pipeline','pipeline'],['revenue','Lead research & missions','Source evidence and research runs','research'],['revenue','Follow-ups & sales drafts','Review drafts and prepare next actions','campaigns']],
+ Marketing:[['revenue','Campaign preparation','Campaign briefs and review-ready copy','campaigns'],['revenue','Market research','Reviewed sources and research evidence','research'],['revenue','Brand & positioning','Company offer, target market and brand','profile']],
+ Operations:[['project','Projects','Shared project management'],['task','Tasks & handoffs','Assign and track delivery'],['document','Documents','Shared business records'],['maps','Mindmaps','Workspace knowledge'],['revenue','Connections & inbox','Integration status and manual reply triage','connections']],
+ Finance:[['finance','Income, expenses & receipts','Recorded transactions and linked revenue']],
+ People:[['members','Team & permissions','Workspace members and access']]
+ }},
+ ugc_travel:{label:'UGC Travel',groups:{
+ Discover:[['ugc_discovery','Discovery','Review public sources'],['ugc_properties','Properties','Locations and contacts']],
+ Connect:[['ugc_outreach','Outreach','Manual activity history'],['ugc_collaborations','Collaborations','Stages and terms']],
+ Create:[['ugc_proposals','Proposals & Moodboards','Briefs and revisions'],['ugc_content','Content Studio','Deliverables']],
+ Travel:[['ugc_travel','Travel Planner','Stays and deadlines']],
+ Execute:[['task','Tasks','Shared tasks'],['document','Resources','Documents'],['maps','Mindmaps','Workspace knowledge']],
+ Team:[['ugc_team','AI Workforce','Public property discovery (review required)'],['members','Members','Workspace settings']]
+ }}});
+ const get=t=>Object.hasOwn(types,t)?types[t]:types.business,groups=t=>get(t).groups;
+ const modules=t=>Object.freeze([...new Set([...Object.values(groups(t)).flat().map(x=>x[0]),...(t==='ugc_travel'?['overview']:[])])]);
+ window.JarvisWorkspaceRegistry6=freeze({get,groups,modules,isAllowed:(t,m)=>modules(t).includes(m),label:t=>get(t).label});
+})();
+</script><script type="application/x-sargulis-source">
+(()=>{'use strict';const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),id=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2),names=['Today','Tasks','Calendar','Tracker','Insights','Reading'],workspaces=['Personal','Career & Finance'];const defaults={tasks:[],statuses:[{id:'todo',name:'To do',color:'#a0a0a0'},{id:'doing',name:'In progress',color:'#e4bc83'},{id:'done',name:'Completed',color:'#80c9a1'}],priorities:[{id:'p1',name:'Urgent',color:'#ed8888'},{id:'p2',name:'High',color:'#e5b478'},{id:'p3',name:'Normal',color:'#a4a4a4'},{id:'p4',name:'Low',color:'#777777'}],events:[],sessions:[],books:[],timer:null,interests:[]};const repositoryS=window.Sargulis.repository((()=>{try{return window.JarvisPreviewStorage}catch(e){return {getItem(){throw e},setItem(){throw e}}}})());let state=structuredClone(defaults);const storedS=repositoryS.load();if(storedS)state={...state,...storedS};state.seededV05=true;let storageOK=true,scopeDepthS=0;function save(){if(scopeDepthS){console.warn('Skipped a save during a scoped render');return;}try{repositoryS.save(state);queueMicrotask(()=>window.refreshActions41?.());storageOK=true}catch(e){storageOK=false;console.error(e);const el=$('toast');if(el){el.textContent='Storage error: '+e.message+' — export backup before reloading.';el.hidden=false;clearTimeout(toast.t)}}updateTicker()}let active=null,view='List',filter='All',wsFilter='All',editId=null;const perf=window.JarvisPerformance;let reduced=!perf.config.motion;document.addEventListener('jarvis-performance-change',()=>{reduced=!perf.config.motion;resize();earthDirty=true;});function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,2300)}const btn=(a,t,c='')=>`<button data-action="${a}" class="${c}">${t}</button>`,opt=(arr,current)=>arr.map(x=>`<option value="${esc(x.id??x)}" ${String(x.id??x)===String(current)?'selected':''}>${esc(x.name??x)}</option>`).join(''),localDate=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},complete=t=>t.status==='done',elapsed=()=>state.timer?state.timer.acc+(state.timer.start?Math.max(0,(Date.now()-state.timer.start)/1000):0):0,clock=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s%60)].map(x=>String(x).padStart(2,'0')).join(':'),total=()=>state.sessions.reduce((a,b)=>a+b.sec,0)+elapsed();
 var groupBeacon101=null;var tether101=new Map();const canvas=$('cube'),ctx=canvas.getContext('2d');let W=1,H=1,R=100,yaw=window.JarvisGateway6?.orientation?.yaw??-.48,pitch=window.JarvisGateway6?.orientation?.pitch??.35,zoom=1,drag=null,orientation=null,goalYaw=yaw,goalPitch=pitch,goalZoom=zoom,vYaw=0,vPitch=0,inputYaw=0,inputPitch=0,releaseAt=0,lastFrame=0,lastMove=0;const {verts,edges,fibers}=window.JarvisCubeGeometry6;const positions=[[-1,1,1],[1,1,1],[1,-1,1],[-1,-1,1],[0,0,-1],[-1,0,0]];const mobile=matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1024px)');function resize(){if(canvas.voiceFrame)return;const f=$('field'),b={width:f.clientWidth,height:mobile.matches&&canvas.clientHeight?canvas.clientHeight:f.clientHeight};if(b.width<2||b.height<2)return;W=b.width;H=b.height;let d=Math.min(devicePixelRatio||1,perf.config.dpr,mobile.matches?1.5:2);if(canvas.width!==Math.round(W*d)||canvas.height!==Math.round(H*d)){canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);}ctx.setTransform(d,0,0,d,0,0);R=Math.min(W*.25,H*(mobile.matches?.24:.27))*(state.appearance?.cube||100)/100}canvas.restoreField=resize;new ResizeObserver(resize).observe($('field'));resize();function project(p){let[x,y,z]=p,a=x*Math.cos(yaw)+z*Math.sin(yaw),c=-x*Math.sin(yaw)+z*Math.cos(yaw),b=y*Math.cos(pitch)-c*Math.sin(pitch),d=y*Math.sin(pitch)+c*Math.cos(pitch),s=6/(6-d);return[W/2+a*R*zoom*s,H*.48-b*R*zoom*s,d]}function ep(e,u){let[a,b]=edges[e].map(i=>verts[i]);return a.map((v,i)=>v*(1-u)+b[i]*u)}$('pins').innerHTML=names.map((n,i)=>`<button class="pin" data-module="${n}" aria-label="Open ${n}"><i></i><span>${n.toUpperCase()}</span></button>`).join('');const pins=[...$('pins').children];function draw(ms){requestAnimationFrame(draw);if(canvas.voiceFrame){
  if(perf.allow("cube",ms,Math.min(30,perf.config.fps))){
    canvas.voiceFrame(ms,ctx,perf,mobile,yaw,pitch);
@@ -518,14 +542,14 @@ function release(e){if(!touches.has(e.pointerId))return;touches.delete(e.pointer
 canvas.addEventListener('wheel',e=>{if(spaceMode93||worldMode||!e.deltaY)return;e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);goalZoom=Math.max(.55,Math.min(1.7,goalZoom*Math.exp(-dy*.001)))},{passive:false});document.querySelector('.fieldtools').onclick=e=>{if(worldMode)return;let a=e.target.closest('[data-orbit]')?.dataset.orbit;if(!a)return;if(a==='left')goalYaw-=.25;if(a==='right')goalYaw+=.25;if(a==='up')goalPitch-=.25;if(a==='down')goalPitch+=.25;if(a==='in')goalZoom=Math.min(1.7,goalZoom+.12);if(a==='out')goalZoom=Math.max(.55,goalZoom-.12);if(a==='reset'){goalYaw=yaw+Math.atan2(Math.sin(-.48-yaw),Math.cos(-.48-yaw));goalPitch=pitch+Math.atan2(Math.sin(.35-pitch),Math.cos(.35-pitch));goalZoom=1;vYaw=vPitch=inputYaw=inputPitch=0}};
 const windows=new Map();let topZ=6;const template=$('widget');template.hidden=true;let renderingWindow=null;
 function layout(){ $('stage').classList.toggle('has-widget',windows.size>0);$('stage').style.setProperty('--window-count',windows.size);let loose=[...windows.values()].filter(w=>!w.classList.contains('scopeHidden105')&&w.dataset.pinned!=='true'&&w.dataset.adjusted!=='true');if(!mobile.matches){let height=$('stage').clientHeight;loose.forEach((w,i)=>{w.style.left='12px';w.style.width='calc(50% - 24px)';w.style.top=(12+i*Math.max(70,Math.floor((height-24)/loose.length)))+'px';w.style.height=Math.max(180,Math.floor((height-24)/loose.length)-8)+'px'})}dock() }
-function saveLayout(){state.windows=[...windows].filter(([n,w])=>w.dataset.pinned==='true').map(([n,w])=>({name:n,style:w.getAttribute('style')||'',pinned:true}));save()}
+function saveLayout(){if(document.body.classList.contains("shared-desktop5"))return;state.windows=[...windows].filter(([n,w])=>w.dataset.pinned==='true').map(([n,w])=>({name:n,style:w.getAttribute('style')||'',pinned:true}));save()}
 function front(w){w.style.zIndex=++topZ;active=w.dataset.name;dock()}
 function navigate(n){if(!names.includes(n))return;let w=windows.get(n);if(!w){w=document.createElement('section');w.className='widget glass floating';w.dataset.name=n;w.innerHTML=`<div class="widgethead"><div><small>JARVIS / MODULE 0${names.indexOf(n)+1}</small><h1>${n}</h1></div><div class="widgettools"><button data-window="pin" title="Pin and lock position">◇</button><button data-window="close" title="Close">×</button></div></div><div class="widgetbody"></div>`;let i=windows.size;w.style.top=(12+i*32)+'px';w.style.left=(12+i*22)+'px';$('windowLayer').append(w);windows.set(n,w);bindWindow(w);if(!reduced)w.animate([{opacity:0,transform:'translateY(12px) scale(.96)'},{opacity:1,transform:'none'}],{duration:420,easing:'cubic-bezier(.16,1,.3,1)'})}front(w);layout();render();if(mobile.matches){requestAnimationFrame(()=>w.scrollIntoView({block:'start',behavior:reduced?'instant':'smooth'}))}}
-function closeWindow(n){const w=windows.get(n);if(!w)return;windows.delete(n);active=[...windows.keys()].at(-1)||null;w.inert=true;w.style.pointerEvents='none';if(reduced){w.remove();layout()}else{w.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px) scale(.97)'}],{duration:280,easing:'ease-in',fill:'forwards'}).finished.then(()=>{w.remove();layout()}).catch(()=>{w.remove();layout()})}saveLayout()}
+function closeWindow(n,preserveLayout=false){const w=windows.get(n);if(!w)return;windows.delete(n);active=[...windows.keys()].at(-1)||null;w.inert=true;w.style.pointerEvents='none';if(reduced){w.remove();layout()}else{w.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(14px) scale(.97)'}],{duration:280,easing:'ease-in',fill:'forwards'}).finished.then(()=>{w.remove();layout()}).catch(()=>{w.remove();layout()})}if(!preserveLayout)saveLayout()}
 function closeWidget(){if(active)closeWindow(active)}
 function bindWindow(w){let head=w.querySelector('.widgethead'),move=null;w.addEventListener('pointerdown',()=>front(w));head.addEventListener('pointerdown',e=>{if(mobile.matches||w.dataset.pinned==='true'||e.target.closest('button'))return;move={x:e.clientX,y:e.clientY,l:w.offsetLeft,t:w.offsetTop};head.setPointerCapture(e.pointerId)});head.addEventListener('pointermove',e=>{if(!move)return;let st=$('stage');w.dataset.adjusted='true';w.style.left=Math.max(0,Math.min(st.clientWidth-w.offsetWidth,move.l+e.clientX-move.x))+'px';w.style.top=Math.max(-st.getBoundingClientRect().top,Math.min(window.innerHeight-st.getBoundingClientRect().top-w.offsetHeight,move.t+e.clientY-move.y))+'px'});head.addEventListener('pointerup',()=>{move=null;saveLayout()});head.addEventListener('pointercancel',()=>move=null);w.addEventListener('click',e=>{let a=e.target.closest('[data-window]')?.dataset.window;if(!a)return;if(a==='close'){closeWindow(w.dataset.name);return}if(a==='pin'){w.dataset.pinned=String(w.dataset.pinned!=='true');e.target.textContent=w.dataset.pinned==='true'?'◆':'◇';e.target.setAttribute('aria-pressed',w.dataset.pinned);saveLayout();return}if(mobile.matches){w.classList.toggle('mobile-compact',a==='small');w.classList.toggle('mobile-expanded',a==='large')}else{w.dataset.adjusted='true';let d=a==='large'?90:-90;w.style.width=Math.max(280,Math.min($('stage').clientWidth*.5-12,w.offsetWidth+d))+'px';w.style.height=Math.max(240,Math.min($('stage').clientHeight-12,w.offsetHeight+d*.65))+'px'}saveLayout()});w.addEventListener('pointerup',saveLayout)}
 function dock(){$('dock').innerHTML=names.slice(0,2).map(n=>`<button data-module="${n}" class="${windows.has(n)?'on':''}">${n}</button>`).join('')+'<button class="play" id="playBrief" title="Play daily roundup">▶</button>'+names.slice(2).map(n=>`<button data-module="${n}" class="${windows.has(n)?'on':''}">${n}</button>`).join('')+'<button id="dockIntel" title="Intelligence">◎</button>'}document.addEventListener('click',e=>{const b=e.target.closest('[data-module]');if(b){if(b.closest('#dock'))moduleMenu(b.dataset.module);else if(b.closest('#pins'))openFromBeacon101(b.dataset.module,b);else navigate(b.dataset.module)}if(e.target.closest('#playBrief'))startBrief();if(e.target.closest('#dockIntel'))toggleIntel()});
-function taskRows(items){return items.map(t=>`<div class="task"><input type="checkbox" aria-label="Complete task" data-check="${t.id}" ${complete(t)?'checked':''}><div class="tasktext"><strong data-action="edit:${t.id}" style="${complete(t)?'text-decoration:line-through;color:#999':''}">${esc(t.title)}</strong><small>${esc(t.ws)}${t.due?' · '+esc(t.due):''}${t.projectId?' · '+esc(window.Sargulis.linkOptions(state,t.ws,'projectId').find(p=>p.id===t.projectId)?.title||'Project linked'):''}</small></div><select aria-label="Status" data-status="${t.id}">${opt(state.statuses,t.status)}</select><select aria-label="Priority" data-priority="${t.id}">${opt(state.priorities,t.priority)}</select><div class="taskactions112">${btn('focus:'+t.id,'▷','primary')}${btn('edit:'+t.id,'⋯')}</div></div>`).join('')||'<div class="empty">No tasks here. Add a task to get started.</div>'}function metrics(){return '<div class="metrics">'+[['OPEN',state.tasks.filter(t=>!complete(t)).length],['COMPLETED',state.tasks.filter(complete).length],['TRACKED',clock(total())],['SCHEDULED',state.events.length]].map(([k,v])=>`<div class="metric"><small>${k}</small><b>${v}</b></div>`).join('')+'</div>'}function render(){dock();let previous=active;for(const [n,w] of windows){active=n;renderingWindow=w;renderOne();}active=previous;renderingWindow=null;}function renderOne(){if(!active)return;$('modulelabel').textContent='JARVIS / MODULE 0'+(names.indexOf(active)+1);$('moduletitle').textContent=active;let html='';if(active==='Tasks'){let items=state.tasks.filter(t=>(!folderFilter||t.folder===folderFilter)&&(wsFilter==='All'||t.ws===wsFilter)&&(filter==='All'||(filter==='Open'?!complete(t):complete(t))));html=`${folderFilter?`<button data-clear-folder>Folder: ${esc(folderFilter)} ×</button>`:''}<div class="row">${btn('new','＋ New task','primary')}${btn('tags','Manage tags')}<select id="wsFilter" aria-label="Workspace filter">${opt(['All',...workspaces.filter(w=>!allCompanies106().includes(w))],wsFilter)}</select></div><div class="tabs">${['List','Board'].map(v=>btn('view:'+v,v,view===v?'on':'')).join('')}${['All','Open','Completed'].map(v=>btn('filter:'+v,v,filter===v?'on':'')).join('')}</div>`+(view==='List'?taskRows(items):'<div class="board">'+state.statuses.map(s=>`<div class="column" data-column="${s.id}"><span class="tag"><i class="dot" style="--color:${s.color}"></i>${esc(s.name)}</span>${items.filter(t=>t.status===s.id).map(t=>`<div class="card" draggable="true" data-task="${t.id}" data-action="edit:${t.id}">${esc(t.title)}<small>${esc(t.ws)}</small></div>`).join('')}${btn('newstatus:'+s.id,'＋ Add')}</div>`).join('')+'</div>')}
+function taskRows(items){return items.map(t=>`<div class="task"><input type="checkbox" aria-label="Complete task" data-check="${t.id}" ${complete(t)?'checked':''}><div class="tasktext"><strong data-action="edit:${t.id}" style="${complete(t)?'text-decoration:line-through;color:#999':''}">${esc(t.title)}</strong><small>${esc(t.ws)}${t.due?' · '+esc(t.due):''}${t.projectId?' · '+esc(window.Sargulis.linkOptions(state,t.ws,'projectId').find(p=>p.id===t.projectId)?.title||'Project linked'):''}</small></div><select aria-label="Status" data-status="${t.id}">${opt(state.statuses,t.status)}</select><select aria-label="Priority" data-priority="${t.id}">${opt(state.priorities,t.priority)}</select><div class="taskactions112">${btn('focus:'+t.id,'▷','primary')}${btn('edit:'+t.id,'⋯')}</div></div>`).join('')||'<div class="empty">No tasks here. Add a task to get started.</div>'}function metrics(){return '<div class="metrics">'+[['OPEN',state.tasks.filter(t=>!complete(t)).length],['COMPLETED',state.tasks.filter(complete).length],['TRACKED',clock(total())],['SCHEDULED',state.events.length]].map(([k,v])=>`<div class="metric"><small>${k}</small><b>${v}</b></div>`).join('')+'</div>'}function render(){window.refreshActions41?.();dock();let previous=active;for(const [n,w] of windows){active=n;renderingWindow=w;renderOne();}active=previous;renderingWindow=null;}function renderOne(){if(!active)return;$('modulelabel').textContent='JARVIS / MODULE 0'+(names.indexOf(active)+1);$('moduletitle').textContent=active;let html='';if(active==='Tasks'){let items=state.tasks.filter(t=>(!folderFilter||t.folder===folderFilter)&&(wsFilter==='All'||t.ws===wsFilter)&&(filter==='All'||(filter==='Open'?!complete(t):complete(t))));html=`${folderFilter?`<button data-clear-folder>Folder: ${esc(folderFilter)} ×</button>`:''}<div class="row">${btn('new','＋ New task','primary')}${btn('tags','Manage tags')}<select id="wsFilter" aria-label="Workspace filter">${opt(['All',...workspaces.filter(w=>!allCompanies106().includes(w))],wsFilter)}</select></div><div class="tabs">${['List','Board'].map(v=>btn('view:'+v,v,view===v?'on':'')).join('')}${['All','Open','Completed'].map(v=>btn('filter:'+v,v,filter===v?'on':'')).join('')}</div>`+(view==='List'?taskRows(items):'<div class="board">'+state.statuses.map(s=>`<div class="column" data-column="${s.id}"><span class="tag"><i class="dot" style="--color:${s.color}"></i>${esc(s.name)}</span>${items.filter(t=>t.status===s.id).map(t=>`<div class="card" draggable="true" data-task="${t.id}" data-action="edit:${t.id}">${esc(t.title)}<small>${esc(t.ws)}</small></div>`).join('')}${btn('newstatus:'+s.id,'＋ Add')}</div>`).join('')+'</div>')}
 if(active==='Today')html=metrics()+`<div class="row" style="justify-content:space-between"><h2>Today's priorities</h2>${btn('new','＋ Task')}</div>`+taskRows(state.tasks.filter(t=>!complete(t)&&(t.due===localDate()||t.priority==='p1')).slice(0,6))+'<h2 style="margin-top:24px">Agenda</h2>'+eventRows(state.events.filter(e=>e.date===localDate()));if(active==='Calendar')html=calendar10();if(active==='Tracker')html=`<small>FOCUS SESSION</small><div class="timer" id="clock">${clock(elapsed())}</div><h2>${esc(state.timer?.title||'Ready to focus')}</h2><p>${esc(state.timer?.ws||'Choose a task or start a free session.')}</p><div class="tabs">${btn('timer',state.timer?.start?'Ⅱ Pause':state.timer?'▷ Resume':'▷ Start','primary')}${btn('stop','■ Stop & log')}</div><h2>Session history</h2>`+state.sessions.slice().reverse().map(s=>`<div class="line"><span>${esc(s.title)}<br><small>${esc(s.ws)}</small></span><b>${clock(s.sec)}</b></div>`).join('');if(active==='Insights')html=metrics()+'<h2>Time allocation</h2>'+workspaces.map(w=>{let sec=state.sessions.filter(s=>s.ws===w).reduce((a,s)=>a+s.sec,0)+(state.timer?.ws===w?elapsed():0);return`<div class="line"><span>${esc(w)}</span><b>${clock(sec)}</b></div><div class="bar"><div style="width:${total()?sec/total()*100:0}%"></div></div>`}).join('');if(active==='Reading')html=readingHTML();renderingWindow.querySelector('.widgetbody').innerHTML=html;if(active==='Reading')initBookView(renderingWindow)}function eventRows(events){return events.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(e=>`<div class="line"><div><small>${esc(e.date)} · ${esc(e.time)} · ${esc(e.type)}</small><div>${esc(e.title)}</div></div>${btn('editevent:'+e.id,'Edit')}${btn('delevent:'+e.id,'×')}</div>`).join('')||'<div class="empty">No scheduled events.</div>'}
 function dialog(title,body){$("dialog").classList.remove("record-editor","side-menu","businessEditor114");$('dialog').innerHTML=`<div class="row" style="justify-content:space-between"><h2>${title}</h2><button data-close>×</button></div>${body}`;$('overlay').hidden=false}function recordEditor(t={},event=false,status='todo'){editId=t.id||null;const field=(label,html)=>`<div class="record-field"><label>${label}</label>${html}</div>`, input=(name,value='',type='text',extra='')=>`<input name="${name}" type="${type}" value="${esc(value)}" ${extra}>`, select=(name,items,value)=>`<select name="${name}">${opt(items,value)}</select>`;dialog(event?'Event / reminder':t.id?'Edit task':'New task',`<form id="${event?'eventForm':'taskForm'}" class="record-form"><div class="record-main"><small>WORKSPACE / ${event?'CALENDAR':'TASKS'} / RECORD</small>${input('title',t.title||'','text','required placeholder="Untitled" class="record-title"')}<div class="record-properties">${field('Workspace',select('ws',workspaces,t.ws||'Personal'))}${field('Folder',input('folder',t.folder||'','text','list="folder-options" placeholder="Choose or create folder"'))}<datalist id="folder-options">${[...new Set([...state.tasks,...state.events].map(x=>x.folder).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>${field('Status',select('status',state.statuses,t.status||status))}${field('Priority',select('priority',state.priorities,t.priority||'p3'))}${field('Assignee',input('assignee',t.assignee||''))}${event?field('Type',select('type',['Meeting','Reminder','Focus block','Personal'],t.type||'Meeting'))+field('Date',input('date',t.date||localDate(),'date','required'))+field('Time',input('time',t.time||'09:00','time','required'))+field('End time',input('endTime',t.endTime||'','time')):field('Start date',input('startDate',t.startDate||'','date'))+field('Due date',input('due',t.due||'','date'))+field('Estimate (min)',input('estimate',t.estimate??30,'number','min="0"'))}${field('Tags',input('tags',t.tags||'','text','placeholder="Comma-separated tags"'))}</div><label>Description</label><textarea name="description" rows="5" placeholder="Add details…">${esc(t.description||'')}</textarea><label>Subtasks / checklist</label><textarea name="subtasks" rows="3" placeholder="One item per line">${esc(t.subtasks||'')}</textarea></div><div class="record-notes"><h3>Notes & documents</h3><label>Notes</label><textarea name="notes" rows="7" placeholder="Add working notes…">${esc(t.notes||'')}</textarea><label>Document text / links</label><textarea name="docs" rows="7" placeholder="Paste document content or links…">${esc(t.docs||'')}</textarea><input type="hidden" name="recordId" value="${esc(t.id||'')}"><small>Manage status and priority options in Tasks → Manage tags.</small><button class="primary" type="submit">Save ${event?'event':'task'}</button></div></form>`);$('dialog').classList.add('record-editor');}function taskDialog(t=null,status='todo'){recordEditor(t||{},false,status)}
 function tagDialog(){dialog('Customize statuses & priorities', ['statuses','priorities'].map(k=>`<h3 style="margin-top:20px">${k==='statuses'?'Statuses':'Priorities'}</h3>`+state[k].map(t=>`<div class="row" style="margin-top:8px"><input data-tagname="${k}:${t.id}" value="${esc(t.name)}" aria-label="Tag name"><input type="color" data-tagcolor="${k}:${t.id}" value="${t.color}" aria-label="Tag color">${['todo','done','p3'].includes(t.id)?'<small>CORE</small>':btn('deltag:'+k+':'+t.id,'×')}</div>`).join('')+`<div class="row" style="margin-top:9px"><input id="new-${k}" placeholder="New ${k==='statuses'?'status':'priority'}"><input type="color" id="color-${k}" value="#aaaaaa">${btn('addtag:'+k,'＋')}</div>`).join('')+'<p style="margin-top:18px">Changes save automatically. Deleting a tag reassigns affected tasks to the default.</p>')}
@@ -1824,7 +1848,7 @@ function dailyData4(){
  if(!o.migratedDailyChecks185){for(const x of state.dailyChecks185||[]){if(typeof x.title==='string'&&x.title.trim())o.habits.push({id:id(),title:x.title,days:x.doneDate?{[x.doneDate]:true}:{}});}o.migratedDailyChecks185=true;}
  return o;
 }
-function taskRecurring5(t){return ['everyday','weekly'].includes(t.repeat5);}
+window.rc41Recurring={taskRecurring5,taskDue5};function taskRecurring5(t){return ['everyday','weekly'].includes(t.repeat5);}
 function taskDue5(t,date){return taskRecurring5(t)&&(!t.repeatStart5||t.repeatStart5<=date)&&(t.repeat5==='everyday'||String(t.weekdays5||'').split(',').includes(String(new Date(date+'T12:00:00').getDay())));}
 function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.end)&&
  (x.schedule16!=='weekdays'||![0,6].includes(new Date(date+'T12:00:00').getDay()));}
@@ -2340,28 +2364,68 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
 })();
 // RC5: shared business spatial navigation, independent of legacy private company state.
 (function(){
- let shared=null,priorPins=[];
- const departments262={
- Executive:[['overview','Company overview','Performance, priorities and next actions'],['revenue','Company profile & briefing','Business profile, offer and management review','profile']],
- Sales:[['revenue','CRM & leads','Opportunities, contacts and pipeline','pipeline'],['revenue','Lead research & missions','Source evidence and research runs','research'],['revenue','Follow-ups & sales drafts','Review drafts and prepare next actions','campaigns']],
- Marketing:[['revenue','Campaign preparation','Campaign briefs and review-ready copy','campaigns'],['revenue','Market research','Reviewed sources and research evidence','research'],['revenue','Brand & positioning','Company offer, target market and brand','profile']],
- Operations:[['project','Projects','Shared project management'],['task','Tasks & handoffs','Assign and track delivery'],['document','Documents','Shared business records'],['maps','Mindmaps','Workspace knowledge'],['revenue','Connections & inbox','Integration status and manual reply triage','connections']],
- Finance:[['finance','Income, expenses & receipts','Recorded transactions and linked revenue']],
- People:[['members','Team & permissions','Workspace members and access']]
- };
- const spPins=Object.keys(departments262).map((label,i)=>{let b=addPin95(label,verts[i]);delete b.dataset.module;b.dataset.company103='shared';b.dataset.sharedPin5=label;b.hidden=true;b.setAttribute('aria-label','Browse '+label);b.onclick=e=>{e.stopPropagation();openCategorySheet(label)};return b});
+ let shared=null,priorPins=[],savedLayout41=[];
+ let departments262=JarvisWorkspaceRegistry6.groups('business');
+ const spPins=Object.keys(departments262).map((label,i)=>{let b=addPin95(label,verts[i]);delete b.dataset.module;b.dataset.company103='shared';b.dataset.sharedPin5=label;b.hidden=true;b.setAttribute('aria-label','Browse '+label);b.onclick=e=>{e.stopPropagation();openCategorySheet(b.dataset.sharedPin5)};return b});
  const info=document.createElement('div');info.id='sharedInfo5';info.hidden=true;document.querySelector('.fieldnote').append(info);
  const oldSheet195=renderSheet;renderSheet=function(){if(!shared)return oldSheet195();const q=$('sheetSearch').value.trim().toLowerCase();sheet.querySelector('.sheet-head h2').textContent=sheetGroup||'Business departments';$('sheetSearch').placeholder='Search CRM, campaigns, finance…';$('sheetResults').innerHTML=Object.entries(departments262).filter(([g])=>!sheetGroup||g===sheetGroup||q).map(([g,items])=>{const rows=items.filter(([,n,d])=>(g+' '+n+' '+d).toLowerCase().includes(q));return rows.length?'<small>'+esc(g)+'</small>'+rows.map(([k,n,d,v])=>'<button class="sheet-item biz262-item" data-shared-dock5="'+k+'" '+(v?'data-revenue-view262="'+v+'"':'')+'><span><strong>'+esc(n)+'</strong><small>'+esc(d)+'</small></span><span aria-hidden="true">↗</span></button>').join(''):''}).join('')+'<button class="sheet-item" data-space-switch5>Switch workspace <span>↗</span></button>';};
- const previousDock=dock;dock=function(){previousDock();if(!shared)return;const bar=$('dock');const groups=[...bar.querySelectorAll('[data-bottom-group]')];Object.keys(departments262).forEach((g,i)=>{const b=groups[i];if(!b)return;b.removeAttribute('data-bottom-group');b.classList.remove('on');b.textContent=g;b.dataset.sharedGroup195=g;});
+ const previousDock=dock;dock=function(){previousDock();if(!shared)return;const bar=$('dock');const groups=[...bar.querySelectorAll('[data-bottom-group]')];Object.keys(departments262).forEach((g,i)=>{const b=groups[i];if(!b)return;b.removeAttribute('data-bottom-group');b.classList.remove('on');b.textContent=g;b.dataset.sharedGroup195=g;
+ b.setAttribute('aria-label','Browse '+g);b.setAttribute('aria-haspopup','true');
+ if(shared.type==='ugc_travel'&&window.JarvisSharedSpaces){
+  const icon=window.JarvisSharedSpaces.hqIcon(['layers','leads','mark','building','tasks','settings'][i]);
+  b.insertAdjacentHTML('afterbegin',icon);
+  b.setAttribute('aria-pressed',String(sheetGroup===g));
+ }});
  const cat=bar.querySelector('#categoryDock');if(cat)cat.title='Business departments';
- const brief=bar.querySelector('#playBrief');if(brief){brief.removeAttribute('id');brief.textContent='◈';brief.dataset.sharedDock5='overview';brief.title='Company briefing';brief.setAttribute('aria-label','Company briefing');}
+ const brief=bar.querySelector('#playBrief');if(brief){brief.removeAttribute('id');brief.textContent='◈';brief.dataset.sharedDock5='overview';brief.title=shared.type==='ugc_travel'?'Workspace overview':'Company briefing';brief.setAttribute('aria-label',brief.title);}
  const strip=bar.querySelector('.min111');if(strip)strip.remove();
  };
  const priorPriority=drawPrioritySignal;drawPrioritySignal=function(ms){if(!shared)return priorPriority(ms);call93.hidden=true;};
  const priorTicker=updateTicker;updateTicker=function(){if(!shared)return priorTicker();$('tickerText').textContent=shared.name+' · '+shared.role;};
- function enter(space){if(!space)return;if(shared?.id!==space.id){window.JarvisPlan28?.clear();window.JarvisSharedSpaces?.reset28();window.JarvisAssistantUI?.closeVoice?.();} if(!shared){if(spaceMode93)closeSpace93();if(business103)switch103(false);closeCategorySheet();priorPins=pins.map(b=>b.hidden);for(const b of pins)b.hidden=!spPins.includes(b);document.body.classList.add('shared-desktop5');}shared=space;for(const b of pins)b.hidden=!spPins.includes(b);$('stage').classList.remove('beacon-focus101');$('stage').classList.add('center93');info.hidden=false;info.innerHTML=`<div class="s32-business-title"><small>BUSINESS / ACTIVE WORKSPACE</small><h2>${esc(space.name)}</h2><span>${esc(space.role)} · Team access</span></div><div class="sharedQuick195 s32-business-actions"><button data-shared-dock5="overview"><span>01</span><div><strong>Executive</strong><small>Priorities & company briefing</small></div><i>↗</i></button><button data-shared-dock5="revenue" data-revenue-view262="pipeline"><span>02</span><div><strong>Sales & CRM</strong><small>Pipeline & opportunities</small></div><i>↗</i></button><button data-shared-group195="Marketing"><span>03</span><div><strong>Marketing</strong><small>Research & campaigns</small></div><i>↗</i></button><button data-shared-dock5="task"><span>04</span><div><strong>Operations</strong><small>Tasks & handoffs</small></div><i>↗</i></button><button data-shared-dock5="finance"><span>05</span><div><strong>Finance</strong><small>Receipts & expenses</small></div><i>↗</i></button></div><button class="s32-switch" data-space-switch5>Switch workspace ↗</button>`;mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='business')));dock();updateTicker();resize();}
- function leave(){if(!shared)return;window.JarvisAssistantUI?.closeVoice?.();closeCategorySheet();shared=null;document.body.classList.remove('shared-desktop5');info.hidden=true;info.replaceChildren();pins.forEach((b,i)=>b.hidden=spPins.includes(b)||priorPins[i]===true);mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='personal')));dock();updateTicker();resize();}
- window.JarvisBusinessDesktop5={enter,leave,active:()=>!!shared,space:()=>shared?.id||null};
+ function enter(space){if(!space)return;if(shared?.id!==space.id){window.JarvisPlan28?.clear();window.JarvisSharedSpaces?.reset28();window.JarvisAssistantUI?.closeVoice?.();} if(!shared){if(spaceMode93)closeSpace93();if(business103)switch103(false);closeCategorySheet();savedLayout41=[...(state.windows||[])];priorPins=pins.map(b=>b.hidden);for(const b of pins)b.hidden=!spPins.includes(b);document.body.classList.add('shared-desktop5');}for(const key of [...windows.keys()])closeWindow(key,true);
+ shared=space;paint();departments262=JarvisWorkspaceRegistry6.groups(space.type);
+ spPins.forEach((b,i)=>{const label=Object.keys(departments262)[i];b.dataset.sharedPin5=label;b.querySelector('span').textContent=label.toUpperCase();b.setAttribute('aria-label','Browse '+label)});
+ document.body.classList.toggle('rc41-desktop',space.type==='ugc_travel');
+ for(const b of pins)b.hidden=!spPins.includes(b);$('stage').classList.remove('beacon-focus101');$('stage').classList.add('center93');info.hidden=false;info.innerHTML=space.type==="ugc_travel"?`<div class="s32-business-title"><small>UGC TRAVEL</small><h2>${esc(space.name)}</h2><button data-shared-dock5="overview">Overview</button></div><div class="sharedQuick195 s32-business-actions">${[["ugc_properties","Properties"],["ugc_log","Log outreach"],["ugc_proposals","Proposals"],["task","Tasks"]].map(([k,v])=>`<button data-shared-dock5="${k}"><strong>${v}</strong></button>`).join("")}</div><button class="s32-switch" data-space-switch5>Switch workspace ↗</button>`:`<div class="s32-business-title"><small>BUSINESS / ACTIVE WORKSPACE</small><h2>${esc(space.name)}</h2><span>${esc(space.role)} · Team access</span></div><div class="sharedQuick195 s32-business-actions"><button data-shared-dock5="overview"><span>01</span><div><strong>Executive</strong><small>Priorities & company briefing</small></div><i>↗</i></button><button data-shared-dock5="revenue" data-revenue-view262="pipeline"><span>02</span><div><strong>Sales & CRM</strong><small>Pipeline & opportunities</small></div><i>↗</i></button><button data-shared-group195="Marketing"><span>03</span><div><strong>Marketing</strong><small>Research & campaigns</small></div><i>↗</i></button><button data-shared-dock5="task"><span>04</span><div><strong>Operations</strong><small>Tasks & handoffs</small></div><i>↗</i></button><button data-shared-dock5="finance"><span>05</span><div><strong>Finance</strong><small>Receipts & expenses</small></div><i>↗</i></button></div><button class="s32-switch" data-space-switch5>Switch workspace ↗</button>`;mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='business')));dock();updateTicker();resize();}
+ function leave(){if(!shared)return;window.JarvisAssistantUI?.closeVoice?.();closeCategorySheet();shared=null;background=null;paint();document.body.classList.remove('shared-desktop5','rc41-desktop');info.hidden=true;info.replaceChildren();pins.forEach((b,i)=>b.hidden=spPins.includes(b)||priorPins[i]===true);mode103.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode103==='personal')));dock();updateTicker();resize();
+ for(const item of savedLayout41){
+  navigate(item.name);const w=windows.get(item.name);
+  if(w){w.setAttribute('style',item.style);w.dataset.adjusted='true';w.dataset.pinned='true';w.querySelector('[data-window="pin"]').textContent='◆'}
+ }
+ state.windows=savedLayout41;savedLayout41=[];save();
+ }
+ let background=null;
+ const panel=$('rc41NextActions');
+ function publishBackground(data){background=data;paint()}
+ function paint(){
+  panel.replaceChildren();
+  panel.hidden=shared?background?.space.id!==shared.id:business103;
+  if(panel.hidden)return;
+  const day=localDate(),rc=window.rc41Recurring;
+  const items=(shared?background.records.filter(t=>t.kind==='task'):state.tasks.filter(personal105)).filter(t=>!complete(t)).map(t=>{
+   if(shared||!rc?.taskRecurring5(t))return t;
+   if(rc.taskDue5(t,day)&&!t.repeatDone5?.[day])return {...t,due:day,repeatToday:true};
+  }).filter(Boolean);
+  const rank=t=>t.due&&t.due<day?0:['urgent','high'].includes(t.priority)?1:t.due===day?2:t.due?3:4;
+  items.sort((a,b)=>rank(a)-rank(b)||(a.due||'').localeCompare(b.due||'')||a.title.localeCompare(b.title));
+  const add=(parent,tag,label)=>{const n=document.createElement(tag);parent.append(n);n.textContent=label;return n};
+  const wrap=add(panel,'details','');wrap.open=innerWidth>720;
+  add(wrap,'summary','Next Actions');
+  const viewer=shared?.role==='viewer';
+  if(!viewer)add(wrap,'button','New task').onclick=()=>shared?JarvisSharedSpaces.newTask():action('new');
+  add(wrap,'button','View all').onclick=()=>shared?JarvisSharedSpaces.module('task'):navigate('Tasks');
+  if(!items.length)add(wrap,'p','No open tasks');
+  for(const t of items.slice(0,innerWidth<=720?3:5)){
+   const row=add(wrap,'div',''),box=add(row,'input','');box.type='checkbox';box.disabled=viewer;box.setAttribute('aria-label','Complete '+t.title);
+   if(shared)box.onchange=async e=>{e.stopPropagation();box.disabled=true;try{await JarvisSharedSpaces.completeTask(t)}catch(err){box.checked=false;box.disabled=false;if(box.isConnected)add(row,'small',err.message)}};
+   else if(t.repeatToday){box.dataset.repeat5=t.id;box.dataset.date=day}
+   else box.dataset.check=t.id;
+   add(row,'button',t.title).onclick=()=>shared?JarvisSharedSpaces.openTask(t.id):action('edit:'+t.id);
+   add(row,'small',[t.due,t.assignee].filter(Boolean).join(' · '));
+  }
+ }
+ window.refreshActions41=paint;paint();
+ window.JarvisBusinessDesktop5={publishBackground,enter,leave,active:()=>!!shared,space:()=>shared?.id||null};
  window.JarvisTimer27=async op=>{
    const session=window.JarvisSession;
    if(!session?.assistantEnabled||!session.bridge27||!['status','start','stop'].includes(op))throw Error('Tracker unavailable');
@@ -3570,6 +3634,15 @@ function teamPanel29(out,result,space,valid){
     if(valid()&&area.isConnected)draw(next);
    }catch(e){if(valid())report.textContent=e.message}
   }));
+  if(r.artifact?.mission&&r.artifact.state==='completed'&&valid()&&document.querySelector('#ugc41-module')){
+   const m=r.artifact.mission;
+   for(const hit of r.artifact.results.flatMap(x=>x.candidates||[])){
+    const line=document.createElement('p');line.textContent=hit.title+' · '+new URL(hit.url).hostname+' · '+hit.url+' · Unverified';area.append(line);
+    if(!document.querySelector('#ugc41-module')?.dataset.readonly)area.append(button('Add to properties',()=>{
+     if(valid()&&area.isConnected)JarvisUGC41.openNew('property',{title:hit.title.slice(0,150),country:m.country,locality:m.destination,propertyType:m.propertyType,sources:[{url:hit.url,title:hit.title,method:'search_result',status:'unverified',checkedAt:new Date(hit.at).toISOString()}]});
+    }));
+   }
+  }
   if(r.proposal)control('Approve and queue',{action:'start',proposal:r.proposal});
   if(r.control)control(r.control==='cancel'?'Cancel run':'Mark reviewed',{action:r.control,run:r.artifact.run});
   control('Refresh team status',{action:'status'});
@@ -3817,6 +3890,351 @@ if(sessions.length){current=sessions[0];projectFilter=projects.some(p=>p.id===cu
 // Original SARGULIS wire geometry, exposed by the app. Independent canvas per view.
 let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;last=ms;for(const c of [root.querySelector('canvas')]){if(!c.clientWidth||!c.clientHeight||c.closest('[hidden]'))continue;window.JarvisDrawAssistantCube?.(c,ms,c.closest('#personalVoice184')?voiceState:'READY')}}requestAnimationFrame(frame);
 })();
+</script><script type="application/x-sargulis-source">(()=>{
+const fields={
+ property:'title propertyType country region locality address website instagram description tags fitReason status priority assignee notes sources',
+ contact:'propertyId title role businessEmail businessPhone instagram preferredChannel eligibility sourceUrl checkedAt notes',
+ collaboration:'propertyId contactId title type stage plannedStart plannedEnd confirmedStart confirmedEnd proposedNights amountMinor currency termsStatus terms deliverablesSummary assignee nextAction due priority',
+ activity:'propertyId collaborationId contactId direction channel type occurredAt timezone body evidenceUrl nextAction nextActionDue assignee correctedActivityId historical reason',
+ proposal:'propertyId collaborationId title kind status templateVersion previousProposalId brief creativeDirection deliverables referenceLinks documentUrl due assignee sharedAt',
+ deliverable:'propertyId collaborationId title format quantity platform brief shotList due assignee status outputUrl',
+ stay:'propertyId collaborationId title start end status logistics assignee notes'
+};
+const stages='discovered qualified ready_to_contact contacted awaiting_response interested proposal_preparation proposal_sent negotiation confirmed stay_scheduled production delivered completed on_hold declined no_response cancelled'.split(' ');
+const channel='instagram email whatsapp phone other';
+const choices={
+ propertyType:'villa hotel resort guesthouse other',priority:'normal low high urgent',preferredChannel:channel,channel,
+ eligibility:'unknown eligible do_not_contact',currency:'PLN EUR USD GBP LKR IDR THB',termsStatus:'unknown offered agreed',
+ direction:'internal inbound outbound',kind:'moodboard proposal media_kit content_plan',format:'reel story photo_set raw_footage other',
+ property:'discovered researching qualified not_fit',proposal:'needed draft review approved shared accepted declined superseded',
+ stay:'proposed confirmed cancelled',deliverable:'planned in_production review delivered approved',
+ collaboration:'hosted_stay paid hybrid other',activity:'draft manual_sent reply follow_up_sent note call status_change proposal_shared correction',
+ stage:stages.join(' ')
+};
+
+const views={ugc_properties:'property',ugc_collaborations:'collaboration',ugc_outreach:'activity',ugc_proposals:'proposal',ugc_content:'deliverable',ugc_travel:'stay'};
+let ctx,root,controller,generation=0;
+function resize41(){if(root)root.style.setProperty('--viewport41',(window.visualViewport?.height||innerHeight)+'px')}
+function unmount(){window.visualViewport?.removeEventListener('resize',resize41);controller?.abort();generation++;ctx=null;root=null}
+function el(tag,parent,text){
+ const n=document.createElement(tag);if(text!=null)n.textContent=text;parent.append(n);return n;
+}
+function button(parent,label,fn){
+ const b=el('button',parent,label);b.type='button';b.onclick=()=>run(fn);return b;
+}
+async function run(fn){
+ const token=generation,c=ctx;
+ try{const pending=fn(),started=generation;try{await pending}catch(e){throw Object.assign(e,{viewGeneration:e.viewGeneration??started})}}catch(e){
+  if((e.viewGeneration??token)!==generation||c!==ctx||!ctx?.isCurrent()||e.name==='AbortError')return;
+  root.querySelectorAll('p').forEach(n=>{if(n.textContent==='Loading…')n.remove()});
+  const alert=el('div',root,e.message);alert.setAttribute('role','alert');
+  if(e.status===409){
+   button(alert,'Copy draft',()=>navigator.clipboard.writeText(JSON.stringify(root.querySelector('form')?.draft41?.()??{})));
+   button(alert,'Reload',refresh);
+  }
+  if(e.status!==409)button(alert,'Retry',refresh);
+  alert.scrollIntoView({block:'nearest'});
+ }
+}
+function begin(title){
+ controller?.abort();controller=new AbortController();generation++;root.replaceChildren();delete root.dataset.listKind;
+ const h=el('div',root);h.className='ugc41-toolbar';el('h2',h,title);
+ if(ctx.space.type!=='ugc_travel')for(const k of Object.keys(fields))button(h,k,()=>list(k));
+ return h;
+}
+async function api(path,p){
+ const token=generation,c=ctx;
+ let r;try{r=await c.api('/api/spaces/'+path,p,controller.signal)}catch(e){throw Object.assign(e,{viewGeneration:token})}
+ if(token!==generation||!c.isCurrent())throw Object.assign(Error('Workspace changed'),{viewGeneration:token});
+ return r;
+}
+const query=(kind,params={})=>api('ugc/query',{id:ctx.space.id,kind,...params});
+const readOnly=()=>ctx.space.type!=='ugc_travel'||ctx.space.role==='viewer';
+async function all(kind,params={}){
+ let cursor,out=[];do{const r=await query(kind,{...params,limit:100,cursor});out.push(...r.items);cursor=r.nextCursor}while(cursor);return out;
+}
+const title=r=>r.data.title||[r.data.occurredAt,r.data.channel,r.data.type,r.data.body?.slice(0,100)].join(' · ');
+function row(parent,r){
+ const n=el('article',parent),d=r.data;
+ button(n,title(r),()=>openRecord(r.kind,r.id));
+ el('small',n,[r.lastActivity,r.nextDue,r.propertyLabel,d.propertyType,d.country,d.region,d.locality,d.type,d.stage||d.status,d.assignee,d.nextAction,d.due,d.start,d.end,r.kind==='activity'?r.actorName:''].filter(Boolean).join(' · '));
+}
+async function overview(){
+ begin('Workspace overview');
+ const loading=el('p',root,'Loading…'),r=await api(ctx.space.id+'/ugc');loading.remove();
+ const nav=el('nav',root);
+ button(nav,'Follow-ups due · '+r.counts.followups,due);
+ button(nav,'Proposals needed · '+r.counts.proposals,()=>list('proposal',{subset:'needed'}));
+ button(nav,'Awaiting reply · '+r.counts.awaiting,()=>list('collaboration',{subset:'awaiting'}));
+ button(nav,'Confirmed stays · '+r.counts.stays,()=>list('stay',{status:'confirmed',subset:'future'}));
+ el('h3',root,'Due next');for(const t of r.agenda.slice(0,5))button(root,t.title+' '+(t.due||''),()=>ctx.onTask(t.id));
+ el('h3',root,'Upcoming stays');for(const t of r.upcoming)button(root,t.start+' '+t.title,()=>openRecord('stay',t.id));
+}
+async function due(){
+ button(begin('Follow-ups due'),'All',()=>list('activity'));
+ const r=await api(ctx.space.id+'/ugc');
+ for(const t of r.agenda)if(t.purpose==='follow_up'&&t.due&&t.due<=new Date().toISOString().slice(0,10))button(root,t.due+' '+t.title,()=>ctx.onTask(t.id));
+}
+async function csv(params){
+ const rows=await all('activity',params);
+ const columns=['id','createdBy',...fields.activity.split(' ')];
+ const quote=v=>'"'+String(v??'').replace(/[\x00-\x1f\x7f]/g,' ').replace(/^(\s*[=+@-])/,"'$1").replaceAll('"','""')+'"';
+ const file=new Blob([[columns,...rows.map(r=>columns.map(k=>r[k]??r.data[k]))].map(line=>line.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=el('a',root);a.download='activities.csv';a.href=URL.createObjectURL(file);a.click();URL.revokeObjectURL(a.href);a.remove();
+}
+function control(f,k,options,v='',type='text'){
+ const l=el('label',f,k.replace(/[A-Z]/g,m=>' '+m.toLowerCase()));
+ const n=el(options?'select':type==='textarea'?'textarea':'input',l);
+ if(options)for(const option of [['','—'],...options]){
+  const [id,name]=Array.isArray(option)?option:[option,option];el('option',n,name).value=id;
+ }
+ else if(type!=='textarea')n.type=type;
+ n.name=k;n.value=v??'';return n;
+}
+const opts=(kind,k)=>choices[k==='status'||k==='type'?kind:k]?.split(' ');
+const board={Discovery:stages.slice(0,3),Contacted:stages.slice(3,5),Proposal:stages.slice(5,8),Negotiation:['negotiation'],Confirmed:stages.slice(9,11),Delivery:stages.slice(11,14),Closed:stages.slice(14)};
+async function list(kind,filter={},cursor=null,where={}){
+ const h=begin(kind);
+ root.dataset.listKind=kind;
+ if(!readOnly())button(h,'New '+kind,()=>openNew(kind,where));
+ const params={filter,cursor,...where};
+ if(kind==='activity'){
+  button(h,'All',()=>list(kind));button(h,'Follow-ups due',due);button(h,'Awaiting reply',()=>list('collaboration',{subset:'awaiting'}));
+  button(h,'Export CSV',()=>csv(params));
+ }
+ const f=el('form',root);f.className='filters41';
+ const keys={property:['propertyType','status','priority','assignee'],activity:['channel','direction','type','assignee'],collaboration:['stage','assignee'],proposal:['status','assignee'],deliverable:['due','assignee'],stay:['status']};
+ for(const k of ['search',...keys[kind]||[]])control(f,k,opts(kind,k),filter[k]);
+ if(kind==='activity')control(f,'propertyId',(await all('property')).map(r=>[r.id,title(r)]),where.propertyId);
+ el('button',f,'Filter');button(f,filter.archived?'Active':'Archived',()=>list(kind,{...filter,archived:!filter.archived},null,where));
+ f.onsubmit=e=>{e.preventDefault();const {propertyId,...values}=Object.fromEntries(new FormData(f));run(()=>list(kind,{...filter,...values},null,{...where,...(kind==='activity'?{propertyId}: {})}))};
+ const loading=el('p',root,'Loading…');
+ let r,ordered;
+ if(kind==='activity'||kind==='stay'){
+  ordered=await all(kind,{filter,...where});
+  ordered.sort(kind==='activity'?(a,b)=>Date.parse(b.data.occurredAt)-Date.parse(a.data.occurredAt):(a,b)=>a.data.start.localeCompare(b.data.start));
+  const offset=cursor||0;
+  r={items:ordered.slice(offset,offset+50),total:ordered.length,nextCursor:ordered.length>offset+50?offset+50:null};
+ }else r=await query(kind,params);
+ loading.remove();
+ if(!r.total)el('p',root,kind==='property'&&!readOnly()?'Add your first property':'No matching records');
+ if(kind==='stay'){
+  const deadlines=(await Promise.all(['proposal','deliverable','collaboration'].map(k=>all(k)))).flat().filter(x=>x.data.due).sort((a,b)=>a.data.due.localeCompare(b.data.due));
+  r.items.sort((a,b)=>a.data.start.localeCompare(b.data.start));
+  const calendarItems=ordered;
+  const month=control(root,'month',null,new Date().toISOString().slice(0,7),'month'),grid=el('div',root);grid.className='month41';
+  (month.onchange=()=>{
+   grid.replaceChildren();if(!month.value)return;
+   for(let i=1;i<=31;i++){
+    const date=month.value+'-'+String(i).padStart(2,'0');
+    if(new Date(date).getUTCDate()!==i)break;
+    const day=el('div',grid,i);day.dataset.date=date;if(i===1)day.style.gridColumnStart=1+(new Date(date).getUTCDay()+6)%7;
+    for(const x of deadlines)if(x.data.due===date)button(day,title(x),()=>openRecord(x.kind,x.id));
+    for(const x of calendarItems)if(x.data.start<=date&&date<=x.data.end)button(day,x.data.status+' '+title(x),()=>openRecord(kind,x.id));
+   }
+  })();
+  el("h3",root,"Deadlines");for(const x of deadlines)row(root,x);el("h3",root,"Stays");
+ }
+ if(['collaboration','proposal'].includes(kind)){
+  const columns=el('div',root);columns.className='board41';
+  for(const [name,values] of Object.entries(kind==='collaboration'?board:Object.fromEntries(choices.proposal.split(' ').map(k=>[k,[k]])))){
+   const col=el('section',columns);el('h3',col,name);
+   for(const item of r.items)if(values.includes(item.data.stage||item.data.status))row(col,item);
+  }
+ }else for(const item of r.items)row(root,item);
+ if(cursor)button(root,'First page',()=>list(kind,filter,null,where));
+ if(r.nextCursor)button(root,'Next page',()=>list(kind,filter,r.nextCursor,where));
+}
+function mutation(kind,r,action,data,extra={},requestId=crypto.randomUUID()){
+ return api('ugc',{id:ctx.space.id,kind,action,requestId,recordId:r?.id,version:r?.version,data,...extra});
+}
+async function openRecord(kind,id){
+ const retain=root.dataset.listKind===kind&&innerWidth>960;
+ const previous=retain?[...root.children].filter(n=>!n.classList.contains('rail41')):[];
+ const h=begin(kind);button(h,'Back',()=>list(kind));
+ if(retain){
+  const rail=el('aside',root);rail.className='rail41';rail.append(...previous);
+  root.prepend(rail);
+ }
+ const r=(await query(kind,{recordId:id})).items[0];if(!r)throw Error('Record unavailable');
+ const d=r.data,drawer=el('section',root);drawer.className='drawer41';el('h3',drawer,title(r));
+ for(const [k,v] of Object.entries(d)){
+  if(v==null)continue;
+  if(['website','instagram','documentUrl','outputUrl','sourceUrl','evidenceUrl'].includes(k)){
+   const link=el('a',drawer,k);link.href=v;link.target='_blank';link.rel='noopener noreferrer';
+  }else el('p',drawer,k+' · '+(Array.isArray(v)?JSON.stringify(v,null,2):v));
+ }
+ if(kind==='proposal'){
+  const versions=await all('proposal',{collaborationId:r.collaborationId});
+  const chain=new Set([id]);let parent=d.previousProposalId;
+  while(parent&&!chain.has(parent)){chain.add(parent);parent=versions.find(v=>v.id===parent)?.data.previousProposalId}
+  for(const v of [...versions].reverse())if(chain.has(v.data.previousProposalId))chain.add(v.id);
+  el('h3',drawer,'Versions');
+  for(const v of versions.filter(x=>chain.has(x.id)))button(drawer,title(v)+' · '+v.data.status+' · '+new Date(v.created).toLocaleDateString(),()=>openRecord(kind,v.id));
+ }
+ if(r.propertyId)button(drawer,'Property',()=>openRecord('property',r.propertyId));
+ if(r.collaborationId)button(drawer,'Collaboration',()=>openRecord('collaboration',r.collaborationId));
+ const preset={propertyId:kind==='property'?id:r.propertyId,collaborationId:kind==='collaboration'?id:r.collaborationId};
+ async function act(a,data={}){
+  await mutation(kind,r,a,data);await openRecord(kind,id);
+ }
+ if(!readOnly()){
+  if(kind!=='activity')button(drawer,r.archived?'Restore':'Archive',()=>act(r.archived?'restore':'archive'));
+  if(!r.archived){
+   if(kind==='activity')button(drawer,'Add correction',()=>editor(kind,{...preset,type:'correction'},r));
+   else if(kind!=='proposal'||!['approved','shared','accepted','declined','superseded'].includes(d.status))button(drawer,'Edit',()=>editor(kind,d,r));
+   if(kind==='property'||kind==='collaboration')button(drawer,'Log outreach',()=>openNew('activity',preset));
+   if(kind==='collaboration'){
+    const stage=control(drawer,'stage',stages,d.stage),reason=control(drawer,'reason');
+    button(drawer,'Change stage',()=>act('advance_stage',{stage:stage.value,reason:reason.value,override:stage.value==='completed'&&d.stage!=='delivered'&&confirm('Complete without delivery?')}));
+   }
+   if(kind==='proposal'){
+    button(drawer,'Copy draft',()=>navigator.clipboard.writeText([d.brief,d.creativeDirection,d.deliverables].join('\n')));
+    button(drawer,'New revision',()=>openNew(kind,{...d,status:'draft',sharedAt:undefined,previousProposalId:id,templateVersion:(d.templateVersion||1)+1}));
+    
+    if(d.status==='approved')button(drawer,'Mark shared',()=>confirm('I have shared this proposal')&&act('mark_proposal_shared',{confirmed:true,sharedAt:new Date().toISOString()}));
+    if(d.status==='shared'){button(drawer,'Accepted',()=>act('save',{status:'accepted'}));button(drawer,'Declined',()=>act('save',{status:'declined'}))}
+   }
+   if(d.eligibility!=='do_not_contact')button(drawer,'Add follow-up task',()=>followup(r));
+   if(ctx.tasks.length){
+    const select=control(drawer,'task',ctx.tasks.map(t=>[t.id,t.title])),purpose=control(drawer,'purpose',['follow_up','proposal','deliverable','stay','other'],'other');
+    button(drawer,'Link existing task',()=>act('link_task',{taskId:select.value,purpose:purpose.value}));
+   }
+  }
+ }
+ if(kind==='property'||kind==='collaboration'){
+  const where=kind==='property'?{propertyId:id}:{collaborationId:id};
+  for(const k of kind==='property'?['contact','collaboration','activity','proposal']:['activity','proposal','deliverable','stay']){
+   const section=el('section',root);button(section,k+' →',()=>list(k,{},null,where));
+   if(!readOnly()&&!r.archived)button(section,'New '+k,()=>openNew(k,preset));
+   for(const x of (await query(k,{...where,limit:5})).items)row(section,x);
+  }
+ }
+}
+function followup(r){
+ button(begin('Follow-up'),'Back',()=>openRecord(r.kind,r.id));
+ const f=el('form',root);control(f,'title',null,r.data.nextAction||'');control(f,'due',null,r.data.nextActionDue||r.data.due,'date');
+ control(f,'assignee',ctx.members.map(m=>m.username),r.data.assignee);control(f,'priority',choices.priority.split(' '),'normal');
+ el('button',f,'Add task');f.onsubmit=e=>{e.preventDefault();run(async()=>{
+  const data={...Object.fromEntries(new FormData(f)),purpose:'follow_up'};
+  let t=await mutation(r.kind,r,'create_followup',data);
+  if(t.data?.status==='done'&&confirm('Reopen existing task?'))t=await mutation(r.kind,r,'create_followup',{...data,reopen:true,taskVersion:t.version});
+  ctx.onTask(t.id);
+ })};
+}
+
+function collection(form,k,values){
+ const section=el('fieldset',form);el('legend',section,k==='referenceLinks'?'References':k==='sources'?'Sources':'Tags');
+ const rows=el('div',section),entries=[];
+ const add=initial=>{
+  if(entries.length>=12)return;
+  const row=el('section',rows),controls={};
+  const field=(name,v,options,type)=>{const n=control(row,name,options,v,type);n.removeAttribute('name');controls[name]=n;return n};
+  if(k==='tags')field('tag',initial||'').maxLength=40;
+  else{
+   field('url',initial?.url||'',null,'url').required=true;
+   if(k==='sources'){
+    field('title',initial?.title||'').maxLength=200;
+    field('method',initial?.method||'manual',['manual','search_result']);
+    field('checkedAt',initial?.checkedAt||new Date().toISOString());
+    field('status',initial?.status||'unverified',['unverified','human_verified']);
+   }else field('licensing',initial?.licensing||'unknown',['unknown','owned','licensed']);
+  }
+  entries.push(controls);
+  button(row,'Remove',()=>{entries.splice(entries.indexOf(controls),1);row.remove()});
+ };
+ values.forEach(add);button(section,'Add '+({sources:'source',referenceLinks:'reference',tags:'tag'})[k],()=>add());
+ return ()=>entries.map(item=>k==='tags'?item.tag.value:Object.fromEntries(Object.entries(item).map(([field,n])=>[field,n.value])));
+}
+async function editor(kind,preset={},r){
+ const h=begin((r?'Edit ':'New ')+kind);button(h,'Back',()=>r?openRecord(kind,r.id):list(kind));
+ const form=el('form',root);form.className='drawer41';
+ const defaults={timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,occurredAt:new Date().toISOString(),templateVersion:1,quantity:1,priority:'normal',eligibility:'unknown',...preset};
+ const relations={propertyId:'property',contactId:'contact',collaborationId:'collaboration'};
+ const collections={},arrays=['sources','referenceLinks','tags'],numbers=['quantity','amountMinor','templateVersion','proposedNights'];
+ for(const key of fields[kind].split(' ')){
+  if(['stage','sharedAt','correctedActivityId','previousProposalId','historical'].includes(key))continue;
+  let options=opts(kind,key),value=defaults[key];
+  if(key==='assignee')options=ctx.members.map(m=>m.username);
+  if(relations[key])options=(await all(relations[key])).map(x=>[x.id,title(x)+(x.data.eligibility==='do_not_contact'?' · Do not contact':'')]);
+  if(kind==='activity'&&key==='type')options=r?['correction']:options.slice(0,6);
+  if(kind==='proposal'&&key==='status')options=r?({needed:['needed','draft'],draft:['draft','review'],review:['review','draft','approved']}[r.data.status]||[]):['needed','draft'];
+  const type=arrays.includes(key)||'description notes terms body shotList brief logistics creativeDirection deliverables'.split(' ').includes(key)?'textarea':numbers.includes(key)?'number':/Start$|End$|Due$|^(start|end|due)$/.test(key)?'date':/Url$|^(website|instagram)$/.test(key)?'url':'text';
+  if(arrays.includes(key)){collections[key]=collection(form,key,value||[]);continue}
+  const input=control(form,key,options,value,type);
+  if(key==='title')input.maxLength=150;
+  if((['country','title','occurredAt','timezone','body','propertyId'].includes(key)||kind==='collaboration'&&key==='type'||kind==='proposal'&&['kind','collaborationId','status'].includes(key)||kind==='property'&&key==='propertyType'))input.required=true;
+  if(key==='contactId')input.onchange=()=>{
+   const suppressed=input.selectedOptions[0]?.textContent.includes('Do not contact');
+   if(suppressed)el('p',form,'Do not contact. Record historical facts only and give a reason.').setAttribute('role','alert');
+  };
+ }
+ const checks={};
+ function check(k,label){const l=el('label',form,label);checks[k]=el('input',l);checks[k].type='checkbox'}
+ if(kind==='property')check('reviewed','I reviewed sources marked human verified');
+ if(kind==='activity'){
+  check('sentConfirmed','I have actually sent this message');check('historical','Historical fact only — reason required for suppressed contacts');check('confirmRecent','Confirm recent message log');
+ }
+ if(kind==='stay')check('confirmConflict','Confirm overlapping dates');
+ const save=el('button',form,'Save');save.className='save41';
+ let key,last;
+ form.draft41=()=>({...Object.fromEntries(new FormData(form)),...Object.fromEntries(Object.entries(collections).map(([k,read])=>[k,read()]))});
+ form.onsubmit=e=>{e.preventDefault();run(async()=>{
+  const data=Object.fromEntries(new FormData(form)),extra=Object.fromEntries(Object.entries(checks).map(([k,n])=>[k,n.checked]));
+  for(const [k,read] of Object.entries(collections))data[k]=read();
+  for(const k of numbers)if(data[k])data[k]=Number(data[k]);
+  if(preset.previousProposalId)data.previousProposalId=preset.previousProposalId;
+  if(extra.historical)data.historical=true;
+  const signature=JSON.stringify([data,extra]);if(last!==signature){key=crypto.randomUUID();last=signature}
+  save.disabled=true;
+  try{
+   const result=await mutation(kind,r,kind==='activity'?r?'correct_activity':'activity':'save',data,extra,key);
+   if(result.warning)alert(result.warning);
+   await openRecord(kind,result.id);
+  }finally{save.disabled=false}
+ })};
+}
+function openNew(kind,preset={}){if(!readOnly())return run(()=>editor(kind,preset))}
+async function team(search){
+ const c=ctx,token=generation,valid=()=>token===generation&&c.isCurrent();
+ if(!window.JarvisTeam29||!window.JarvisSession.team29){el('p',root,'Team unavailable');return}
+ const form=el('form',root),out=el('section',root);
+ async function request(p){
+  const r=await JarvisTeam29.request(c.space.id,p);if(!valid())return;
+  out.replaceChildren();c.teamPanel(out,r,c.space.id,valid);
+ }
+ if(!readOnly()){
+  if(search){
+   control(form,'country');control(form,'destination');control(form,'propertyType',['villa','hotel','resort','guesthouse']);
+  }else{
+   control(form,'specialist',['MARLON','LEO','JACKIE'],'MARLON');control(form,'objective');
+   control(form,'propertyId',(await all('property')).map(r=>[r.id,title(r)]));
+   control(form,'contactId',(await all('contact')).filter(r=>r.data.eligibility!=='do_not_contact').map(r=>[r.id,title(r)]));
+   control(form,'offer');control(form,'portfolio');
+  }
+  el('button',form,search?'Preview SCOUT search':'Preview mission');
+  form.onsubmit=e=>{e.preventDefault();const p=Object.fromEntries(new FormData(form));
+   run(()=>request(search?{action:'preview',mission:{...p,kind:'ugc_discovery'}}:{action:'preview',...p,question:p.specialist+' '+p.objective}))};
+ }
+ await request({action:'status'});
+}
+async function discovery(){
+ begin('Discovery');
+ const r=await api(ctx.space.id+'/ugc');
+ if(!r.readOnly){
+  const f=el('form',root);for(const k of ['title','country','website'])control(f,k,null,'',k==='website'?'url':'text');
+  el('button',f,'Add to properties');f.onsubmit=e=>{e.preventDefault();const p=Object.fromEntries(new FormData(f));openNew('property',{...p,sources:p.website?[{title:p.title,url:p.website,method:'manual',status:'unverified',checkedAt:new Date().toISOString()}]:[]})};
+ }
+ if(r.provider.search==='not_configured')el('p',root,'Search not connected · Connect search provider later');else await team(true);
+}
+function refresh(){return run(async()=>{
+ if(ctx.tab==='ugc_discovery')return discovery();
+ if(ctx.tab==='ugc_team'){begin('AI Workforce');return team(false)}
+ if(views[ctx.tab])return list(views[ctx.tab]);return overview();
+})}
+function mount(container,context){unmount();root=container;ctx=context;resize41();window.visualViewport?.addEventListener('resize',resize41);refresh()}
+window.JarvisUGC41={mount,unmount,refresh,openRecord:(k,id)=>run(()=>openRecord(k,id)),openNew};
+})();
 </script><script type="application/x-sargulis-source">(()=>{'use strict';
  const session=window.JarvisSession;
  const page=document.createElement('section');page.id='sharedSpace186';page.hidden=true;page.setAttribute('aria-label','Business workspaces');document.body.append(page);
@@ -3824,9 +4242,17 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
  const label=v=>String(v||'').replace(/^./,s=>s.toUpperCase());
  let revenueView262='pipeline';const revenueViews262={pipeline:'CRM & Pipeline',companies:'Companies',contacts:'Contacts',research:'Research & Missions',campaigns:'Campaigns & Approvals',profile:'Company Profile',connections:'Connections & Inbox'};let desktop=false,choosing=true;let list=[],current=null,detail=null,tab='project',busy=false,edit=null,focusFrom=null,seq=0;
  const privateCompanies=()=>window.JarvisCompanyNavigation?.list()||[];
- const kinds={overview:'Overview',revenue:'Revenue',project:'Projects',task:'Tasks',document:'Documents',finance:'Finance',members:'Members'};
+ const businessKinds={overview:'Overview',revenue:'Revenue',project:'Projects',task:'Tasks',document:'Documents',finance:'Finance',members:'Members'};
  const writable=()=>['owner','admin','editor'].includes(detail?.space.role),manager=()=>['owner','admin'].includes(detail?.space.role);
- async function api(path,p){const r=await session.fetch(path,{headers:{'X-Jarvis-Account':session.user.id},signal:AbortSignal.timeout(20000),...(p===undefined?{}:{method:'POST',body:JSON.stringify(p)})});const out=await r.json();if(!r.ok)throw Object.assign(Error(out.error||'Request failed'),{status:r.status});return out;}
+ let epoch41=0,kinds=businessKinds;
+ const ugc41=()=>detail?.space.type==='ugc_travel';
+ const typePicker='<select name="type" aria-label="Workspace type"><option value="business">Business</option><option value="ugc_travel">UGC Travel</option></select>';
+ function updateKinds(){
+  kinds=ugc41()?Object.fromEntries([['overview','Overview'],...Object.values(JarvisWorkspaceRegistry6.groups('ugc_travel')).flat().map(([k,v])=>[k,v])]):businessKinds;
+  if(!Object.hasOwn(kinds,tab)){edit=null;tab='overview'}
+ }
+ function stop41(){epoch41++;window.JarvisUGC41?.unmount()}
+ async function api(path,p,signal){const r=await session.fetch(path,{headers:{'X-Jarvis-Account':session.user.id},signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000),...(p===undefined?{}:{method:'POST',body:JSON.stringify(p)})});const out=await r.json();if(!r.ok)throw Object.assign(Error(out.error||'Request failed'),{status:r.status});return out;}
  function error(e){const status=page.querySelector('[data-space-status]');if(status)status.textContent=e.message||'Unable to connect';}
  function choice(name,options,value){return `<select name="${name}">${options.map(([k,v])=>`<option value="${esc(k)}" ${k===value?'selected':''}>${esc(v)}</option>`).join('')}</select>`;}
  const input=(name,value='',extra='')=>`<input name="${name}" value="${esc(value)}" ${extra}>`;
@@ -3851,7 +4277,7 @@ let last=0;function frame(ms){requestAnimationFrame(frame);if(ms-last<33)return;
   return `<section class="sp186-card"><h2>${r.id?'Edit':'New'} ${kind}</h2><form data-space-form="record"><div class="sp186-form-grid">${fields}</div><div class="sp186-row"><button class="primary" type="submit">Save</button><button type="button" data-sp="cancel">Cancel</button></div></form></section>`;
  }
  function records(){let rows=detail.records.filter(r=>r.kind===tab&&!(r.kind==='document'&&r.details?.startsWith('JARVIS_MINDMAP_V1\n')));let summary='';if(tab==='finance'){const totals={};for(const r of rows){const t=totals[r.currency]||={income:0,expense:0};t[r.direction]+=r.amountMinor;}summary=Object.entries(totals).map(([c,t])=>`<div class="sp186-card sp186-total"><small>${esc(c)} · BALANCE</small><h2>${money(t.income-t.expense,c)}</h2><p>Income ${money(t.income,c)} · Expenses ${money(t.expense,c)}</p></div>`).join('');}
-  return `${summary}<div class="sp186-row"><h2>${kinds[tab]}</h2><span class="sp186-grow"></span>${writable()?'<button class="primary" data-sp="new">＋ New '+tab+'</button>':''}</div>${form()}${tab==='task'?`<div class="sp186-form-grid" data-task-filter30>${field('Search tasks',input('search','','type="search"'))}${field('Status',choice('filter',[['all','All'],...options(['todo','doing','done'])],'all'))}</div>`:''}<div class="sp186-list sp31-records">${rows.map(r=>{let project=detail.records.find(p=>p.id===r.projectId);let meta=[r.status?label(r.status):'',project?.title||'',r.due?'Due '+r.due:'',r.assignee?'@'+r.assignee:'',r.date||'',r.category||'',r.priority?label(r.priority)+' priority':'',r.startDate?'Start '+r.startDate:'',r.estimate?r.estimate+' min':''].filter(Boolean).join(' · ');return `<article class="sp186-card" ${r.kind==='task'?'data-task-row30="'+esc(r.id)+'"':''}><div class="sp186-row"><strong>${esc(r.title)}</strong><span class="sp186-grow"></span>${r.kind==='finance'?`<strong>${r.direction==='expense'?'−':'+'}${money(r.amountMinor,r.currency)}</strong>`:''}${writable()?`${r.kind==='task'?`<button data-sp="task-status30" data-id="${esc(r.id)}">${r.status==='done'?'Reopen':'Complete'}</button>`:''}<button data-sp="edit" data-id="${esc(r.id)}">Edit</button><button data-sp="delete" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.title)}">×</button>`:''}</div>${meta?`<small>${esc(meta)}</small>`:''}${r.details?`<p class="sp186-pre">${esc(r.details)}</p>`:''}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open document ↗</a>`:''}</article>`;}).join('')||'<p class="sp186-empty">No '+kinds[tab].toLowerCase()+' yet.</p>'}</div>${tab==='document'&&detail.notes?.length?`<section class="sp186-card"><h2>Previous shared notes</h2>${detail.notes.map(n=>`<p class="sp186-pre">${esc(n.author)} · ${esc(n.content)}</p>`).join('')}</section>`:''}`;
+  return `${summary}<div class="sp186-row"><h2>${kinds[tab]}</h2><span class="sp186-grow"></span>${writable()?'<button class="primary" data-sp="new">＋ New '+tab+'</button>':''}</div>${form()}${tab==='task'?`<div class="sp186-form-grid" data-task-filter30>${field('Search tasks',input('search','','type="search"'))}${field('Status',choice('filter',[['all','All'],...options(['todo','doing','done'])],'all'))}</div>`:''}<div class="sp186-list sp31-records">${rows.map(r=>{const linked=detail.taskLinks?.find(l=>l.taskId===r.id);let project=detail.records.find(p=>p.id===r.projectId);let meta=[r.status?label(r.status):'',project?.title||'',r.due?'Due '+r.due:'',r.assignee?'@'+r.assignee:'',r.date||'',r.category||'',r.priority?label(r.priority)+' priority':'',r.startDate?'Start '+r.startDate:'',r.estimate?r.estimate+' min':''].filter(Boolean).join(' · ');return `<article class="sp186-card" ${r.kind==='task'?'data-task-row30="'+esc(r.id)+'"':''}><div class="sp186-row"><strong>${esc(r.title)}</strong>${linked?`<button data-sp="linked41" data-id="${esc(r.id)}">UGC · ${esc(linked.label)}</button>`:""}<span class="sp186-grow"></span>${r.kind==='finance'?`<strong>${r.direction==='expense'?'−':'+'}${money(r.amountMinor,r.currency)}</strong>`:''}${writable()?`${r.kind==='task'?`<button data-sp="task-status30" data-id="${esc(r.id)}">${r.status==='done'?'Reopen':'Complete'}</button>`:''}<button data-sp="edit" data-id="${esc(r.id)}">Edit</button><button data-sp="delete" data-id="${esc(r.id)}" aria-label="Delete ${esc(r.title)}">×</button>`:''}</div>${meta?`<small>${esc(meta)}</small>`:''}${r.details?`<p class="sp186-pre">${esc(r.details)}</p>`:''}${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open document ↗</a>`:''}</article>`;}).join('')||'<p class="sp186-empty">No '+kinds[tab].toLowerCase()+' yet.</p>'}</div>${tab==='document'&&detail.notes?.length?`<section class="sp186-card"><h2>Previous shared notes</h2>${detail.notes.map(n=>`<p class="sp186-pre">${esc(n.author)} · ${esc(n.content)}</p>`).join('')}</section>`:''}`;
  }
  function memberPanel(){const role=detail.space.role,allowed=role==='owner'?['admin','editor','viewer']:['editor','viewer'];return `<div class="sp186-row"><h2>Members</h2></div><p>All members can view all records in this workspace, including finances. Personal workspaces and JARVIS conversations are not shared.</p>${manager()?`<section class="sp186-card"><form data-space-form="rename">${field('Workspace name',input('name',detail.space.name,'required maxlength="80"'))}<button type="submit">Rename</button></form></section><section class="sp186-card"><form data-space-form="member"><div class="sp186-form-grid">${field('Existing JARVIS username',input('username','','required maxlength="40" autocomplete="off"'))}${field('Role',choice('role',options(allowed),'viewer'))}</div><button class="primary" type="submit">Add member</button></form></section>`:''}<div class="sp186-list">${detail.members.map(m=>{const can=manager()&&m.role!=='owner'&&m.username!==session.user.username&&(role==='owner'||m.role!=='admin');return `<article class="sp186-card sp186-row"><div><strong>${esc(m.name)}</strong><small>@${esc(m.username)}</small></div><span class="sp186-grow"></span>${can?`<form data-space-form="role" class="sp186-row"><input type="hidden" name="username" value="${esc(m.username)}">${choice('role',options(allowed),m.role)}<button type="submit">Save</button></form><button data-sp="remove" data-user="${esc(m.username)}">Remove</button>`:`<small>${label(m.role)}</small>`}</article>`;}).join('')}</div>`;}
  const hqIcons={building:'<path d="M4 21V5l10-2v18M14 9h6v12M2 21h20M8 8h2m-2 4h2m-2 4h2m8-3h1m-1 4h1"/>',tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',leads:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-3-12a4 4 0 0 1 0 8"/><circle cx="9" cy="7" r="4"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',back:'<path d="m12 5-7 7 7 7M5 12h14"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="8"/>',mark:'<path d="m3 20 9-16 9 16h-5l-4-8-4 8H3Z"/>'};
@@ -4245,8 +4671,30 @@ function linkedPanel(r){
  }
  function overview195(){const rows=detail.records, tasks=rows.filter(r=>r.kind==='task'&&r.status!=='done'),projects=rows.filter(r=>r.kind==='project'&&r.status==='active'),docs=rows.filter(r=>r.kind==='document'&&!r.details?.startsWith('JARVIS_MINDMAP_V1\n')),today=date(),overdue=tasks.filter(r=>r.due&&r.due<today),ordered=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));const metrics=[['Open tasks',tasks.length,'task','tasks'],['Active projects',projects.length,'project','layers'],['Overdue',overdue.length,'task','tasks'],['Members',detail.members.length,'members','leads']];return `<div class="sp195-overview"><div class="sp195-kicker">BUSINESS / COMMAND</div>${session.bridge27?'<form data-space-form="brief"><input name="question" aria-label="Ask this company" placeholder="Start setup · Resume setup · AI team · Ask LEO" required maxlength="600"><button>Ask JARVIS</button></form><div data-answer role="status" style="white-space:pre-wrap"></div>':''}${radar()}<div class="sp195-metrics">${metrics.map(([n,v,k,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><small>${n}</small><strong>${v}</strong></button>`).join('')}</div><div class="sp195-block"><div class="sp186-row"><h2>Next actions</h2>${detail.revenue?'<button data-sp="tab" data-tab="revenue">Revenue · '+detail.revenue.leads.length+'</button>':''}<span class="sp186-grow"></span><button data-sp="tab" data-tab="task">All tasks ↗</button></div>${ordered.slice(0,5).map(t=>`<div class="sp195-task"><div><strong>${esc(t.title)}</strong><small>${esc([t.due?'Due '+t.due:'No due date',t.assignee?'@'+t.assignee:'Unassigned'].join(' · '))}</small></div>${t.due&&t.due<today?'<span class="sp195-overdue">Overdue</span>':''}</div>`).join('')||'<p class="sp186-empty">No open tasks. Start by adding a task.</p>'}</div><div class="sp195-block"><h2>Workspace modules</h2><div class="sp195-links">${[['project','Projects',projects.length+' active','layers'],['task','Tasks',tasks.length+' open','tasks'],['document','Documents',docs.length+' records','building'],['finance','Finance','Ledger','building'],['members','Team',detail.members.length+' members','leads']].map(([k,n,m,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><div><strong>${n}</strong><small>${m}</small></div>↗</button>`).join('')}<button data-sp="maps"><span>${hqIcon('layers')}</span><div><strong>Mindmaps</strong><small>Workspace knowledge</small></div>↗</button></div></div></div>`;}
 
+ function legacy41(){
+  const groups=[['Projects',detail.records.filter(r=>r.kind==='project')],['Finance',detail.records.filter(r=>r.kind==='finance')],['Revenue',Object.entries(detail.revenue||{}).flatMap(([k,v])=>Array.isArray(v)?v.map(x=>({section:k,...x})):v&&typeof v==='object'?[{section:k,...v}]:[])]];
+  return '<details><summary>Legacy records</summary>'+groups.map(([label,rows])=>'<h3>'+label+' · '+rows.length+'</h3>'+rows.map(r=>'<details><summary>'+esc(r.title||r.name||r.section||label)+'</summary><dl>'+Object.entries(r).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(typeof v==='object'?JSON.stringify(v):String(v))+'</dd>').join('')+'</dl></details>').join('')).join('')+'</details>';
+ }
+ function settings41(){
+  const s=detail.space;
+  return '<section class="sp186-card"><h2>Workspace settings</h2>'+esc(JarvisWorkspaceRegistry6.label(s.type))+
+   (s.role==='owner'?'<form data-space-form="type"><p>Existing records and members stay in this workspace</p>'+typePicker.replace('value="'+s.type+'"','selected value="'+s.type+'"')+'<button>Confirm type</button></form>':'')+
+   (ugc41()?legacy41():'<button data-sp="archive41">UGC archive</button>')+'</section>';
+ }
+ function mount41(){
+  const root=page.querySelector('#ugc41-module');if(!root)return;
+  if(!writable())root.dataset.readonly='true';const epoch=epoch41,id=current;
+  JarvisUGC41.mount(root,{space:detail.space,members:detail.members,tasks:detail.records.filter(r=>r.kind==='task'),api,epoch,tab,isCurrent:()=>epoch===epoch41&&current===id&&session===window.JarvisSession&&!page.hidden,onOpen:module,onTask:openTask,onRefresh:()=>load(id),teamPanel:window.JarvisTeam29?.panel});
+ }
+ function openTask(id){if(busy)return;
+  if(id&&!detail?.records.some(r=>r.kind==='task'&&r.id===id)){
+   const space=current;return run(async()=>{const fresh=await api('/api/spaces/'+space);if(current!==space||!desktop)return;
+    detail=fresh;publish41();tab='task';edit=detail.records.find(r=>r.kind==='task'&&r.id===id);if(!edit)throw Error('Task unavailable');render()});
+  }
+  module('task');edit=id?detail.records.find(r=>r.kind==='task'&&r.id===id):{kind:'task'};render()
+ }
  function spatialNav31(){
-  const groups=[['COMMAND',[['overview','Overview','mark'],['project','Projects','layers'],['task','Tasks','tasks'],['document','Documents','building']]],['REVENUE',Object.entries(revenueViews262).map(([k,v])=>[k,v,k==='companies'?'building':k==='contacts'?'leads':k==='research'?'layers':k==='profile'?'settings':k==='pipeline'?'mark':'leads'])],['OPERATIONS',[['finance','Finance','layers'],['members','Members','leads']]]];
+  const groups=ugc41()?[['WORKSPACE',[['overview','Overview','mark']]],...Object.entries(JarvisWorkspaceRegistry6.groups('ugc_travel')).map(([name,items])=>[name,items.map(([k,v])=>[k,v,'layers'])])]:[['COMMAND',[['overview','Overview','mark'],['project','Projects','layers'],['task','Tasks','tasks'],['document','Documents','building']]],['REVENUE',Object.entries(revenueViews262).map(([k,v])=>[k,v,k==='companies'?'building':k==='contacts'?'leads':k==='research'?'layers':k==='profile'?'settings':k==='pipeline'?'mark':'leads'])],['OPERATIONS',[['finance','Finance','layers'],['members','Members','leads']]]];
   return '<nav class="sp31-nav" aria-label="Workspace modules">'+groups.map(([group,items])=>'<div class="sp31-nav-group"><small>'+group+'</small>'+items.map(([k,v,i])=>{const revenue=group==='REVENUE',active=revenue?tab==='revenue'&&revenueView262===k:tab===k;return '<button type="button" '+(revenue?'data-sp="revenue-view" data-view="'+k+'"':'data-sp="tab" data-tab="'+k+'"')+(active?' aria-current="page"':'')+'><span class="sp31-nav-icon">'+hqIcon(i)+'</span><span>'+esc(v)+'</span></button>';}).join('')+'</div>').join('')+'<button data-sp="maps"><span class="sp31-nav-icon">'+hqIcon('layers')+'</span><span>Mindmaps</span></button></nav>';
  }
  function spatialHeader31(){
@@ -4255,12 +4703,23 @@ function linkedPanel(r){
   const key=tab==='revenue'?revenueView262:tab;
   return '<div class="sp31-heading"><div><div class="sp31-eyebrow">JARVIS / '+esc(detail.space.name)+' / '+(tab==='revenue'?'REVENUE':'OPERATIONS')+'</div><h1>'+esc(name)+'</h1><p>'+esc(descriptions[key]||'Shared workspace')+'</p></div><div class="s32-module-mark" aria-hidden="true">'+hqIcon('mark')+'</div></div>';
  }
- function render(){page.dataset.module31=tab==='revenue'?revenueView262:tab;page.classList.toggle('rc6-picker',choosing);if(choosing){const companies=privateCompanies();page.innerHTML=`<div class="sp186-head hq194-nav"><button data-sp="close" aria-label="Return to desktop">${hqIcon('back')}</button><strong>JARVIS <span>/</span> BUSINESS COMMAND</strong><span class="sp186-grow"></span><button data-sp="refresh">${hqIcon('refresh')} Refresh</button></div><div class="rc6-picker-body rc193-hq hq194"><div class="hq194-hero"><span class="hq194-emblem">${hqIcon('mark')}</span><h1>Business Headquarters</h1><p>Your business and workspace command center. Manage companies, track priorities and collaborate with your team.</p><i aria-hidden="true"></i></div><div data-space-status role="status" aria-live="polite"></div><div class="rc193-metrics hq194-metrics" aria-label="Private portfolio summary">${hqMetric('Private companies',companies.length,'building')}${hqMetric('Open private tasks',companies.reduce((n,c)=>n+c.tasks,0),'tasks')}${hqMetric('Active private leads',companies.reduce((n,c)=>n+c.leads,0),'leads')}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('building')}</span><div class="hq194-panel-copy"><h2>Private companies</h2><p>Your private companies are only visible to you.</p></div><button data-sp="manage-private">${hqIcon('settings')} Manage companies</button></div>${companies.length?`<div class="hq194-grid">${companies.map(c=>hqCompany(c.name,'Private · '+c.tasks+' open tasks · '+c.leads+' active leads','data-sp="select-private" data-key="'+esc(c.key)+'"',c.selected,'building')).join('')}</div><button data-sp="manage-private" class="hq194-add">${hqIcon('plus')} Add private company</button>`:`<div class="hq194-empty"><div class="hq194-art" aria-hidden="true"><i></i><i></i><span>${hqIcon('building')}</span></div><div><h3>No private companies yet</h3><p>Create a private company to organize tasks, leads and projects in a dedicated space.</p><button class="hq194-cta" data-sp="manage-private">${hqIcon('plus')} Add private company</button></div></div>`}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('leads')}</span><div class="hq194-panel-copy"><h2>Shared workspaces</h2><p>Collaborate with your team across shared workspaces.</p></div><span class="hq194-count">${list.length} AVAILABLE</span></div><div class="hq194-grid">${list.map(s=>hqCompany(s.name,'Shared workspace · '+label(s.role),'data-sp="select" data-id="'+esc(s.id)+'"',current===s.id,'layers')).join('')||'<p class="hq194-muted">No shared workspaces available.</p>'}</div><form class="hq194-create" data-space-form="create"><span class="hq194-icon">${hqIcon('layers')}</span><div class="hq194-panel-copy"><h3>Create shared workspace</h3><p>A dedicated space for your team.</p></div><label class="hq194-input"><span class="hq194-sr">Workspace name</span>${input('name','','required maxlength="80" placeholder="Workspace name"')}</label><button class="primary hq194-cta" type="submit">${hqIcon('plus')} Create workspace</button></form></div></div>`;return;}page.innerHTML=`<div class="sp186-head sp31-top"><button data-sp="close" aria-label="Return to desktop">← Command desktop</button><strong>JARVIS <span class="sp31-separator">/</span> SPATIAL WORKSPACE</strong><span class="sp186-grow"></span>${detail?'<button data-sp="enter">Open business desktop</button><button data-sp="maps">Mindmaps</button>':''}<button data-sp="refresh">Refresh</button></div><div class="sp186-layout"><aside class="sp186-side"><small>WORKSPACE</small>${list.map(s=>`<button class="sp186-space ${current===s.id?'on':''}" data-sp="select" data-id="${s.id}"><span>${esc(s.name)}</span><small>${label(s.role)}</small></button>`).join('')||'<p>No business spaces yet.</p>'}<form data-space-form="create">${field('New workspace',input('name','','required maxlength="80" placeholder="Business name"'))}<button class="primary" type="submit">Create private space</button></form><button data-sp="private">Private business desktop ↗</button>${detail?spatialNav31():''}</aside><main class="sp186-main"><div data-space-status role="status" aria-live="polite"></div>${detail?`<div class="sp31-context"><span>${esc(detail.space.name)}</span><small>${label(detail.space.role)} · ${detail.members.length===1?'Private':'Shared'}</small></div>${spatialHeader31()}<nav class="sp186-tabs sp31-mobile-tabs" aria-label="Workspace tabs">${Object.entries(kinds).map(([k,v])=>`<button data-sp="tab" data-tab="${k}" ${k===tab?'aria-current="page"':''}>${v}</button>`).join('')}</nav>${tab==='revenue'?revenuePanel():tab==='members'?memberPanel():tab==='overview'?`${overview195()}`:records()}`:'<h1>Business spaces</h1><p>Select a workspace or create a new one. Existing private businesses remain in the private business desktop.</p>'}</main></div>`;}
- async function load(id=current,{select=false,auto=false}={}){const t=++seq;const spaces=await api('/api/spaces');if(t!==seq||page.hidden)return;list=spaces;const present=spaces.some(s=>s.id===id);if(!choosing&&!present){desktop=false;window.JarvisBusinessDesktop5?.leave();choosing=true;page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');current=null;detail=null;edit=null;render();throw Error('Workspace no longer available. Choose another space.');}if(choosing){render();if(!select&&!(auto&&spaces.length===1))return;id=select?id:spaces[0].id;if(!spaces.some(s=>s.id===id))throw Error('Workspace no longer available.');}current=id;const result=await api('/api/spaces/'+current);if(t!==seq||page.hidden)return;detail=result;if(!choosing&&desktop)window.JarvisBusinessDesktop5?.enter(detail.space);render();}
+ function render(){stop41();updateKinds();page.dataset.module31=tab==='revenue'?revenueView262:tab;page.classList.toggle('rc6-picker',choosing);if(choosing){const companies=privateCompanies();page.innerHTML=`<div class="sp186-head hq194-nav"><button data-sp="close" aria-label="Return to desktop">${hqIcon('back')}</button><strong>JARVIS <span>/</span> BUSINESS COMMAND</strong><span class="sp186-grow"></span><button data-sp="refresh">${hqIcon('refresh')} Refresh</button></div><div class="rc6-picker-body rc193-hq hq194"><div class="hq194-hero"><span class="hq194-emblem">${hqIcon('mark')}</span><h1>Business Headquarters</h1><p>Your business and workspace command center. Manage companies, track priorities and collaborate with your team.</p><i aria-hidden="true"></i></div><div data-space-status role="status" aria-live="polite"></div><div class="rc193-metrics hq194-metrics" aria-label="Private portfolio summary">${hqMetric('Private companies',companies.length,'building')}${hqMetric('Open private tasks',companies.reduce((n,c)=>n+c.tasks,0),'tasks')}${hqMetric('Active private leads',companies.reduce((n,c)=>n+c.leads,0),'leads')}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('building')}</span><div class="hq194-panel-copy"><h2>Private companies</h2><p>Your private companies are only visible to you.</p></div><button data-sp="manage-private">${hqIcon('settings')} Manage companies</button></div>${companies.length?`<div class="hq194-grid">${companies.map(c=>hqCompany(c.name,'Private · '+c.tasks+' open tasks · '+c.leads+' active leads','data-sp="select-private" data-key="'+esc(c.key)+'"',c.selected,'building')).join('')}</div><button data-sp="manage-private" class="hq194-add">${hqIcon('plus')} Add private company</button>`:`<div class="hq194-empty"><div class="hq194-art" aria-hidden="true"><i></i><i></i><span>${hqIcon('building')}</span></div><div><h3>No private companies yet</h3><p>Create a private company to organize tasks, leads and projects in a dedicated space.</p><button class="hq194-cta" data-sp="manage-private">${hqIcon('plus')} Add private company</button></div></div>`}</div><div class="hq194-panel"><div class="hq194-panel-head"><span class="hq194-icon">${hqIcon('leads')}</span><div class="hq194-panel-copy"><h2>Shared workspaces</h2><p>Collaborate with your team across shared workspaces.</p></div><span class="hq194-count">${list.length} AVAILABLE</span></div><div class="hq194-grid">${list.map(s=>hqCompany(s.name,'Shared workspace · '+label(s.role),'data-sp="select" data-id="'+esc(s.id)+'"',current===s.id,'layers')).join('')||'<p class="hq194-muted">No shared workspaces available.</p>'}</div><form class="hq194-create" data-space-form="create">${typePicker}<span class="hq194-icon">${hqIcon('layers')}</span><div class="hq194-panel-copy"><h3>Create shared workspace</h3><p>A dedicated space for your team.</p></div><label class="hq194-input"><span class="hq194-sr">Workspace name</span>${input('name','','required maxlength="80" placeholder="Workspace name"')}</label><button class="primary hq194-cta" type="submit">${hqIcon('plus')} Create workspace</button></form></div></div>`;return;}page.innerHTML=`<div class="sp186-head sp31-top"><button data-sp="close" aria-label="Return to desktop">← Command desktop</button><strong>JARVIS <span class="sp31-separator">/</span> SPATIAL WORKSPACE</strong><span class="sp186-grow"></span>${detail?'<button data-sp="enter">Open business desktop</button><button data-sp="maps">Mindmaps</button>':''}<button data-sp="refresh">Refresh</button></div><div class="sp186-layout"><aside class="sp186-side"><small>WORKSPACE</small>${list.map(s=>`<button class="sp186-space ${current===s.id?'on':''}" data-sp="select" data-id="${s.id}"><span>${esc(s.name)}</span><small>${label(s.role)}</small></button>`).join('')||'<p>No business spaces yet.</p>'}<form data-space-form="create">${typePicker}${field('New workspace',input('name','','required maxlength="80" placeholder="Business name"'))}<button class="primary" type="submit">Create private space</button></form><button data-sp="private">Private business desktop ↗</button>${detail?spatialNav31():''}</aside><main class="sp186-main"><div data-space-status role="status" aria-live="polite"></div>${detail?`<div class="sp31-context"><span>${esc(detail.space.name)}</span><small>${label(detail.space.role)} · ${detail.members.length===1?'Private':'Shared'}</small></div>${spatialHeader31()}<nav class="sp186-tabs sp31-mobile-tabs" aria-label="Workspace tabs">${Object.entries(kinds).map(([k,v])=>`<button data-sp="tab" data-tab="${k}" ${k===tab?'aria-current="page"':''}>${v}</button>`).join('')}</nav>${ugc41()&&(tab==='overview'||tab.startsWith('ugc_'))?(tab==='overview'?'<section class="sp186-card"><form data-space-form="brief"><label>JARVIS · workspace command<input name="question" required maxlength="600" placeholder="Dodaj zadanie moodboard jutro / Add task moodboard tomorrow"></label><button>Execute / Ask</button></form><p data-answer role="status" style="white-space:pre-wrap"></p></section>':'')+'<div id="ugc41-module" class="ugc41"></div>':tab==='revenue'?revenuePanel():tab==='members'?settings41()+memberPanel():tab==='overview'?`${overview195()}`:records()}`:'<h1>Business spaces</h1><p>Select a workspace or create a new one. Existing private businesses remain in the private business desktop.</p>'}</main></div>`;mount41();}
+ async function load(id=current,{select=false,auto=false}={}){const t=++seq;const spaces=await api('/api/spaces');if(t!==seq||page.hidden)return;list=spaces;const present=spaces.some(s=>s.id===id);if(!choosing&&!present){desktop=false;window.JarvisBusinessDesktop5?.leave();choosing=true;page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');current=null;detail=null;edit=null;render();throw Error('Workspace no longer available. Choose another space.');}if(choosing){render();if(!select&&!(auto&&spaces.length===1))return;id=select?id:spaces[0].id;if(!spaces.some(s=>s.id===id))throw Error('Workspace no longer available.');}current=id;const result=await api('/api/spaces/'+current);if(t!==seq||page.hidden)return;detail=result;if(!choosing)publish41();if(!choosing&&desktop)window.JarvisBusinessDesktop5?.enter(detail.space);render();}
  async function run(fn){if(busy)return;busy=true;page.setAttribute('aria-busy','true');try{await fn();}catch(e){if(e.status===401||e.message.startsWith('Account changed')){list=[];detail=null;current=null;edit=null;choosing=true;desktop=false;window.JarvisBusinessDesktop5?.leave();page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');render();}else if(e.status===403){detail=null;edit=null;choosing=true;desktop=false;window.JarvisBusinessDesktop5?.leave();page.classList.remove('rc5-space-panel');document.body.classList.add('sp186-open');try{await load();}catch{render();}}error(e);}finally{busy=false;page.removeAttribute('aria-busy');}}
- function enterSelected(){if(!detail)return;reset28();window.JarvisBusinessDesktop5.enter(detail.space);desktop=true;choosing=false;page.classList.remove('rc6-picker');page.classList.add('rc5-space-panel');page.hidden=true;document.body.classList.remove('sp186-open');}
+ function publish41(){window.JarvisBusinessDesktop5.publishBackground(detail)}
+ async function completeTask(t){
+  const id=current,ticket=seq;
+  if(!desktop||choosing||!writable()||!detail.records.includes(t))throw Error('Task unavailable');
+  let error;
+  try{await api('/api/spaces/record',{id,kind:'task',recordId:t.id,version:t.version,data:{...t,status:'done'}})}
+  catch(e){if(e.status!==409)throw e;error=e}
+  const result=await api('/api/spaces/'+id);
+  if(current===id&&desktop&&!choosing&&ticket===seq&&session===window.JarvisSession){detail=result;publish41()}
+  if(error)throw error;
+ }
+ function enterSelected(){if(!detail)return;stop41();publish41();reset28();window.JarvisBusinessDesktop5.enter(detail.space);desktop=true;choosing=false;page.classList.remove('rc6-picker');page.classList.add('rc5-space-panel');page.hidden=true;document.body.classList.remove('sp186-open');}
  function open(){if(desktop){choose();return;}if(busy||!page.hidden)return;focusFrom=document.activeElement;document.getElementById('overlay').hidden=true;page.hidden=false;document.body.classList.add('sp186-open');current=null;detail=null;list=[];edit=null;choosing=true;tab='overview';render();page.querySelector('[data-sp=close]').focus();run(()=>load(current));}
- function close(){if(busy)return;if(desktop){page.hidden=true;document.body.classList.remove('sp186-open');return;}seq++;page.hidden=true;page.replaceChildren();list=[];detail=null;current=null;edit=null;document.body.classList.remove('sp186-open');focusFrom?.focus();}
+ function close(){if(busy)return;stop41();if(desktop){page.hidden=true;document.body.classList.remove('sp186-open');return;}seq++;page.hidden=true;page.replaceChildren();list=[];detail=null;current=null;edit=null;document.body.classList.remove('sp186-open');focusFrom?.focus();}
  page.addEventListener('click',e=>{const b=e.target.closest('button[data-sp]');if(!b)return;const a=b.dataset.sp;if(a==='close'){close();return;}if(busy)return;
   if(a==='enter'){if(detail){enterSelected();}return;}if(a==='maps'){const space=current;close();window.JarvisMindmaps4?.open(space);return;}
   if(a==='private'){exit();window.JarvisPrivateBusiness?.();return;}
@@ -4304,7 +4763,12 @@ function linkedPanel(r){
   if(a==='handoff'){handoff(b.dataset.id);return;}
   if(a==='export-leads'&&detail?.revenue){exportLeads();return;}
   if(a==='revenue-view'){if(Object.hasOwn(revenueViews262,b.dataset.view)){tab='revenue';edit=null;revenueView262=b.dataset.view;render();}return;}
-  if(a==='tab'){tab=b.dataset.tab;edit=null;if(tab==='revenue')revenueView262='pipeline';render();return;}
+  if(a==='linked41'){
+   const link=detail.taskLinks.find(l=>l.taskId===b.dataset.id);if(!link)return;
+   stop41();page.querySelector('main').innerHTML='<button data-sp="tab" data-tab="task">Back to tasks</button><div class="ugc41" id="ugc41-module"></div>';mount41();JarvisUGC41.openRecord(link.kind,link.recordId);return
+  }
+  if(a==='archive41'){stop41();page.querySelector('main').innerHTML='<button data-sp="tab" data-tab="members">Back</button><div class="ugc41" id="ugc41-module"></div>';mount41();return}
+  if(a==='tab'){if(b.dataset.tab==='maps'){module('maps');return}if(!Object.hasOwn(kinds,b.dataset.tab))return;tab=b.dataset.tab;edit=null;if(tab==='revenue')revenueView262='pipeline';render();return;}
   if(a==='cancel'){edit=null;render();return;}
   if(a==='new'){edit={kind:tab};render();return;}
   if(a==='edit'){edit={...detail.records.find(r=>r.id===b.dataset.id)};render();return;}
@@ -4337,7 +4801,11 @@ function linkedPanel(r){
   run(async()=>{await api('/api/spaces/revenue',{id:current,action:'stage',recordId:r.id,version:r.version,stage:column.dataset.crmStage});await load();const status=page.querySelector('[data-space-status]');if(status)status.textContent='Opportunity moved · no message sent';});
  });
  page.addEventListener('submit',e=>{const f=e.target.closest('form[data-space-form]');if(!f)return;e.preventDefault();e.stopPropagation();if(busy)return;const p=Object.fromEntries(new FormData(f)),action=f.dataset.spaceForm;
-  run(async()=>{if(action==='create'){const r=await api('/api/spaces',{name:p.name});tab='overview';await load(r.id,{select:true});enterSelected();return;}
+  run(async()=>{if(action==='type'){
+    const s=detail.space;if(!confirm('Change workspace type?'))return;
+    await api('/api/spaces/type',{id:s.id,type:p.type,typeVersion:s.typeVersion});
+    await load(s.id);enterSelected();return;
+   }if(action==='create'){const r=await api('/api/spaces',{name:p.name,type:p.type});tab='overview';await load(r.id,{select:true});enterSelected();return;}
    if(action==='reply'){analyzeReply(f.closest('[data-inbox]'));return;}
    if(action==='brief'){if(session.bridge27)return ask27(p.question);page.querySelector('[data-answer]').textContent=answer(p.question);return;}
    if(action==='revenue'){
@@ -4363,8 +4831,8 @@ function linkedPanel(r){
  // No records cached in the personal snapshot or passed to the assistant.
  // Reload on explicit refresh or space switch. Clear when returning to desktop.
  function exit(){if(busy)return;reset28();desktop=false;page.classList.remove('rc5-space-panel');close();window.JarvisBusinessDesktop5?.leave();}
- function choose(){if(busy)return;choosing=true;page.classList.remove('rc5-space-panel');page.hidden=false;document.body.classList.add('sp186-open');render();run(()=>load(current));}
- function module(k,view){if(busy||!desktop)return;if(k==='revenue')revenueView262=Object.hasOwn(revenueViews262,view)?view:'pipeline';if(k==='maps'){page.hidden=true;document.body.classList.remove('sp186-open');window.JarvisMindmaps4?.open(current);return;}if(!Object.hasOwn(kinds,k))return;tab=k;edit=null;choosing=false;page.classList.add('rc5-space-panel');page.hidden=false;document.body.classList.remove('sp186-open');render();run(()=>load(current));}
+ function choose(){if(busy)return;stop41();window.JarvisBusinessDesktop5.publishBackground(null);choosing=true;page.classList.remove('rc5-space-panel');page.hidden=false;document.body.classList.add('sp186-open');render();run(()=>load(current));}
+ function module(k,view){if(busy||!desktop||detail?.space.id!==current)return;const log=k==='ugc_log'&&ugc41();if(log)k='ugc_outreach';updateKinds();if(k==='revenue')revenueView262=Object.hasOwn(revenueViews262,view)?view:'pipeline';if(k==='maps'){page.hidden=true;document.body.classList.remove('sp186-open');window.JarvisMindmaps4?.open(current);return;}if(!Object.hasOwn(kinds,k))return;tab=k;edit=null;choosing=false;page.classList.add('rc5-space-panel');page.hidden=false;document.body.classList.remove('sp186-open');if(ugc41()&&(tab==='overview'||tab.startsWith('ugc_'))){render();const id=current;run(async()=>{await load(id);if(log&&current===id&&tab==='ugc_outreach'&&writable())JarvisUGC41.openNew('activity',{direction:'outbound',type:'manual_sent'})});return}render();run(()=>load(current));}
  async function reviewDraft(d){if(busy)throw Error('Wait for the current workspace operation');if(!d||!['shared_task','shared_project'].includes(d.kind)||!Number.isSafeInteger(d.spaceId))throw Error('Invalid shared draft');busy=true;try{const spaces=await api('/api/spaces'),selected=spaces.find(s=>s.id===d.spaceId);if(!selected||!['owner','admin','editor'].includes(selected.role))throw Error('No permission to create records in this workspace');const result=await api('/api/spaces/'+d.spaceId);if(!['owner','admin','editor'].includes(result.space.role))throw Error('No permission to create records in this workspace');if(d.projectId&&!result.records.some(r=>r.kind==='project'&&r.id===d.projectId))throw Error('The proposed project no longer exists in this workspace');if(d.assignee&&!result.members.some(m=>m.username===d.assignee))throw Error('The proposed assignee is not a workspace member');list=spaces;current=d.spaceId;detail=result;choosing=false;tab=d.kind==='shared_task'?'task':'project';edit={kind:tab,title:d.title,details:d.details||'',status:tab==='task'?'todo':'planned',...(tab==='task'?{due:d.due||'',projectId:d.projectId||'',assignee:d.assignee||''}:{})};window.JarvisAssistantUI?.closeChat();enterSelected();page.hidden=false;page.classList.add('rc5-space-panel');render();const status=page.querySelector('[data-space-status]');if(status)status.textContent='AI draft — review all fields and Save to create this record.';page.querySelector('form[data-space-form=record] input[name=title]')?.focus();}finally{busy=false;}}
  let setup28=null,epoch28=0;
  function reset28(){setup28=null;epoch28++}
@@ -4378,15 +4846,18 @@ function linkedPanel(r){
    const setup=resume||session.executive28&&(setup28||/^(?:(?:start|begin) (?:company )?setup|(?:i want to|we need to|our goal is|help me (?:finish|launch|acquire)) .+)[.!]?$/i.test(question.trim()));
    let result;
    if(team){result=await window.JarvisTeam29.request(space,team);result.trace=trace}
-   else if(setup){
+   else if(!ugc41()&&setup){
     try{result=await api('/api/spaces/executive',{id:space,question,zone,draft:setup28,action:resume?'resume':undefined});result.trace=trace}
     catch(e){if(valid())reset28();throw e}
     if(valid())setup28=result.draft||null;
    }else result=await api('/api/bridge',{question,space,zone,trace});
    if(!valid()||result.trace!==trace)throw Error('Workspace changed.');
    delta?.timing?.(result);delta?.(result.summary);
-   if(delta&&!busy){tab='overview';edit=null;page.hidden=false;page.classList.add('rc5-space-panel');render()}
-   const out=page.querySelector('[data-answer]');
+   if(result.mutation){
+    try{const fresh=await api('/api/spaces/'+space);if(!valid())return {content:result.summary};detail=fresh;publish41();if(delta){tab='overview';edit=null;page.hidden=false;page.classList.add('rc5-space-panel')}render()}
+    catch(e){if(!valid())return {content:result.summary};result.summary+=' · Saved, but refresh failed. Use Refresh.'}
+   }else if(delta&&!busy){tab='overview';edit=null;page.hidden=false;page.classList.add('rc5-space-panel');render()}
+   let out=page.querySelector('[data-answer]');if(!out&&ugc41()){out=document.createElement('section');out.dataset.answer='';out.setAttribute('role','status');out.style.whiteSpace='pre-wrap';page.querySelector('main')?.prepend(out)}
    if(out){
     if(team){out.replaceChildren();window.JarvisTeam29.panel(out,result,space,valid);return {content:result.summary}}
     out.textContent=[result.summary,...result.rows].join('\n');
@@ -4417,7 +4888,7 @@ function linkedPanel(r){
    }
    return {content:result.summary};
  }
- window.JarvisSharedSpaces={reset28,ask27,open,close,exit,choose,module,reviewDraft};
+ window.JarvisSharedSpaces={hqIcon,completeTask,openTask,newTask:()=>openTask(),reset28,ask27,open,close,exit,choose,module,reviewDraft};
 
 })();
 </script><style>.os4{display:grid;gap:12px;padding:4px;min-width:0}.os4-card{border:1px solid var(--border);background:var(--glass);border-radius:10px;padding:14px;min-width:0;display:grid;gap:10px}.os4-card h2{font-size:16px;margin:0}.os4-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.os4-grid>div{display:grid;gap:12px}.os4-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.os4-metrics strong{font-size:22px;display:block}.os4-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}.os4-row>div:first-child,.os4-row>label:first-child{flex:1;min-width:0}.os4-row small,.os4-log small{display:block}.os4-row button{font-size:12px;padding:6px 9px}.os4-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.os4-fields label,.os4-card form label{display:grid;gap:4px;min-width:0}.os4-fields input,.os4-fields select{width:100%;min-width:0}.os4-drop{border:1px dashed var(--border);padding:16px;text-align:center;border-radius:8px;opacity:.8}.os4-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.os4-week>div{display:grid;gap:6px;text-align:center}.os4-summary{white-space:pre-wrap}.os4-card progress{width:100%;accent-color:var(--accent)}.os4-goal-steps{grid-column:1/-1}.os4-goal-steps .os4-row input:not([type=checkbox]){flex:1;min-width:110px}.os4-pipeline{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,1fr);overflow-x:auto;gap:8px}.os4-pipeline>section{align-content:start}.os4-compact-dialog{width:min(720px,94vw)!important}.os4-quick-task{display:block!important}.os4-quick-task .record-main{display:grid;gap:14px}.os4-quick-task .record-notes{border:0;padding:0}.os4-quick-task .record-properties{display:grid;gap:8px}.os4-quick-task .record-field{display:grid;grid-template-columns:1fr!important;gap:4px}.os4-quick-task details:not([open])>*:not(summary){display:none!important}.os4-quick-task summary{cursor:pointer}.os4-log{border-bottom:1px solid var(--border)}
@@ -5129,6 +5600,45 @@ html body #personalVoice184 #cube{display:block!important;position:absolute!impo
  #personalVoice184 .v17-controls button{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){html body #personalVoice184:not([hidden]),#personalVoice184 .v17-scroll{animation:none}}
+</style><style>:root{--rc41-panel:#111B27;--rc41-raised:#172333;--rc41-text:#EDF3F9;--rc41-sub:#A9B8C9;--rc41-edge:rgba(187,211,240,.15);--rc41-error:#F4A6A1;--rc41-success:#82D4AF}
+#entry001 .rc41-boot-brand{display:none;pointer-events:none;position:absolute;inset:auto 0 9%;text-align:center;letter-spacing:.28em;font-size:24px;z-index:3}
+#entry001:is(.entry-checking6,.entry-exit6) .rc41-boot-brand{display:grid;gap:8px}
+.rc41-boot-brand :is(small,span){font-size:12px;letter-spacing:.12em}
+.ugc41,#rc41NextActions{font:14px/1.5 system-ui;color:var(--rc41-text);background:var(--rc41-panel);border:1px solid var(--rc41-edge);border-radius:14px;padding:16px;overflow-wrap:anywhere}
+.ugc41 :is(.ugc41-toolbar,nav,.filters41){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ugc41 h2{font-size:22px;margin:0 auto 0 0}
+.ugc41 article,.ugc41 section{padding:12px;margin:8px 0;border:1px solid var(--rc41-edge);border-radius:14px}
+.ugc41 label,.ugc41 small,#rc41NextActions small{display:grid;gap:4px;color:var(--rc41-sub);font-size:13px;margin:8px 0}
+.ugc41 :is(input,textarea,select,button),#rc41NextActions button{background:var(--rc41-raised);color:var(--rc41-text);border:1px solid var(--rc41-edge);border-radius:8px;padding:8px;max-width:100%;min-height:40px;font:inherit;white-space:normal;cursor:pointer}
+.ugc41 textarea{min-height:110px}
+.ugc41 :is(button:hover,a,:focus-visible),#rc41NextActions button:hover{color:rgb(var(--wireRGB151,130,212,175))}
+.ugc41 [role=alert]{color:var(--rc41-error);position:sticky;bottom:0;background:var(--rc41-panel);padding:12px}
+.drawer41{max-width:440px;margin-inline-start:auto!important;white-space:pre-wrap}
+.ugc41 .save41{position:sticky;bottom:env(safe-area-inset-bottom);width:100%;color:var(--rc41-success)}
+.board41{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(218px,1fr);overflow:auto;gap:8px}
+.month41{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.month41>div{border:1px solid var(--rc41-edge);min-height:52px;padding:4px}
+.rc41-desktop #sharedInfo5{max-width:292px}
+.rc41-desktop .sp31-nav{width:220px}
+#rc41NextActions{position:absolute;right:24px;top:20%;width:clamp(240px,22vw,320px);max-height:62%;overflow:auto;pointer-events:auto;z-index:2;box-sizing:border-box}
+#rc41NextActions summary{font-size:18px;cursor:pointer;margin-bottom:8px}
+#rc41NextActions details>div{display:grid;grid-template-columns:32px 1fr;align-items:center;margin-top:8px}
+#rc41NextActions small{grid-column:2}
+#rc41NextActions[hidden],body:has(.rc5-space-panel:not([hidden])) #rc41NextActions,.sp186-open #rc41NextActions{display:none}
+:is(body.light,[data-theme=light]) :is(.ugc41,#rc41NextActions){--rc41-panel:#fff;--rc41-raised:#edf3f9;--rc41-text:#0a1019;--rc41-sub:#394859;--rc41-edge:#cbd6e2}
+@media(max-width:1199px){#rc41NextActions{top:auto;bottom:calc(68px + env(safe-area-inset-bottom));max-height:155px;width:calc(100% - 48px)}}
+@media(max-width:720px){#rc41NextActions{position:relative;inset:auto;margin:8px;width:auto;max-height:210px}.ugc41{padding:8px}.drawer41{max-width:none}.ugc41 :is(button,input,select),#rc41NextActions button{min-height:44px;min-width:44px}}
+
+.ugc41 fieldset{margin:12px 0;min-width:0;border:1px solid var(--rc41-edge);border-radius:8px}
+.ugc41 .drawer41 input[type=checkbox]{justify-self:start}
+.ugc41 .drawer41 label:has(input[type=checkbox]){display:flex;align-items:center;justify-content:space-between}
+@media(max-width:720px){.ugc41 form.drawer41{max-height:calc(var(--viewport41,100dvh) - 155px);overflow:auto;padding-bottom:env(safe-area-inset-bottom)}}
+
+.rc41-desktop #dock [data-shared-group195] svg{width:16px;height:16px;margin-right:6px;vertical-align:middle}
+.rc41-desktop #dock [data-shared-group195][aria-pressed=true]{background:var(--rc41-raised);color:var(--rc41-text)}
+.rc41-desktop #dock{min-height:60px;padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:961px){.ugc41:has(>.rail41){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,440px);gap:12px;align-items:start}.ugc41>.rail41{grid-column:1;grid-row:1/span 12;max-height:74vh;overflow:auto}.ugc41:has(>.rail41)>:not(.rail41){grid-column:2;width:100%;box-sizing:border-box}}
+@media(pointer:coarse){.ugc41 button,.rc41-desktop #dock button,#rc41NextActions button{min-width:44px;min-height:44px}}
 </style><script>(()=>{'use strict';
  const gate=document.getElementById('entry001'),form=document.getElementById('entryForm001'),status=document.getElementById('entryStatus001');
  const fields=[...form.querySelectorAll('input,button')];
@@ -5142,15 +5652,16 @@ html body #personalVoice184 #cube{display:block!important;position:absolute!impo
  function say(t){status.textContent=t;}
  async function request(path,options={}){if(!allowed)throw Error('Unsupported frontend origin');const headers=new Headers(options.headers);if(options.method==='POST'){headers.set('Content-Type','application/json');if(identity)headers.set('X-Jarvis-Account',identity.id);}return fetch(api+path,{...options,headers,credentials:'include',cache:'no-store',signal:options.signal||AbortSignal.timeout(150000)});}
  async function logout(){if(loggingOut)return;if(window.JarvisAssistantUI?.isBusy()){alert('Finish the current conversation before logging out.');return;}loggingOut=true;try{await window.JarvisPreviewStorage.flush();const r=await request('/api/logout',{method:'POST',body:'{}'});if(!r.ok&&r.status!==401)throw Error('Logout failed');window.JarvisAssistantUI?.reset();location.reload();}catch(e){alert('Unable to log out safely. Retry or export unsaved changes.');}finally{loggingOut=false;}}
- async function launch(session,animate=false){if(started)return;started=true;await window.JarvisGateway6.exit(animate);identity=session.user;window.JarvisSession={api,user:identity,snapshot:session.snapshot,trace27:()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join(''),bridge27:session.bridge27===true,executive28:session.executive28===true,team29:session.team29===true,assistantEnabled:session.assistantEnabled,knowledgeWriteEnabled:session.knowledgeWriteEnabled===true,fetch:request,logout};
+ function phase41(message){gate.querySelector(".rc41-boot-brand span").textContent=message}
+ async function launch(session,animate=false){if(started)return;started=true;phase41("Authenticated");await window.JarvisGateway6.exit(animate);phase41("Launching scripts");identity=session.user;window.JarvisSession={api,user:identity,snapshot:session.snapshot,trace27:()=>Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join(''),bridge27:session.bridge27===true,executive28:session.executive28===true,team29:session.team29===true,assistantEnabled:session.assistantEnabled,knowledgeWriteEnabled:session.knowledgeWriteEnabled===true,fetch:request,logout};
   document.body.classList.add('startup143');document.body.classList.remove('entry-locked001');
   // Run original inline scripts only after authenticated state is available.
   let bootError=false;const onError=()=>{bootError=true};window.addEventListener('error',onError);
   for(const old of document.querySelectorAll('script[type="application/x-sargulis-source"]')){const script=document.createElement('script');script.textContent=old.textContent;old.after(script);if(bootError)break;}
   window.removeEventListener('error',onError);
-  if(bootError||!window.JarvisAssistantUI||!window.JarvisPreviewStorage){document.body.classList.add('entry-locked001');document.body.classList.remove('startup143');gate.classList.remove('entry-exit6','entry-checking6');say('Unable to start JARVIS. Reload to retry.');return;}
+  if(bootError||!window.JarvisAssistantUI||!window.JarvisPreviewStorage){document.body.classList.add('entry-locked001');document.body.classList.remove('startup143');gate.classList.remove('entry-exit6','entry-checking6');phase41('Failed');say('Unable to start JARVIS. Reload to retry.');return;}
   if(session.assistantEnabled)window.JarvisAssistantUI.setTransport({async send({question,trace,onTiming,conversationId,messages,mode,signal,onDelta,onStatus}){signal=AbortSignal.any([signal,AbortSignal.timeout(930000)].filter(Boolean));let r;try{onStatus?.('Syncing workspace…');const sync=AbortSignal.any([signal,AbortSignal.timeout(15000)]);if(!/^(?:hi|hey|hello|thanks)(?: jarvis)?[.!?]*$/i.test(question))await Promise.race([window.JarvisPreviewStorage.flush(),new Promise((_,reject)=>{if(sync.aborted)reject(sync.reason);else sync.addEventListener('abort',()=>reject(sync.reason),{once:true})})]);if(signal?.aborted)throw signal.reason;r=await request('/api/chat/stream',{method:'POST',body:JSON.stringify({question,trace,client:!!window.JarvisTimer27,zone:Intl.DateTimeFormat().resolvedOptions().timeZone,conversationId,messages,mode}),signal});}catch(e){if(signal?.aborted)throw e;throw Error('Unable to sync workspace or connect to JARVIS API. Retry when ready.');}if(r.status===404)throw Error('Chat upgrade pending: backend RC.7 required.');if(!r.ok){const j=await r.json();throw Error(j.error||'Assistant unavailable');}const reader=r.body.getReader(),decoder=new TextDecoder();let buf='',content='',sources=[],card=[],done=false;try{while(true){const x=await reader.read();if(x.done)break;buf+=decoder.decode(x.value,{stream:true});let match;while((match=/\r?\n\r?\n/.exec(buf))){const frame=buf.slice(0,match.index);buf=buf.slice(match.index+match[0].length);const data=frame.split(/\r?\n/).filter(x=>x.startsWith('data:')).map(x=>x.slice(5).trimStart()).join('\n');if(!data)continue;const j=JSON.parse(data);if(j.type==='timing'&&j.trace===trace)onTiming?.(j);if(j.type==='card'&&Array.isArray(j.rows))card=j.rows.filter(x=>typeof x==='string').slice(0,30);if(j.type==='delta'){content+=j.text;onDelta?.(j.text)}if(j.type==='status')onStatus?.(j.message);if(j.type==='error')throw Error(j.message);if(j.type==='done'){done=true;break;}if(j.type==='sources'){if(Array.isArray(j.sources))sources=j.sources.filter(x=>typeof x==='string'&&x.length<=100).slice(0,24);}}if(done)break;}if(!done)throw Error('Connection interrupted. Retry.');return {content,sources,card};}finally{reader.cancel().catch(()=>{});reader.releaseLock();}}});
-  observer.disconnect();for(const el of document.body.children)if(el!==gate)el.inert=false;gate.hidden=true;window.dispatchEvent(new Event('resize'));}
+  observer.disconnect();for(const el of document.body.children)if(el!==gate)el.inert=false;phase41("Ready");gate.hidden=true;window.dispatchEvent(new Event('resize'));}
  async function check(animate=false){const r=await request('/api/session');if(r.status===401){say(animate?'Session could not be established. Try again.':'');enable(true);form.elements.username.focus({preventScroll:true});return;}if(!r.ok)throw Error('Connection unavailable');await launch(await r.json(),animate);}
  form.addEventListener('submit',async e=>{e.preventDefault();if(authenticating||started)return;authenticating=true;const p=Object.fromEntries(new FormData(form));enable(false);say('');try{const r=await request('/api/login',{method:'POST',body:JSON.stringify(p)});form.elements.password.value='';if(!r.ok){const error=await r.json();say(error.error||'Login failed');enable(true);return;}await check(true);}catch{say('Unable to connect. Try again.');enable(true);}finally{authenticating=false;}});
  if(!allowed){gate.classList.remove('entry-checking6');say('Open admin.sitewarrior.eu or the local Node server.');return;}say('Connecting…');check().catch(()=>{say('Unable to connect. Try again.');enable(true);});
