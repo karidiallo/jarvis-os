@@ -1,3 +1,4 @@
+import {ugcAction,ugcView} from './ugc.mjs';
 import {configuration,sharedType,setType} from './workspace-types.mjs';
 /* Canonical server-side business spaces. Private snapshots are never copied. */
 import {executive} from './executive.mjs';
@@ -30,7 +31,7 @@ export async function space(tx,id,uid){
 function publicSpace(s){return {id:Number(s.id),name:s.name,role:s.role,type:s.type??"business",typeVersion:Number(s.typeVersion??s.type_version??0)};}
 function record(r){return {id:r.id,kind:r.kind,projectId:r.project_id||'',version:Number(r.version),created:Number(r.created),updated:Number(r.updated),...JSON.parse(r.data)};}
 async function members(tx,s){return (await tx.prepare('SELECT users.username,users.name,users.id,members.role FROM users JOIN members ON users.id=members.user_id WHERE members.space_id=? ORDER BY users.username').all(s.id)).map(u=>({username:u.username,name:u.name,role:u.id===s.owner_id?'owner':u.role}));}
-async function cleanRecord(tx,s,kind,p,editing){
+export async function cleanRecord(tx,s,kind,p,editing){
   if(!p||typeof p!=='object'||Array.isArray(p))fail(400,'Invalid record');
   const title=string(p.title,150,true),details=string(p.details,kind==='document'?12000:4000);
   let projectId=p.projectId?recordId(p.projectId):null;
@@ -84,6 +85,8 @@ async function cleanRecord(tx,s,kind,p,editing){
   return {data:JSON.stringify(data),projectId};
 }
 export async function sharedGET(uid,path){
+  const ugc=path.match(/^\/api\/spaces\/(\d+)\/ugc(?:\/(property|contact|collaboration|activity|proposal|deliverable|stay))?$/);
+  if(ugc)return transaction(async tx=>ugcView(tx,await space(tx,sid(Number(ugc[1])),uid),{kind:ugc[2]}));
   if(path==='/api/spaces'){
     const rows=await db.prepare('SELECT spaces.id,spaces.name,spaces.owner_id,members.role,workspace_config.type,workspace_config.version AS type_version FROM spaces LEFT JOIN workspace_config ON workspace_config.space_id=spaces.id LEFT JOIN members ON members.space_id=spaces.id AND members.user_id=? WHERE spaces.owner_id=? OR members.user_id=? ORDER BY spaces.id').all(uid,uid,uid);
     return rows.map(s=>publicSpace({...s,role:s.owner_id===uid?'owner':s.role}));
@@ -92,6 +95,10 @@ export async function sharedGET(uid,path){
   return transaction(async tx=>{const s=await space(tx,sid(Number(match[1])),uid);const rows=(await tx.prepare('SELECT * FROM space_records WHERE space_id=? ORDER BY created DESC,id').all(s.id)).map(record);return {space:publicSpace(s),revenue:{...revenueView(rows),linksEnabled:true,jobs:jobViews(rows)},members:await members(tx,s),records:rows.filter(r=>!r.extension),notes:await tx.prepare('SELECT notes.id,content,created,users.name AS author FROM notes JOIN users ON users.id=notes.author_id WHERE space_id=? ORDER BY notes.id DESC LIMIT 100').all(s.id)};});
 }
 export async function sharedPOST(uid,path,p){
+  if(path==='/api/spaces/ugc'||path==='/api/spaces/ugc/query')return transaction(async tx=>{
+    const s=await space(tx,sid(p.id),uid);
+    return path.endsWith('/query')?ugcView(tx,s,p):ugcAction(tx,s,uid,p);
+  });
   if(path==='/api/spaces/revenue'&&['enqueue','cancelRun'].includes(p.action)){
     const result=await transaction(async tx=>{
       const s=await space(tx,sid(p.id),uid);
