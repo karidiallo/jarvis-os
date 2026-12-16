@@ -1,5 +1,5 @@
 import {agenda} from './initiative.mjs';
-import {sharedGET} from './workspaces.mjs';
+import {sharedGET,sharedPOST} from './workspaces.mjs';
 import {catalog} from './catalog.mjs';
 
 export const normalize=s=>s.trim().toLowerCase().replace(/[’]/g,"'").replace(/[.!?]+$/,'').replace(/^(?:(?:hey|hi|hello|ok|okay) )?jarvis[,!:. ]+/,'').replace(/^please /,'').replace(/\s+/g,' ');
@@ -92,7 +92,7 @@ export async function companyQuery(uid,id,question,zone='UTC'){
   if(/^follow[ -]?ups?$/.test(q))return result('tasks','Follow-ups',info.agenda.filter(t=>t.purpose==='follow_up').map(t=>t.title+' · '+(t.due||'')));
   const kind=/^proposals?( needed)?$/.test(q)?'proposal':/^collaboration(s| status)?$/.test(q)?'collaboration':/^properties( summary)?$/.test(q)?'property':null;
   if(kind){
-   const {items}=await sharedGET(uid,path+'/'+kind);
+   const {items}=await sharedPOST(uid,'/api/spaces/ugc/query',{id,kind,filter:kind==='proposal'?{subset:'needed'}:{}});
    return result('overview',space.name,items.filter(r=>kind!=='proposal'||['needed','draft'].includes(r.data.status)).map(r=>r.data.title+' · '+(r.data.stage||r.data.status)));
   }
   return result('overview','Overview, tasks, follow-ups, proposals needed, collaboration status, properties summary. For SCOUT open Discovery and select country, destination and property type.');

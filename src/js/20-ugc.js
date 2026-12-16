@@ -22,7 +22,8 @@ const choices={
 
 const views={ugc_properties:'property',ugc_collaborations:'collaboration',ugc_outreach:'activity',ugc_proposals:'proposal',ugc_content:'deliverable',ugc_travel:'stay'};
 let ctx,root,controller,generation=0;
-function unmount(){controller?.abort();generation++;ctx=null;root=null}
+function resize41(){if(root)root.style.setProperty('--viewport41',(window.visualViewport?.height||innerHeight)+'px')}
+function unmount(){window.visualViewport?.removeEventListener('resize',resize41);controller?.abort();generation++;ctx=null;root=null}
 function el(tag,parent,text){
  const n=document.createElement(tag);if(text!=null)n.textContent=text;parent.append(n);return n;
 }
@@ -35,14 +36,14 @@ async function run(fn){
   if(token!==generation||!ctx?.isCurrent())return;
   const alert=el('div',root,e.message);alert.setAttribute('role','alert');
   if(e.status===409){
-   button(alert,'Copy draft',()=>navigator.clipboard.writeText(JSON.stringify(Object.fromEntries(new FormData(root.querySelector('form'))))));
+   button(alert,'Copy draft',()=>navigator.clipboard.writeText(JSON.stringify(root.querySelector('form')?.draft41?.()??{})));
    button(alert,'Reload',refresh);
   }
   alert.scrollIntoView({block:'nearest'});
  }
 }
 function begin(title){
- controller?.abort();controller=new AbortController();generation++;root.replaceChildren();
+ controller?.abort();controller=new AbortController();generation++;root.replaceChildren();delete root.dataset.listKind;
  const h=el('header',root);el('h2',h,title);
  if(ctx.space.type!=='ugc_travel')for(const k of Object.keys(fields))button(h,k,()=>list(k));
  return h;
@@ -100,6 +101,7 @@ const opts=(kind,k)=>choices[k==='status'||k==='type'?kind:k]?.split(' ');
 const board={Discovery:stages.slice(0,3),Contacted:stages.slice(3,5),Proposal:stages.slice(5,8),Negotiation:['negotiation'],Confirmed:stages.slice(9,11),Delivery:stages.slice(11,14),Closed:stages.slice(14)};
 async function list(kind,filter={},cursor=null,where={}){
  const h=begin(kind);
+ root.dataset.listKind=kind;
  if(!readOnly())button(h,'New '+kind,()=>openNew(kind,where));
  const params={filter,cursor,...where};
  if(kind==='activity'){
@@ -113,11 +115,19 @@ async function list(kind,filter={},cursor=null,where={}){
  el('button',f,'Filter');button(f,filter.archived?'Active':'Archived',()=>list(kind,{archived:!filter.archived}));
  f.onsubmit=e=>{e.preventDefault();const {propertyId,...values}=Object.fromEntries(new FormData(f));run(()=>list(kind,values,null,{propertyId}))};
  const loading=el('p',root,'Loading…');
- const r=await query(kind,params);loading.remove();
+ let r,ordered;
+ if(kind==='activity'||kind==='stay'){
+  ordered=await all(kind,{filter,...where});
+  ordered.sort(kind==='activity'?(a,b)=>Date.parse(b.data.occurredAt)-Date.parse(a.data.occurredAt):(a,b)=>a.data.start.localeCompare(b.data.start));
+  const offset=cursor||0;
+  r={items:ordered.slice(offset,offset+50),total:ordered.length,nextCursor:ordered.length>offset+50?offset+50:null};
+ }else r=await query(kind,params);
+ loading.remove();
  if(!r.total)el('p',root,kind==='property'&&!readOnly()?'Add your first property':'No matching records');
  if(kind==='stay'){
   const deadlines=(await Promise.all(['proposal','deliverable','collaboration'].map(k=>all(k)))).flat().filter(x=>x.data.due).sort((a,b)=>a.data.due.localeCompare(b.data.due));
   r.items.sort((a,b)=>a.data.start.localeCompare(b.data.start));
+  const calendarItems=ordered;
   const month=control(root,'month',null,new Date().toISOString().slice(0,7),'month'),grid=el('div',root);grid.className='month41';
   (month.onchange=()=>{
    grid.replaceChildren();if(!month.value)return;
@@ -126,7 +136,7 @@ async function list(kind,filter={},cursor=null,where={}){
     if(new Date(date).getUTCDate()!==i)break;
     const day=el('div',grid,i);day.dataset.date=date;if(i===1)day.style.gridColumnStart=1+(new Date(date).getUTCDay()+6)%7;
     for(const x of deadlines)if(x.data.due===date)button(day,title(x),()=>openRecord(x.kind,x.id));
-    for(const x of r.items)if(x.data.start<=date&&date<=x.data.end)button(day,x.data.status+' '+title(x),()=>openRecord(kind,x.id));
+    for(const x of calendarItems)if(x.data.start<=date&&date<=x.data.end)button(day,x.data.status+' '+title(x),()=>openRecord(kind,x.id));
    }
   })();
   el("h3",root,"Deadlines");for(const x of deadlines)row(root,x);el("h3",root,"Stays");
@@ -145,7 +155,13 @@ function mutation(kind,r,action,data,extra={},requestId=crypto.randomUUID()){
  return api('ugc',{id:ctx.space.id,kind,action,requestId,recordId:r?.id,version:r?.version,data,...extra});
 }
 async function openRecord(kind,id){
+ const retain=root.dataset.listKind===kind&&innerWidth>960;
+ const previous=retain?[...root.children].filter(n=>!n.classList.contains('rail41')):[];
  const h=begin(kind);button(h,'Back',()=>list(kind));
+ if(retain){
+  const rail=el('aside',root);rail.className='rail41';rail.append(...previous);
+  root.prepend(rail);
+ }
  const r=(await query(kind,{recordId:id})).items[0];if(!r)throw Error('Record unavailable');
  const d=r.data,drawer=el('section',root);drawer.className='drawer41';el('h3',drawer,title(r));
  for(const [k,v] of Object.entries(d)){
@@ -153,6 +169,14 @@ async function openRecord(kind,id){
   if(['website','instagram','documentUrl','outputUrl','sourceUrl','evidenceUrl'].includes(k)){
    const link=el('a',drawer,k);link.href=v;link.target='_blank';link.rel='noopener noreferrer';
   }else el('p',drawer,k+' · '+(Array.isArray(v)?JSON.stringify(v,null,2):v));
+ }
+ if(kind==='proposal'){
+  const versions=await all('proposal',{collaborationId:r.collaborationId});
+  const chain=new Set([id]);let parent=d.previousProposalId;
+  while(parent&&!chain.has(parent)){chain.add(parent);parent=versions.find(v=>v.id===parent)?.data.previousProposalId}
+  for(const v of [...versions].reverse())if(chain.has(v.data.previousProposalId))chain.add(v.id);
+  el('h3',drawer,'Versions');
+  for(const v of versions.filter(x=>chain.has(x.id)))button(drawer,title(v)+' · '+v.data.status+' · '+new Date(v.created).toLocaleDateString(),()=>openRecord(kind,v.id));
  }
  if(r.propertyId)button(drawer,'Property',()=>openRecord('property',r.propertyId));
  if(r.collaborationId)button(drawer,'Collaboration',()=>openRecord('collaboration',r.collaborationId));
@@ -173,7 +197,7 @@ async function openRecord(kind,id){
    if(kind==='proposal'){
     button(drawer,'Copy draft',()=>navigator.clipboard.writeText([d.brief,d.creativeDirection,d.deliverables].join('\n')));
     button(drawer,'New revision',()=>openNew(kind,{...d,status:'draft',sharedAt:undefined,previousProposalId:id,templateVersion:(d.templateVersion||1)+1}));
-    if(d.previousProposalId)button(drawer,'Previous revision',()=>openRecord(kind,d.previousProposalId));
+    
     if(d.status==='approved')button(drawer,'Mark shared',()=>confirm('I have shared this proposal')&&act('mark_proposal_shared',{confirmed:true,sharedAt:new Date().toISOString()}));
     if(d.status==='shared')button(drawer,'Accepted',()=>act('save',{status:'accepted'}));
    }
@@ -205,12 +229,35 @@ function followup(r){
  })};
 }
 
+function collection(form,k,values){
+ const section=el('fieldset',form);el('legend',section,k==='referenceLinks'?'References':k==='sources'?'Sources':'Tags');
+ const rows=el('div',section),entries=[];
+ const add=initial=>{
+  if(entries.length>=12)return;
+  const row=el('section',rows),controls={};
+  const field=(name,v,options,type)=>{const n=control(row,name,options,v,type);n.removeAttribute('name');controls[name]=n;return n};
+  if(k==='tags')field('tag',initial||'').maxLength=40;
+  else{
+   field('url',initial?.url||'',null,'url').required=true;
+   if(k==='sources'){
+    field('title',initial?.title||'').maxLength=200;
+    field('method',initial?.method||'manual',['manual','search_result']);
+    field('checkedAt',initial?.checkedAt||new Date().toISOString());
+    field('status',initial?.status||'unverified',['unverified','human_verified']);
+   }else field('licensing',initial?.licensing||'unknown',['unknown','owned','licensed']);
+  }
+  entries.push(controls);
+  button(row,'Remove',()=>{entries.splice(entries.indexOf(controls),1);row.remove()});
+ };
+ values.forEach(add);button(section,'Add '+({sources:'source',referenceLinks:'reference',tags:'tag'})[k],()=>add());
+ return ()=>entries.map(item=>k==='tags'?item.tag.value:Object.fromEntries(Object.entries(item).map(([field,n])=>[field,n.value])));
+}
 async function editor(kind,preset={},r){
  const h=begin((r?'Edit ':'New ')+kind);button(h,'Back',()=>r?openRecord(kind,r.id):list(kind));
  const form=el('form',root);form.className='drawer41';
  const defaults={timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,occurredAt:new Date().toISOString(),templateVersion:1,quantity:1,priority:'normal',eligibility:'unknown',...preset};
  const relations={propertyId:'property',contactId:'contact',collaborationId:'collaboration'};
- const arrays=['sources','referenceLinks','tags'],numbers=['quantity','amountMinor','templateVersion','proposedNights'];
+ const collections={},arrays=['sources','referenceLinks','tags'],numbers=['quantity','amountMinor','templateVersion','proposedNights'];
  for(const key of fields[kind].split(' ')){
   if(['stage','sharedAt','correctedActivityId','previousProposalId','historical'].includes(key))continue;
   let options=opts(kind,key),value=defaults[key];
@@ -219,10 +266,14 @@ async function editor(kind,preset={},r){
   if(kind==='activity'&&key==='type')options=r?['correction']:options.slice(0,6);
   if(kind==='proposal'&&key==='status')options=options.filter(x=>!['shared','accepted'].includes(x));
   const type=arrays.includes(key)||'description notes terms body shotList brief logistics creativeDirection deliverables'.split(' ').includes(key)?'textarea':numbers.includes(key)?'number':/Start$|End$|Due$|^(start|end|due)$/.test(key)?'date':/Url$|^(website|instagram)$/.test(key)?'url':'text';
-  if(arrays.includes(key))value=JSON.stringify(value||[],null,2);
+  if(arrays.includes(key)){collections[key]=collection(form,key,value||[]);continue}
   const input=control(form,key,options,value,type);
-  if(key==='sources')el('small',form,'JSON array · url, title, checkedAt (UTC), method (manual/search_result), status (unverified/human_verified)');
-  if(key==='referenceLinks')el('small',form,'JSON array · url, licensing (unknown/owned/licensed)');
+  if(key==='title')input.maxLength=150;
+  if(['country','title','occurredAt','timezone','body','propertyId'].includes(key))input.required=true;
+  if(key==='contactId')input.onchange=()=>{
+   const suppressed=input.selectedOptions[0]?.textContent.includes('Do not contact');
+   if(suppressed)el('p',form,'Do not contact. Record historical facts only and give a reason.').setAttribute('role','alert');
+  };
  }
  const checks={};
  function check(k,label){const l=el('label',form,label);checks[k]=el('input',l);checks[k].type='checkbox'}
@@ -233,9 +284,10 @@ async function editor(kind,preset={},r){
  if(kind==='stay')check('confirmConflict','Confirm overlapping dates');
  const save=el('button',form,'Save');save.className='save41';
  let key,last;
+ form.draft41=()=>({...Object.fromEntries(new FormData(form)),...Object.fromEntries(Object.entries(collections).map(([k,read])=>[k,read()]))});
  form.onsubmit=e=>{e.preventDefault();run(async()=>{
   const data=Object.fromEntries(new FormData(form)),extra=Object.fromEntries(Object.entries(checks).map(([k,n])=>[k,n.checked]));
-  for(const k of arrays)if(data[k])data[k]=JSON.parse(data[k]);
+  for(const [k,read] of Object.entries(collections))data[k]=read();
   for(const k of numbers)if(data[k])data[k]=Number(data[k]);
   if(preset.previousProposalId)data.previousProposalId=preset.previousProposalId;
   if(extra.historical)data.historical=true;
@@ -286,6 +338,6 @@ function refresh(){return run(async()=>{
  if(ctx.tab==='ugc_team'){begin('AI Workforce');return team(false)}
  if(views[ctx.tab])return list(views[ctx.tab]);return overview();
 })}
-function mount(container,context){unmount();root=container;ctx=context;refresh()}
+function mount(container,context){unmount();root=container;ctx=context;resize41();window.visualViewport?.addEventListener('resize',resize41);refresh()}
 window.JarvisUGC41={mount,unmount,refresh,openRecord:(k,id)=>run(()=>openRecord(k,id)),openNew};
 })();

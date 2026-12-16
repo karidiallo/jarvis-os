@@ -434,11 +434,15 @@ function linkedPanel(r){
  }
  function overview195(){const rows=detail.records, tasks=rows.filter(r=>r.kind==='task'&&r.status!=='done'),projects=rows.filter(r=>r.kind==='project'&&r.status==='active'),docs=rows.filter(r=>r.kind==='document'&&!r.details?.startsWith('JARVIS_MINDMAP_V1\n')),today=date(),overdue=tasks.filter(r=>r.due&&r.due<today),ordered=[...tasks].sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));const metrics=[['Open tasks',tasks.length,'task','tasks'],['Active projects',projects.length,'project','layers'],['Overdue',overdue.length,'task','tasks'],['Members',detail.members.length,'members','leads']];return `<div class="sp195-overview"><div class="sp195-kicker">BUSINESS / COMMAND</div>${session.bridge27?'<form data-space-form="brief"><input name="question" aria-label="Ask this company" placeholder="Start setup · Resume setup · AI team · Ask LEO" required maxlength="600"><button>Ask JARVIS</button></form><div data-answer role="status" style="white-space:pre-wrap"></div>':''}${radar()}<div class="sp195-metrics">${metrics.map(([n,v,k,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><small>${n}</small><strong>${v}</strong></button>`).join('')}</div><div class="sp195-block"><div class="sp186-row"><h2>Next actions</h2>${detail.revenue?'<button data-sp="tab" data-tab="revenue">Revenue · '+detail.revenue.leads.length+'</button>':''}<span class="sp186-grow"></span><button data-sp="tab" data-tab="task">All tasks ↗</button></div>${ordered.slice(0,5).map(t=>`<div class="sp195-task"><div><strong>${esc(t.title)}</strong><small>${esc([t.due?'Due '+t.due:'No due date',t.assignee?'@'+t.assignee:'Unassigned'].join(' · '))}</small></div>${t.due&&t.due<today?'<span class="sp195-overdue">Overdue</span>':''}</div>`).join('')||'<p class="sp186-empty">No open tasks. Start by adding a task.</p>'}</div><div class="sp195-block"><h2>Workspace modules</h2><div class="sp195-links">${[['project','Projects',projects.length+' active','layers'],['task','Tasks',tasks.length+' open','tasks'],['document','Documents',docs.length+' records','building'],['finance','Finance','Ledger','building'],['members','Team',detail.members.length+' members','leads']].map(([k,n,m,i])=>`<button data-sp="tab" data-tab="${k}"><span>${hqIcon(i)}</span><div><strong>${n}</strong><small>${m}</small></div>↗</button>`).join('')}<button data-sp="maps"><span>${hqIcon('layers')}</span><div><strong>Mindmaps</strong><small>Workspace knowledge</small></div>↗</button></div></div></div>`;}
 
+ function legacy41(){
+  const groups=[['Projects',detail.records.filter(r=>r.kind==='project')],['Finance',detail.records.filter(r=>r.kind==='finance')],['Revenue',Object.entries(detail.revenue||{}).flatMap(([k,v])=>Array.isArray(v)?v.map(x=>({section:k,...x})):v&&typeof v==='object'?[{section:k,...v}]:[])]];
+  return '<details><summary>Legacy records</summary>'+groups.map(([label,rows])=>'<h3>'+label+' · '+rows.length+'</h3>'+rows.map(r=>'<details><summary>'+esc(r.title||r.name||r.section||label)+'</summary><dl>'+Object.entries(r).filter(([k,v])=>v!=null&&v!=='').map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(typeof v==='object'?JSON.stringify(v):String(v))+'</dd>').join('')+'</dl></details>').join('')).join('')+'</details>';
+ }
  function settings41(){
   const s=detail.space;
   return '<section class="sp186-card"><h2>Workspace settings</h2>'+esc(JarvisWorkspaceRegistry6.label(s.type))+
    (s.role==='owner'?'<form data-space-form="type"><p>Existing records and members stay in this workspace</p>'+typePicker.replace('value="'+s.type+'"','selected value="'+s.type+'"')+'<button>Confirm type</button></form>':'')+
-   (ugc41()?'<details><summary>Legacy records</summary><pre>'+esc(JSON.stringify({records:detail.records.filter(r=>['project','finance'].includes(r.kind)),revenue:detail.revenue},null,2))+'</pre></details>':'<button data-sp="archive41">UGC archive</button>')+'</section>';
+   (ugc41()?legacy41():'<button data-sp="archive41">UGC archive</button>')+'</section>';
  }
  function mount41(){
   const root=page.querySelector('#ugc41-module');if(!root)return;
@@ -638,6 +642,6 @@ function linkedPanel(r){
    }
    return {content:result.summary};
  }
- window.JarvisSharedSpaces={completeTask,openTask,newTask:()=>openTask(),reset28,ask27,open,close,exit,choose,module,reviewDraft};
+ window.JarvisSharedSpaces={hqIcon,completeTask,openTask,newTask:()=>openTask(),reset28,ask27,open,close,exit,choose,module,reviewDraft};
 
 })();

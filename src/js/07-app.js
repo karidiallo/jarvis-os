@@ -1842,7 +1842,13 @@ function recurringOn4(x,date){return (!x.start||x.start<=date)&&(!x.end||date<x.
  const spPins=Object.keys(departments262).map((label,i)=>{let b=addPin95(label,verts[i]);delete b.dataset.module;b.dataset.company103='shared';b.dataset.sharedPin5=label;b.hidden=true;b.setAttribute('aria-label','Browse '+label);b.onclick=e=>{e.stopPropagation();openCategorySheet(b.dataset.sharedPin5)};return b});
  const info=document.createElement('div');info.id='sharedInfo5';info.hidden=true;document.querySelector('.fieldnote').append(info);
  const oldSheet195=renderSheet;renderSheet=function(){if(!shared)return oldSheet195();const q=$('sheetSearch').value.trim().toLowerCase();sheet.querySelector('.sheet-head h2').textContent=sheetGroup||'Business departments';$('sheetSearch').placeholder='Search CRM, campaigns, finance…';$('sheetResults').innerHTML=Object.entries(departments262).filter(([g])=>!sheetGroup||g===sheetGroup||q).map(([g,items])=>{const rows=items.filter(([,n,d])=>(g+' '+n+' '+d).toLowerCase().includes(q));return rows.length?'<small>'+esc(g)+'</small>'+rows.map(([k,n,d,v])=>'<button class="sheet-item biz262-item" data-shared-dock5="'+k+'" '+(v?'data-revenue-view262="'+v+'"':'')+'><span><strong>'+esc(n)+'</strong><small>'+esc(d)+'</small></span><span aria-hidden="true">↗</span></button>').join(''):''}).join('')+'<button class="sheet-item" data-space-switch5>Switch workspace <span>↗</span></button>';};
- const previousDock=dock;dock=function(){previousDock();if(!shared)return;const bar=$('dock');const groups=[...bar.querySelectorAll('[data-bottom-group]')];Object.keys(departments262).forEach((g,i)=>{const b=groups[i];if(!b)return;b.removeAttribute('data-bottom-group');b.classList.remove('on');b.textContent=g;b.dataset.sharedGroup195=g;});
+ const previousDock=dock;dock=function(){previousDock();if(!shared)return;const bar=$('dock');const groups=[...bar.querySelectorAll('[data-bottom-group]')];Object.keys(departments262).forEach((g,i)=>{const b=groups[i];if(!b)return;b.removeAttribute('data-bottom-group');b.classList.remove('on');b.textContent=g;b.dataset.sharedGroup195=g;
+ b.setAttribute('aria-label','Browse '+g);b.setAttribute('aria-haspopup','true');
+ if(shared.type==='ugc_travel'&&window.JarvisSharedSpaces){
+  const icon=window.JarvisSharedSpaces.hqIcon(['layers','leads','mark','building','tasks','settings'][i]);
+  b.insertAdjacentHTML('afterbegin',icon);
+  b.setAttribute('aria-pressed',String(sheetGroup===g));
+ }});
  const cat=bar.querySelector('#categoryDock');if(cat)cat.title='Business departments';
  const brief=bar.querySelector('#playBrief');if(brief){brief.removeAttribute('id');brief.textContent='◈';brief.dataset.sharedDock5='overview';brief.title=shared.type==='ugc_travel'?'Workspace overview':'Company briefing';brief.setAttribute('aria-label',brief.title);}
  const strip=bar.querySelector('.min111');if(strip)strip.remove();
