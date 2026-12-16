@@ -62,7 +62,8 @@ function validate(kind,input,review){
  }
  if(kind!=='activity')check(d.title,'title');
  if(kind==='property')check(d.country&&d.propertyType,'country or property type');
- if(kind==='collaboration'){d.stage??='discovered';d.amountMinor??=null;if(d.amountMinor!==null)check(d.currency,'currency')}
+ if(kind==='collaboration'){check(d.type,'collaboration type');d.stage??='discovered';d.amountMinor??=null;if(d.amountMinor!==null)check(d.currency,'currency')}
+ if(kind==='proposal')check(d.kind,'proposal kind');
  if(kind==='stay')check(d.start&&d.end,'stay dates');
  if(kind==='deliverable')check(d.quantity&&d.format,'deliverable');
  if(kind==='activity'){
@@ -107,6 +108,10 @@ export async function ugcView(tx,s,q={}){
    const names=new Map((await tx.prepare("SELECT id,data FROM ugc_records WHERE space_id=? AND kind='property'").all(s.id)).map(r=>[r.id,JSON.parse(r.data).title]));
    for(const r of items)r.propertyLabel=names.get(r.propertyId);
   }
+  if(q.kind==='activity'&&items.length){
+   const authors=new Map((await tx.prepare('SELECT id,name FROM users WHERE id IN (SELECT created_by FROM ugc_records WHERE space_id=? AND kind=?)').all(s.id,'activity')).map(x=>[x.id,x.name]));
+   for(const r of items)r.actorName=authors.get(r.createdBy)||'Former member';
+  }
   return {total,items,nextCursor:more?{updated:last.updated,id:last.id}:null};
  }
  const links=await tx.prepare("SELECT t.id,t.version,t.data,l.record_id,l.purpose FROM ugc_task_links l JOIN space_records t ON t.space_id=l.space_id AND t.id=l.task_id WHERE l.space_id=? AND t.kind='task'").all(s.id);
@@ -139,7 +144,7 @@ async function task(tx,s,p,r){
  let version=old?.version??1;
  if(create){
   if(old&&d.taskVersion!==version)fail('Task changed',409);
-  const {data}=await cleanRecord(tx,s,'task',old?{...before,status:'todo'}:{title:d.title,due:d.due,priority:d.priority,assignee:d.assignee,status:'todo'},old?id:undefined);
+  const {data}=await cleanRecord(tx,s,'task',old?{...before,...Object.fromEntries(['title','due','priority','assignee'].filter(k=>Object.hasOwn(d,k)).map(k=>[k,d[k]])),status:'todo'}:{title:d.title,due:d.due,priority:d.priority,assignee:d.assignee,status:'todo'},old?id:undefined);
   const usage=await tx.prepare('SELECT COUNT(*) AS n,COALESCE(SUM(length(data)),0) AS size FROM space_records WHERE space_id=?').get(s.id);
   if(!old&&Number(usage.n)>=500)fail('Task limit',409);
   if(Number(usage.size)-[...(old?.data??'')].length+[...data].length>1500000)fail('Storage limit',413);
@@ -186,7 +191,11 @@ async function mutate(tx,s,uid,p,now){
  if(['link_task','create_followup'].includes(a)){
   check(old&&!old.archived,'link target');
   const contact=old.kind==='contact'?old:records.get(old.data.contactId||records.get(old.collaborationId)?.data.contactId);
-  if(a==='create_followup'&&contact?.data.eligibility==='do_not_contact')fail('Do not contact',409);
+  if(a==='create_followup'||input.purpose==='follow_up'){
+   if(contact?.data.eligibility==='do_not_contact')fail('Do not contact',409);
+   const contacts=[...records.values()].filter(x=>x.kind==='contact'&&!x.archived&&x.propertyId===(old.kind==='property'?old.id:old.propertyId));
+   if(!contact&&contacts.some(x=>x.data.eligibility==='do_not_contact'))fail('Select an eligible contact before creating a follow-up',409);
+  }
   return task(tx,s,p,old);
  }
  if(old&&p.version!==old.version)fail('Record changed',409);
@@ -237,8 +246,11 @@ async function mutate(tx,s,uid,p,now){
    check(!input.stage||input.stage===stage,'use advance_stage');raw={...input,stage};
   }
   if(kind==='proposal'){
-   check(!input.sharedAt&&(!['shared','accepted'].includes(input.status)||old?.data.status==='shared'&&input.status==='accepted'),'proposal status');
-   if(old?.data.sharedAt&&old.data.status==='declined')fail('Create a revision',409);
+   const from=old?.data.status,to=input.status??from??'needed';
+   const transitions={needed:['needed','draft'],draft:['draft','review'],review:['review','draft','approved'],shared:['accepted','declined']};
+   check(!input.sharedAt&&(!old?['needed','draft'].includes(to):(transitions[from]??[]).includes(to)),'proposal status');
+   if(!input.status)raw={...input,status:to};
+   if(old?.data.status==='declined')fail('Create a revision',409);
    if(['approved','shared','accepted'].includes(old?.data.status)){
     check(old.data.status==='shared'&&['accepted','declined'].includes(input.status)&&Object.keys(input).every(k=>k==='status'),'create a revision');
     raw={...old.data,status:input.status};
@@ -268,7 +280,7 @@ async function mutate(tx,s,uid,p,now){
  }
  if(kind==='stay'&&d.status==='confirmed'&&p.confirmConflict!==true&&active.some(r=>r.kind==='stay'&&r.id!==recordId&&r.data.status==='confirmed'&&d.start<=r.data.end&&d.end>=r.data.start))fail('Confirm overlapping stay',409);
  if(['manual_sent','follow_up_sent'].includes(d.type)){
-  check(p.sentConfirmed===true,'sent confirmation');
+  check(p.sentConfirmed===true&&d.direction==='outbound','sent confirmation');
   if(contact?.data.eligibility==='do_not_contact')check(d.historical===true&&d.reason?.length>=3,'do_not_contact — historical reason required');
   if(p.confirmRecent!==true&&active.some(r=>r.kind==='activity'&&r.propertyId===d.propertyId&&['manual_sent','follow_up_sent'].includes(r.data.type)&&Math.abs(Date.parse(r.data.occurredAt)-Date.parse(d.occurredAt))<86400000))fail('Confirm recent message log',409);
  }

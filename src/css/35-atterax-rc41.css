@@ -3,7 +3,7 @@
 #entry001:is(.entry-checking6,.entry-exit6) .rc41-boot-brand{display:grid;gap:8px}
 .rc41-boot-brand :is(small,span){font-size:12px;letter-spacing:.12em}
 .ugc41,#rc41NextActions{font:14px/1.5 system-ui;color:var(--rc41-text);background:var(--rc41-panel);border:1px solid var(--rc41-edge);border-radius:14px;padding:16px;overflow-wrap:anywhere}
-.ugc41 :is(header,nav,.filters41){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ugc41 :is(.ugc41-toolbar,nav,.filters41){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .ugc41 h2{font-size:22px;margin:0 auto 0 0}
 .ugc41 article,.ugc41 section{padding:12px;margin:8px 0;border:1px solid var(--rc41-edge);border-radius:14px}
 .ugc41 label,.ugc41 small,#rc41NextActions small{display:grid;gap:4px;color:var(--rc41-sub);font-size:13px;margin:8px 0}

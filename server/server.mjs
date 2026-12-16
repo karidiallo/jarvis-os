@@ -120,9 +120,9 @@ const server=http.createServer(async(req,res)=>{try{const received=performance.n
  }
  if(path==='/api/bridge'){
   throttle('bridge:'+uid,1200);
-  const answer=await companyQuery(uid,p.space,text(p.question,600),typeof p.zone==='string'&&p.zone.length<=70?p.zone:'UTC');
-  const serviceMs=Math.round(performance.now()-received);
   const trace=typeof p.trace==='string'&&/^[a-f0-9-]{36}$/.test(p.trace)?p.trace:undefined;
+  const answer=await companyQuery(uid,p.space,text(p.question,600),typeof p.zone==='string'&&p.zone.length<=70?p.zone:'UTC',trace);
+  const serviceMs=Math.round(performance.now()-received);
   console.info('jarvis_bridge_timing',JSON.stringify({trace,route:answer.id,serviceMs}));
   return reply(res,200,{...answer,serviceMs,trace});
  }

@@ -31,27 +31,29 @@ function button(parent,label,fn){
  const b=el('button',parent,label);b.type='button';b.onclick=()=>run(fn);return b;
 }
 async function run(fn){
- const token=generation;
- try{await fn()}catch(e){
-  if(token!==generation||!ctx?.isCurrent())return;
+ const token=generation,c=ctx;
+ try{const pending=fn(),started=generation;try{await pending}catch(e){throw Object.assign(e,{viewGeneration:e.viewGeneration??started})}}catch(e){
+  if((e.viewGeneration??token)!==generation||c!==ctx||!ctx?.isCurrent()||e.name==='AbortError')return;
+  root.querySelectorAll('p').forEach(n=>{if(n.textContent==='Loading…')n.remove()});
   const alert=el('div',root,e.message);alert.setAttribute('role','alert');
   if(e.status===409){
    button(alert,'Copy draft',()=>navigator.clipboard.writeText(JSON.stringify(root.querySelector('form')?.draft41?.()??{})));
    button(alert,'Reload',refresh);
   }
+  if(e.status!==409)button(alert,'Retry',refresh);
   alert.scrollIntoView({block:'nearest'});
  }
 }
 function begin(title){
  controller?.abort();controller=new AbortController();generation++;root.replaceChildren();delete root.dataset.listKind;
- const h=el('header',root);el('h2',h,title);
+ const h=el('div',root);h.className='ugc41-toolbar';el('h2',h,title);
  if(ctx.space.type!=='ugc_travel')for(const k of Object.keys(fields))button(h,k,()=>list(k));
  return h;
 }
 async function api(path,p){
  const token=generation,c=ctx;
- const r=await c.api('/api/spaces/'+path,p,controller.signal);
- if(token!==generation||!c.isCurrent())throw Error('Workspace changed');
+ let r;try{r=await c.api('/api/spaces/'+path,p,controller.signal)}catch(e){throw Object.assign(e,{viewGeneration:token})}
+ if(token!==generation||!c.isCurrent())throw Object.assign(Error('Workspace changed'),{viewGeneration:token});
  return r;
 }
 const query=(kind,params={})=>api('ugc/query',{id:ctx.space.id,kind,...params});
@@ -63,7 +65,7 @@ const title=r=>r.data.title||[r.data.occurredAt,r.data.channel,r.data.type,r.dat
 function row(parent,r){
  const n=el('article',parent),d=r.data;
  button(n,title(r),()=>openRecord(r.kind,r.id));
- el('small',n,[r.lastActivity,r.nextDue,r.propertyLabel,d.propertyType,d.country,d.region,d.locality,d.type,d.stage||d.status,d.assignee,d.nextAction,d.due,d.start,d.end,r.kind==='activity'?r.createdBy:''].filter(Boolean).join(' · '));
+ el('small',n,[r.lastActivity,r.nextDue,r.propertyLabel,d.propertyType,d.country,d.region,d.locality,d.type,d.stage||d.status,d.assignee,d.nextAction,d.due,d.start,d.end,r.kind==='activity'?r.actorName:''].filter(Boolean).join(' · '));
 }
 async function overview(){
  begin('Workspace overview');
@@ -112,8 +114,8 @@ async function list(kind,filter={},cursor=null,where={}){
  const keys={property:['propertyType','status','priority','assignee'],activity:['channel','direction','type','assignee'],collaboration:['stage','assignee'],proposal:['status','assignee'],deliverable:['due','assignee'],stay:['status']};
  for(const k of ['search',...keys[kind]||[]])control(f,k,opts(kind,k),filter[k]);
  if(kind==='activity')control(f,'propertyId',(await all('property')).map(r=>[r.id,title(r)]),where.propertyId);
- el('button',f,'Filter');button(f,filter.archived?'Active':'Archived',()=>list(kind,{archived:!filter.archived}));
- f.onsubmit=e=>{e.preventDefault();const {propertyId,...values}=Object.fromEntries(new FormData(f));run(()=>list(kind,values,null,{propertyId}))};
+ el('button',f,'Filter');button(f,filter.archived?'Active':'Archived',()=>list(kind,{...filter,archived:!filter.archived},null,where));
+ f.onsubmit=e=>{e.preventDefault();const {propertyId,...values}=Object.fromEntries(new FormData(f));run(()=>list(kind,{...filter,...values},null,{...where,...(kind==='activity'?{propertyId}: {})}))};
  const loading=el('p',root,'Loading…');
  let r,ordered;
  if(kind==='activity'||kind==='stay'){
@@ -188,7 +190,7 @@ async function openRecord(kind,id){
   if(kind!=='activity')button(drawer,r.archived?'Restore':'Archive',()=>act(r.archived?'restore':'archive'));
   if(!r.archived){
    if(kind==='activity')button(drawer,'Add correction',()=>editor(kind,{...preset,type:'correction'},r));
-   else if(kind!=='proposal'||!['approved','shared','accepted'].includes(d.status))button(drawer,'Edit',()=>editor(kind,d,r));
+   else if(kind!=='proposal'||!['approved','shared','accepted','declined','superseded'].includes(d.status))button(drawer,'Edit',()=>editor(kind,d,r));
    if(kind==='property'||kind==='collaboration')button(drawer,'Log outreach',()=>openNew('activity',preset));
    if(kind==='collaboration'){
     const stage=control(drawer,'stage',stages,d.stage),reason=control(drawer,'reason');
@@ -199,7 +201,7 @@ async function openRecord(kind,id){
     button(drawer,'New revision',()=>openNew(kind,{...d,status:'draft',sharedAt:undefined,previousProposalId:id,templateVersion:(d.templateVersion||1)+1}));
     
     if(d.status==='approved')button(drawer,'Mark shared',()=>confirm('I have shared this proposal')&&act('mark_proposal_shared',{confirmed:true,sharedAt:new Date().toISOString()}));
-    if(d.status==='shared')button(drawer,'Accepted',()=>act('save',{status:'accepted'}));
+    if(d.status==='shared'){button(drawer,'Accepted',()=>act('save',{status:'accepted'}));button(drawer,'Declined',()=>act('save',{status:'declined'}))}
    }
    if(d.eligibility!=='do_not_contact')button(drawer,'Add follow-up task',()=>followup(r));
    if(ctx.tasks.length){
@@ -264,12 +266,12 @@ async function editor(kind,preset={},r){
   if(key==='assignee')options=ctx.members.map(m=>m.username);
   if(relations[key])options=(await all(relations[key])).map(x=>[x.id,title(x)+(x.data.eligibility==='do_not_contact'?' · Do not contact':'')]);
   if(kind==='activity'&&key==='type')options=r?['correction']:options.slice(0,6);
-  if(kind==='proposal'&&key==='status')options=options.filter(x=>!['shared','accepted'].includes(x));
+  if(kind==='proposal'&&key==='status')options=r?({needed:['needed','draft'],draft:['draft','review'],review:['review','draft','approved']}[r.data.status]||[]):['needed','draft'];
   const type=arrays.includes(key)||'description notes terms body shotList brief logistics creativeDirection deliverables'.split(' ').includes(key)?'textarea':numbers.includes(key)?'number':/Start$|End$|Due$|^(start|end|due)$/.test(key)?'date':/Url$|^(website|instagram)$/.test(key)?'url':'text';
   if(arrays.includes(key)){collections[key]=collection(form,key,value||[]);continue}
   const input=control(form,key,options,value,type);
   if(key==='title')input.maxLength=150;
-  if(['country','title','occurredAt','timezone','body','propertyId'].includes(key))input.required=true;
+  if((['country','title','occurredAt','timezone','body','propertyId'].includes(key)||kind==='collaboration'&&key==='type'||kind==='proposal'&&['kind','collaborationId','status'].includes(key)||kind==='property'&&key==='propertyType'))input.required=true;
   if(key==='contactId')input.onchange=()=>{
    const suppressed=input.selectedOptions[0]?.textContent.includes('Do not contact');
    if(suppressed)el('p',form,'Do not contact. Record historical facts only and give a reason.').setAttribute('role','alert');
